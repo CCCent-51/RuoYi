@@ -33,8 +33,10 @@ docker-compose ps
 echo.
 echo 🎉 服务启动完成！
 echo 📊 服务信息：
-echo    - MySQL: localhost:3306 (用户名: root, 密码: ziyoutuji, 数据库: ry-vue)
-echo    - Redis: localhost:6379
+echo    - MySQL: %DB_HOST:~0,-0%%DB_HOST%% if not defined DB_HOST set DB_HOST=localhost & if not defined DB_PORT set DB_PORT=3306 & if not defined DB_USERNAME set DB_USERNAME=root & if not defined DB_PASSWORD set DB_PASSWORD=******
+echo    - MySQL: %DB_HOST%:%DB_PORT% (用户名: %DB_USERNAME%, 密码: %DB_PASSWORD%, 数据库: ry-vue)
+echo    - Redis: %REDIS_HOST:% if not defined REDIS_HOST set REDIS_HOST=localhost & if not defined REDIS_PORT set REDIS_PORT=6379
+echo    - Redis: %REDIS_HOST%:%REDIS_PORT%
 echo    - Druid 监控: http://localhost:8080/druid (用户名: ruoyi, 密码: 123456)
 echo.
 echo 💡 现在可以在 IDE 中启动 Spring Boot 应用了！
