@@ -17,11 +17,13 @@ public class PageUtils extends PageHelper
      */
     public static void startPage()
     {
+        // TableSupport.buildPageRequest() 从 HTTP 请求中获取分页参数
         PageDomain pageDomain = TableSupport.buildPageRequest();
         Integer pageNum = pageDomain.getPageNum();
         Integer pageSize = pageDomain.getPageSize();
         String orderBy = SqlUtil.escapeOrderBySql(pageDomain.getOrderBy());
         Boolean reasonable = pageDomain.getReasonable();
+        // PageHelper.startPage() 将分页参数存储到当前线程的 ThreadLocal 中
         PageHelper.startPage(pageNum, pageSize, orderBy).setReasonable(reasonable);
     }
 
