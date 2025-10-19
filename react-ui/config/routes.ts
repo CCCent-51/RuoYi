@@ -16,6 +16,11 @@ export default [
     redirect: '/account/center',
   },
   {
+    path: '/privacy-policy',
+    layout: false,
+    component: './App/PrivacyPolicy',
+  },
+  {
     path: '*',
     layout: false,
     component: './404',
