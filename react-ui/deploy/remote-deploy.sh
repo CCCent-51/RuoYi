@@ -23,7 +23,7 @@ REMOTE_PORT="22"  # SSH端口，默认22
 # REMOTE_PATH: 远程部署路径 - 用于临时存储和备份文件的工作目录
 # NGINX_WEB_ROOT: Nginx网站根目录 - 实际对外提供服务的目录
 REMOTE_PATH="/home/app/ruoyi-frontend"  # 远程部署路径（工作目录）
-LOCAL_DIST_PATH="./dist"  # 本地dist目录路径
+LOCAL_DIST_PATH="../dist"  # 本地dist目录路径
 NGINX_CONFIG_PATH="/www/server/panel/vhost/nginx/ruoyi-frontend.conf"  # Nginx配置文件路径
 NGINX_WEB_ROOT="/www/server/nginx/html/ruoyi-frontend"  # Nginx网站根目录（服务目录）
 
