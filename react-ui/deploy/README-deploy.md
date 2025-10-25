@@ -17,10 +17,14 @@
    ```bash
    sudo bash react-ui/deploy/install_nginx.sh
    ```
+   **注意**：对于 Alibaba Cloud Linux，脚本会自动：
+   - 优先使用 yum 包管理器安装
+   - 如果标准仓库无 nginx，会尝试从源码编译安装
+   - 自动创建必要的用户和目录结构
 2. 创建发布目录并赋权（root 执行）：
    ```bash
    mkdir -p /srv/ruoyi-web/releases
-   chown -R app:app /srv/ruoyi-web
+   chown -R app:users /srv/ruoyi-web
    ```
 3. 配置后端 API 地址：编辑 `react-ui/deploy/nginx.ruoyi.conf` 将 `proxy_pass` 指向后端（默认为 `127.0.0.1:8080`）。
 
@@ -69,6 +73,24 @@
 - 403/权限：确保 `/srv/ruoyi-web` 对 Nginx worker 可读（通常无需更改，默认即可）
 - 502/后端不可达：检查 `proxy_pass` 地址与后端服务状态
 - 刷新 404：确认 `location / { try_files ... /index.html; }` 已生效
+
+### Alibaba Cloud Linux 特殊问题
+- **Nginx 安装失败**：如果 yum 安装失败，脚本会自动尝试从源码编译安装
+- **EPEL 仓库问题**：如果 EPEL 不可用，脚本会尝试使用阿里云镜像源
+- **权限问题**：确保以 root 用户运行安装脚本
+- **服务启动失败**：检查防火墙设置，确保 80/443 端口开放
+
+#### 诊断工具
+如果遇到问题，可以运行诊断脚本：
+```bash
+bash react-ui/deploy/diagnose_alibaba_linux.sh
+```
+该脚本会检查：
+- 系统信息和包管理器状态
+- EPEL 仓库可用性
+- Nginx 安装和服务状态
+- 防火墙和网络连通性
+- 目录权限设置
 
 ---
 
