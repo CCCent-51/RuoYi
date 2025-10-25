@@ -61,6 +61,9 @@ react-ui/build/
 react-ui/.umi/
 react-ui/.umi-production/
 react-ui/.umi-test/
+react-ui/src/.umi/
+react-ui/src/.umi-production/
+react-ui/src/.umi-test/
 
 # Environment variables
 .env
