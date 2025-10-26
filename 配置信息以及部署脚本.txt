@@ -1,0 +1,83 @@
+登录地址
+http://47.95.33.13:180/user/login
+
+
+========================================mysql(可以在本地用远程工具直接连接)
+
+1.账号(root) 密码(ziyoutuji) 端口(13306) 数据库(ry-vue)
+  
+2.启动方式docker
+dockerfile目录：/home/dockerFile/mysql/
+挂载目录：/opt/dockerMount/mysql
+启动命令：
+cd /home/dockerFile/mysql/ 
+docker compose up -d
+停止命令：
+cd /home/dockerFile/mysql/ 
+docker compose down
+
+=========================================redis(可以在本地用远程工具直接连接) 
+
+1.密码(ziyoutuji) 端口(16379)
+
+2.启动方式docker
+dockerfile目录：/home/dockerFile/redis/
+挂载目录：/opt/dockerMount/redis
+启动命令：
+cd /home/dockerFile/mysql/ 
+docker compose up -d
+停止命令：
+cd /home/dockerFile/mysql/ 
+docker compose down
+
+3.进入redis命令
+docker exec -it redis6.0 redis-cli
+进入redis命令行后在输入auth ziyoutuji
+
+==========================================后端
+1.启动方式docker
+dockerfile目录：/home/dockerFile/java/
+挂载目录：/opt/dockerMount/java
+启动命令：
+cd /home/dockerFile/java/ 
+docker compose up -d
+停止命令：
+cd /home/dockerFile/java/ 
+docker compose down
+
+2.部署更新
+1. 本地打成一个jar包
+2. 上传到 /opt/dockerMount/java/app/jars 这个目录下(需要把这个目录下的原先jar包删除掉)
+3. 配置文件是否有更改，如果有，需要同步更改 /opt/dockerMount/java/app/conf 这个目录下的配置文件
+4. cd /home/dockerFile/java/
+5. docker compose down
+6. docker compose up -d
+
+查看日志 在/home/dockerFile/java/ 这个目录下执行
+docker logs java-app -f
+===========================================前端
+
+1.启动方式docker 
+dockerfile目录：/home/dockerFile/nginx
+挂载目录：/opt/dockerMount/frontend
+
+启动命令：
+cd /home/dockerFile/nginx/ 
+docker compose up -d
+停止命令：
+cd /home/dockerFile/nginx/ 
+docker compose down
+
+2.部署更新
+1. 本地打包
+2. 上传到 /opt/dockerMount/frontend/dist 这个目录下(需要把这个目录下的原先所有文件都删除掉)
+3. cd /home/dockerFile/nginx/
+4. docker compose down
+5. docker compose up -d
+
+
+=========================================测试相关
+
+服务器上swagger地址 http://47.95.33.13:8080/swagger-ui/index.html#/
+本地swagger地址 http://localhost:8080/swagger-ui/index.html#/
+注：需要先登录
