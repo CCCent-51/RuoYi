@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# 若依项目 Docker 服务停止脚本
+# 若依项目 Docker 服务停止脚本，只停止 MySQL 和 Redis 服务
 
 echo "🛑 停止若依项目依赖服务..."
 

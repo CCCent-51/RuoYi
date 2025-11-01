@@ -1,7 +1,6 @@
 #!/bin/bash
 
-# 若依项目 Docker 服务启动脚本
-# 用于启动 MySQL 和 Redis 服务
+# 若依项目 Docker 服务启动脚本，用于本地启动 MySQL 和 Redis 服务
 
 echo "🚀 启动若依项目依赖服务..."
 
