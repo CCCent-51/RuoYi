@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Select, message, Button } from 'antd';
+import { Modal, Form, Select, message, Button, Image } from 'antd';
 import { ProForm, ProFormText, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { getMaterialPoolList } from '@/services/material/pool';
 import { ManufacturerOptions, parseManufacturerCodes, formatManufacturerCodes } from '@/enums/manufacturer';
@@ -96,15 +96,19 @@ const SortableMaterialItem: React.FC<SortableMaterialItemProps> = ({ id, materia
         <MenuOutlined />
       </div>
       {imageUrl && (
-        <img
+        <Image
           src={imageUrl}
           alt={material.title}
+          width={32}
+          height={32}
+          preview={{
+            mask: '点击预览',
+          }}
           style={{
-            width: 32,
-            height: 32,
             objectFit: 'cover',
             borderRadius: 2,
             marginRight: 8,
+            cursor: 'pointer',
           }}
         />
       )}
