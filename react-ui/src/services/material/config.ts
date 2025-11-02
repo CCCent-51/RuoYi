@@ -7,8 +7,10 @@ export async function getMaterialConfigList(
   params: {
     pageNum?: number;
     pageSize?: number;
-    configName?: string;
-    configType?: string;
+    packageType?: string;
+    packageName?: string;
+    manufacturer?: string;
+    channel?: string;
     status?: string;
   },
   options?: { [key: string]: any },
@@ -34,7 +36,7 @@ export async function getMaterialConfig(
   },
   options?: { [key: string]: any },
 ) {
-  return request<API.MaterialConfig>(`/api/material/config/${params.configId}`, {
+  return request<API.MaterialConfigInfoResult>(`/api/material/config/${params.configId}`, {
     method: 'GET',
     ...(options || {}),
   });
