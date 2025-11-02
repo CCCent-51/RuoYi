@@ -162,10 +162,10 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
                 message.error('只能上传jpg/png/gif文件');
                 return false;
               }
-              // 验证文件大小（300KB）
-              const isLt300K = file.size / 1024 < 300;
-              if (!isLt300K) {
-                message.error('文件大小不能超过300KB');
+              // 验证文件大小（2MB）
+              const isLt2M = file.size / 1024 / 1024 < 2;
+              if (!isLt2M) {
+                message.error('文件大小不能超过2MB');
                 return false;
               }
               return true;
@@ -183,7 +183,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
             {fileList.length < 1 && <PlusOutlined />}
           </Upload>
           <div style={{ color: '#999', fontSize: '12px', marginTop: '8px' }}>
-            只能上传jpg/png/gif文件,且不超过300KB
+            只能上传jpg/png/gif文件,且不超过2MB
           </div>
         </Form.Item>
         <ProFormTextArea

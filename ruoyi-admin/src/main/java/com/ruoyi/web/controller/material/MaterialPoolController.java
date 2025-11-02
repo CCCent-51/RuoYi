@@ -120,11 +120,11 @@ public class MaterialPoolController extends BaseController
                 return AjaxResult.error("只支持上传jpg/png/gif文件");
             }
 
-            // 验证文件大小（300KB = 307200字节）
-            long maxSize = 300 * 1024; // 300KB
+            // 验证文件大小（2MB = 2097152字节）
+            long maxSize = 2 * 1024 * 1024; // 2MB
             if (file.getSize() > maxSize)
             {
-                return AjaxResult.error("文件大小不能超过300KB");
+                return AjaxResult.error("文件大小不能超过2MB");
             }
 
             // 确定存储目录：materialType为"0"表示background，为"1"表示popup
