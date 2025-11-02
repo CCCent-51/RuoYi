@@ -144,6 +144,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           name="materialType"
           label="素材类型"
           placeholder="请选择素材类型"
+          disabled={!!props.values.materialId}
           options={[
             { label: '背景', value: '0' },
             { label: '弹窗', value: '1' },
