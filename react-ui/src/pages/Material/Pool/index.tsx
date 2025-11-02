@@ -208,10 +208,12 @@ const MaterialPoolList: React.FC = () => {
           key="remove"
           onClick={async () => {
             Modal.confirm({
-              title: '删除',
-              content: '确定删除该项吗？',
-              okText: '确认',
+              title: '删除素材',
+              icon: <ExclamationCircleOutlined />,
+              content: '删除该素材后，素材配置中与此素材的关联关系将一并删除，此操作不可恢复，请确认是否继续？',
+              okText: '确认删除',
               cancelText: '取消',
+              okType: 'danger',
               onOk: async () => {
                 const success = await handleRemoveOne(record);
                 if (success) {
@@ -257,9 +259,12 @@ const MaterialPoolList: React.FC = () => {
               hidden={selectedRows?.length === 0}
               onClick={async () => {
                 Modal.confirm({
-                  title: '是否确认删除所选数据项?',
+                  title: '批量删除素材',
                   icon: <ExclamationCircleOutlined />,
-                  content: '请谨慎操作',
+                  content: `删除所选 ${selectedRows.length} 个素材后，素材配置中与这些素材的关联关系将一并删除，此操作不可恢复，请确认是否继续？`,
+                  okText: '确认删除',
+                  cancelText: '取消',
+                  okType: 'danger',
                   async onOk() {
                     const success = await handleRemove(selectedRows);
                     if (success) {
@@ -311,10 +316,12 @@ const MaterialPoolList: React.FC = () => {
             danger
             onClick={async () => {
               Modal.confirm({
-                title: '删除',
-                content: '确定删除该项吗？',
-                okText: '确认',
+                title: '批量删除素材',
+                icon: <ExclamationCircleOutlined />,
+                content: `删除所选 ${selectedRows.length} 个素材后，素材配置中与这些素材的关联关系将一并删除，此操作不可恢复，请确认是否继续？`,
+                okText: '确认删除',
                 cancelText: '取消',
+                okType: 'danger',
                 onOk: async () => {
                   const success = await handleRemove(selectedRows);
                   if (success) {

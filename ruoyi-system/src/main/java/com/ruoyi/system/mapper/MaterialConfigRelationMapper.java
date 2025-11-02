@@ -93,5 +93,21 @@ public interface MaterialConfigRelationMapper
      * @return 结果
      */
     public int deleteMaterialConfigRelationByRelationIds(Integer[] relationIds);
+
+    /**
+     * 根据素材ID删除关联关系
+     * 
+     * @param materialId 素材ID
+     * @return 结果
+     */
+    public int deleteMaterialConfigRelationByMaterialId(Integer materialId);
+
+    /**
+     * 根据素材ID批量删除关联关系
+     * 
+     * @param materialIds 需要删除的素材ID数组
+     * @return 结果
+     */
+    public int deleteMaterialConfigRelationByMaterialIds(Integer[] materialIds);
 }
 

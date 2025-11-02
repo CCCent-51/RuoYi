@@ -108,5 +108,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </delete>
     
+    <delete id="deleteMaterialConfigRelationByMaterialId" parameterType="Integer">
+        delete from material_config_relation where material_id = #{materialId}
+    </delete>
+    
+    <delete id="deleteMaterialConfigRelationByMaterialIds" parameterType="Integer">
+        delete from material_config_relation where material_id in 
+        <foreach item="materialId" collection="array" open="(" separator="," close=")">
+            #{materialId}
+        </foreach>
+    </delete>
+    
 </mapper>
 

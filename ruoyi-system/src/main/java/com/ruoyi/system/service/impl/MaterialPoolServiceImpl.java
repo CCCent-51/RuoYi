@@ -3,8 +3,8 @@ package com.ruoyi.system.service.impl;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.system.domain.MaterialPool;
-import com.ruoyi.system.domain.MaterialConfigRelation;
 import com.ruoyi.system.mapper.MaterialPoolMapper;
 import com.ruoyi.system.mapper.MaterialConfigRelationMapper;
 import com.ruoyi.system.service.IMaterialPoolService;
@@ -78,9 +78,13 @@ public class MaterialPoolServiceImpl implements IMaterialPoolService
      * @param materialIds 需要删除的素材ID
      * @return 结果
      */
+    @Transactional
     @Override
     public int deleteMaterialPoolByMaterialIds(Integer[] materialIds)
     {
+        // 先删除关联关系
+        materialConfigRelationMapper.deleteMaterialConfigRelationByMaterialIds(materialIds);
+        // 再删除素材（软删除）
         return materialPoolMapper.deleteMaterialPoolByMaterialIds(materialIds);
     }
 
@@ -90,18 +94,13 @@ public class MaterialPoolServiceImpl implements IMaterialPoolService
      * @param materialId 素材ID
      * @return 结果
      */
+    @Transactional
     @Override
     public int deleteMaterialPoolByMaterialId(Integer materialId)
     {
-        // 删除素材前，检查是否被配置引用
-        // 如果被引用，仍然可以软删除（设置del_flag='2'），素材仍然存在于关联关系中
-        MaterialConfigRelation queryRelation = new MaterialConfigRelation();
-        queryRelation.setMaterialId(materialId);
-        List<MaterialConfigRelation> relations = materialConfigRelationMapper.selectMaterialConfigRelationList(queryRelation);
-        if (relations != null && !relations.isEmpty()) {
-            // 如果被引用，直接软删除（允许删除但素材仍然存在于关联关系中）
-            // 这里采用软删除，不阻止删除操作
-        }
+        // 先删除关联关系
+        materialConfigRelationMapper.deleteMaterialConfigRelationByMaterialId(materialId);
+        // 再删除素材（软删除）
         return materialPoolMapper.deleteMaterialPoolByMaterialId(materialId);
     }
 
