@@ -1,7 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Select, Tag, message } from 'antd';
+import { Modal, Form, Select, message, Button } from 'antd';
 import { ProForm, ProFormText, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { getMaterialPoolList } from '@/services/material/pool';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { MenuOutlined, DeleteOutlined } from '@ant-design/icons';
 
 export type UpdateFormProps = {
   onSubmit: (values: {
@@ -14,6 +32,97 @@ export type UpdateFormProps = {
   values: Partial<API.MaterialConfig>;
 };
 
+// 可排序素材项组件
+interface SortableMaterialItemProps {
+  id: number;
+  material: API.MaterialPool;
+  onDelete: () => void;
+}
+
+const SortableMaterialItem: React.FC<SortableMaterialItemProps> = ({ id, material, onDelete }) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const getImageUrl = (url?: string) => {
+    if (!url) return '';
+    if (url.startsWith('http')) {
+      return url;
+    }
+    if (url.startsWith('/profile')) {
+      return `/api${url}`;
+    }
+    return url;
+  };
+
+  const imageUrl = getImageUrl(material.materialUrl);
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        ...style,
+        display: 'flex',
+        alignItems: 'center',
+        padding: '8px 12px',
+        marginBottom: 8,
+        border: '1px solid #d9d9d9',
+        borderRadius: 4,
+        backgroundColor: '#fff',
+        cursor: 'grab',
+      }}
+    >
+      <div
+        {...attributes}
+        {...listeners}
+        style={{
+          cursor: 'grab',
+          marginRight: 8,
+          color: '#999',
+        }}
+      >
+        <MenuOutlined />
+      </div>
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt={material.title}
+          style={{
+            width: 32,
+            height: 32,
+            objectFit: 'cover',
+            borderRadius: 2,
+            marginRight: 8,
+          }}
+        />
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 14, color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {material.title || '未命名素材'}
+        </div>
+      </div>
+      <Button
+        type="text"
+        danger
+        icon={<DeleteOutlined />}
+        onClick={onDelete}
+        size="small"
+      />
+    </div>
+  );
+};
+
 const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const [form] = Form.useForm();
   const [backgroundMaterialIds, setBackgroundMaterialIds] = useState<number[]>([]);
@@ -21,6 +130,14 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const [backgroundOptions, setBackgroundOptions] = useState<API.MaterialPool[]>([]);
   const [popupOptions, setPopupOptions] = useState<API.MaterialPool[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // 拖拽传感器配置
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // 加载背景素材选项
   const loadBackgroundOptions = async () => {
@@ -75,16 +192,28 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
     }
   }, [props.open, props.values]);
 
-  // 获取图片URL
-  const getImageUrl = (url?: string) => {
-    if (!url) return '';
-    if (url.startsWith('http')) {
-      return url;
+  // 处理背景素材拖拽结束
+  const handleBackgroundDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setBackgroundMaterialIds((items) => {
+        const oldIndex = items.indexOf(active.id as number);
+        const newIndex = items.indexOf(over.id as number);
+        return arrayMove(items, oldIndex, newIndex);
+      });
     }
-    if (url.startsWith('/profile')) {
-      return `/api${url}`;
+  };
+
+  // 处理弹窗素材拖拽结束
+  const handlePopupDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setPopupMaterialIds((items) => {
+        const oldIndex = items.indexOf(active.id as number);
+        const newIndex = items.indexOf(over.id as number);
+        return arrayMove(items, oldIndex, newIndex);
+      });
     }
-    return url;
   };
 
   // 获取素材标题
@@ -181,7 +310,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         />
         <Form.Item
           label="背景图片"
-          tooltip="从素材池中选择背景图片，可多选"
+          tooltip="从素材池中选择背景图片，可多选，支持拖拽排序"
         >
           <Select
             mode="multiple"
@@ -199,43 +328,37 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           />
           {backgroundMaterialIds.length > 0 && (
             <div style={{ marginTop: 8 }}>
-              {backgroundMaterialIds.map((id) => {
-                const material = backgroundOptions.find((m) => m.materialId === id);
-                if (!material) return null;
-                const imageUrl = getImageUrl(material.materialUrl);
-                return (
-                  <Tag
-                    key={id}
-                    closable
-                    onClose={() => {
-                      setBackgroundMaterialIds(backgroundMaterialIds.filter((i) => i !== id));
-                    }}
-                    style={{ marginBottom: 8 }}
-                  >
-                    {imageUrl && (
-                      <img
-                        src={imageUrl}
-                        alt={material.title}
-                        style={{
-                          width: 20,
-                          height: 20,
-                          objectFit: 'cover',
-                          borderRadius: 2,
-                          marginRight: 4,
-                          verticalAlign: 'middle',
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleBackgroundDragEnd}
+              >
+                <SortableContext
+                  items={backgroundMaterialIds}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {backgroundMaterialIds.map((id) => {
+                    const material = backgroundOptions.find((m) => m.materialId === id);
+                    if (!material) return null;
+                    return (
+                      <SortableMaterialItem
+                        key={id}
+                        id={id}
+                        material={material}
+                        onDelete={() => {
+                          setBackgroundMaterialIds(backgroundMaterialIds.filter((i) => i !== id));
                         }}
                       />
-                    )}
-                    {material.title}
-                  </Tag>
-                );
-              })}
+                    );
+                  })}
+                </SortableContext>
+              </DndContext>
             </div>
           )}
         </Form.Item>
         <Form.Item
           label="弹窗图片"
-          tooltip="从素材池中选择弹窗图片，可多选"
+          tooltip="从素材池中选择弹窗图片，可多选，支持拖拽排序"
         >
           <Select
             mode="multiple"
@@ -253,37 +376,31 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           />
           {popupMaterialIds.length > 0 && (
             <div style={{ marginTop: 8 }}>
-              {popupMaterialIds.map((id) => {
-                const material = popupOptions.find((m) => m.materialId === id);
-                if (!material) return null;
-                const imageUrl = getImageUrl(material.materialUrl);
-                return (
-                  <Tag
-                    key={id}
-                    closable
-                    onClose={() => {
-                      setPopupMaterialIds(popupMaterialIds.filter((i) => i !== id));
-                    }}
-                    style={{ marginBottom: 8 }}
-                  >
-                    {imageUrl && (
-                      <img
-                        src={imageUrl}
-                        alt={material.title}
-                        style={{
-                          width: 20,
-                          height: 20,
-                          objectFit: 'cover',
-                          borderRadius: 2,
-                          marginRight: 4,
-                          verticalAlign: 'middle',
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handlePopupDragEnd}
+              >
+                <SortableContext
+                  items={popupMaterialIds}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {popupMaterialIds.map((id) => {
+                    const material = popupOptions.find((m) => m.materialId === id);
+                    if (!material) return null;
+                    return (
+                      <SortableMaterialItem
+                        key={id}
+                        id={id}
+                        material={material}
+                        onDelete={() => {
+                          setPopupMaterialIds(popupMaterialIds.filter((i) => i !== id));
                         }}
                       />
-                    )}
-                    {material.title}
-                  </Tag>
-                );
-              })}
+                    );
+                  })}
+                </SortableContext>
+              </DndContext>
             </div>
           )}
         </Form.Item>
