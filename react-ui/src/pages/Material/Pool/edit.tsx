@@ -134,7 +134,11 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           name="title"
           label="标题"
           placeholder="请输入标题"
-          rules={[{ required: true, message: '请输入标题' }]}
+          rules={[
+            { required: true, message: '请输入标题' },
+            { max: 50, message: '标题长度不能超过50个字符' }
+          ]}
+          extra="标题不能重复，请确保标题唯一"
         />
         <ProFormSelect
           name="materialType"

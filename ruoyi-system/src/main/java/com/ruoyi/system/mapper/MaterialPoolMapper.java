@@ -28,6 +28,14 @@ public interface MaterialPoolMapper
     public List<MaterialPool> selectMaterialPoolList(MaterialPool materialPool);
 
     /**
+     * 根据标题查询素材池（用于验证标题唯一性）
+     * 
+     * @param title 标题
+     * @return 素材池信息
+     */
+    public MaterialPool selectMaterialPoolByTitle(String title);
+
+    /**
      * 新增素材池
      * 
      * @param materialPool 素材池信息

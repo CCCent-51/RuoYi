@@ -30,6 +30,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where material_id = #{materialId}
     </select>
     
+    <select id="selectMaterialPoolByTitle" parameterType="String" resultMap="MaterialPoolResult">
+        <include refid="selectMaterialPoolVo"/>
+        where title = #{title} and del_flag = '0' limit 1
+    </select>
+    
     <select id="selectMaterialPoolList" parameterType="MaterialPool" resultMap="MaterialPoolResult">
         <include refid="selectMaterialPoolVo"/>
         <where>

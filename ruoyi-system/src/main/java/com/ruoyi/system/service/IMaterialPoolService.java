@@ -58,5 +58,14 @@ public interface IMaterialPoolService
      * @return 结果
      */
     public int deleteMaterialPoolByMaterialId(Integer materialId);
+
+    /**
+     * 检查标题是否已存在（用于验证唯一性）
+     * 
+     * @param title 标题
+     * @param excludeMaterialId 排除的素材ID（用于更新时排除自身）
+     * @return 如果已存在返回true，否则返回false
+     */
+    public boolean checkTitleExists(String title, Integer excludeMaterialId);
 }
 

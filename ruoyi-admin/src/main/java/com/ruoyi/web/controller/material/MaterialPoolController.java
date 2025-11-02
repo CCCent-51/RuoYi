@@ -74,6 +74,11 @@ public class MaterialPoolController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody MaterialPool materialPool)
     {
+        // 验证标题是否已存在
+        if (materialPoolService.checkTitleExists(materialPool.getTitle(), null))
+        {
+            return AjaxResult.error("素材标题已存在，不允许重复");
+        }
         materialPool.setCreateBy(getUsername());
         return toAjax(materialPoolService.insertMaterialPool(materialPool));
     }
@@ -86,6 +91,11 @@ public class MaterialPoolController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody MaterialPool materialPool)
     {
+        // 验证标题是否已存在（排除自身）
+        if (materialPoolService.checkTitleExists(materialPool.getTitle(), materialPool.getMaterialId()))
+        {
+            return AjaxResult.error("素材标题已存在，不允许重复");
+        }
         materialPool.setUpdateBy(getUsername());
         return toAjax(materialPoolService.updateMaterialPool(materialPool));
     }

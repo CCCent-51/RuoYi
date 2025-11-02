@@ -104,5 +104,28 @@ public class MaterialPoolServiceImpl implements IMaterialPoolService
         }
         return materialPoolMapper.deleteMaterialPoolByMaterialId(materialId);
     }
+
+    /**
+     * 检查标题是否已存在（用于验证唯一性）
+     * 
+     * @param title 标题
+     * @param excludeMaterialId 排除的素材ID（用于更新时排除自身）
+     * @return 如果已存在返回true，否则返回false
+     */
+    @Override
+    public boolean checkTitleExists(String title, Integer excludeMaterialId)
+    {
+        MaterialPool existing = materialPoolMapper.selectMaterialPoolByTitle(title);
+        if (existing == null)
+        {
+            return false;
+        }
+        // 如果指定了排除的素材ID，且查询到的素材ID与之相同，则不认为是重复
+        if (excludeMaterialId != null && existing.getMaterialId().equals(excludeMaterialId))
+        {
+            return false;
+        }
+        return true;
+    }
 }
 
