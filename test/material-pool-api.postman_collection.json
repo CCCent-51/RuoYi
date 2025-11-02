@@ -1,0 +1,256 @@
+{
+	"info": {
+		"_postman_id": "material-pool-api-test",
+		"name": "素材池接口测试集合",
+		"description": "素材管理模块 - 素材池接口测试（4.1.1章节）",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "materialId",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. 查询素材池列表",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/material/pool/list?pageNum=1&pageSize=10",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"material",
+						"pool",
+						"list"
+					],
+					"query": [
+						{
+							"key": "pageNum",
+							"value": "1"
+						},
+						{
+							"key": "pageSize",
+							"value": "10"
+						},
+						{
+							"key": "title",
+							"value": "",
+							"disabled": true
+						},
+						{
+							"key": "materialType",
+							"value": "",
+							"disabled": true
+						},
+						{
+							"key": "status",
+							"value": "",
+							"disabled": true
+						}
+					]
+				},
+				"description": "查询素材池列表，支持分页和条件查询"
+			},
+			"response": []
+		},
+		{
+			"name": "2. 查询素材池详情",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/material/pool/{{materialId}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"material",
+						"pool",
+						"{{materialId}}"
+					]
+				},
+				"description": "根据素材ID查询素材详细信息"
+			},
+			"response": []
+		},
+		{
+			"name": "3. 上传图片",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "file",
+							"type": "file",
+							"src": []
+						},
+						{
+							"key": "materialType",
+							"value": "0",
+							"type": "text",
+							"description": "0:背景, 1:弹窗"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{base_url}}/material/pool/upload",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"material",
+						"pool",
+						"upload"
+					]
+				},
+				"description": "上传素材图片，支持jpg、png、gif格式，最大300KB"
+			},
+			"response": []
+		},
+		{
+			"name": "4. 新增素材",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"    var jsonData = pm.response.json();",
+							"    if (jsonData.data && jsonData.data.materialId) {",
+							"        pm.collectionVariables.set('materialId', jsonData.data.materialId);",
+							"    }",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"title\": \"测试素材\",\n    \"materialType\": \"0\",\n    \"materialUrl\": \"/profile/upload/material/background/2025/01/01/test.jpg\",\n    \"fileSize\": 102400,\n    \"fileExt\": \"jpg\",\n    \"status\": \"0\",\n    \"delFlag\": \"0\",\n    \"remark\": \"测试备注\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/material/pool",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"material",
+						"pool"
+					]
+				},
+				"description": "新增素材池记录"
+			},
+			"response": []
+		},
+		{
+			"name": "5. 修改素材",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"materialId\": {{materialId}},\n    \"title\": \"修改后的测试素材\",\n    \"materialType\": \"0\",\n    \"materialUrl\": \"/profile/upload/material/background/2025/01/01/test.jpg\",\n    \"fileSize\": 204800,\n    \"fileExt\": \"jpg\",\n    \"status\": \"0\",\n    \"delFlag\": \"0\",\n    \"remark\": \"修改后的备注\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/material/pool",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"material",
+						"pool"
+					]
+				},
+				"description": "修改素材池记录"
+			},
+			"response": []
+		},
+		{
+			"name": "6. 删除素材",
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/material/pool/{{materialId}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"material",
+						"pool",
+						"{{materialId}}"
+					]
+				},
+				"description": "删除素材池记录（软删除）"
+			},
+			"response": []
+		}
+	]
+}
+
