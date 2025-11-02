@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.MaterialConfigRelationMapper">
+    
+    <resultMap type="MaterialConfigRelation" id="MaterialConfigRelationResult">
+        <result property="relationId"     column="relation_id"     />
+        <result property="configId"      column="config_id"       />
+        <result property="materialId"    column="material_id"     />
+        <result property="relationType"  column="relation_type"   />
+        <result property="sortOrder"    column="sort_order"      />
+        <result property="createBy"      column="create_by"       />
+        <result property="createTime"    column="create_time"     />
+    </resultMap>
+    
+    <sql id="selectMaterialConfigRelationVo">
+        select relation_id, config_id, material_id, relation_type, sort_order, create_by, create_time 
+        from material_config_relation
+    </sql>
+    
+    <select id="selectMaterialConfigRelationByRelationId" parameterType="Integer" resultMap="MaterialConfigRelationResult">
+        <include refid="selectMaterialConfigRelationVo"/>
+        where relation_id = #{relationId}
+    </select>
+    
+    <select id="selectMaterialConfigRelationList" parameterType="MaterialConfigRelation" resultMap="MaterialConfigRelationResult">
+        <include refid="selectMaterialConfigRelationVo"/>
+        <where>
+            <if test="configId != null">
+                AND config_id = #{configId}
+            </if>
+            <if test="materialId != null">
+                AND material_id = #{materialId}
+            </if>
+            <if test="relationType != null and relationType != ''">
+                AND relation_type = #{relationType}
+            </if>
+        </where>
+        order by sort_order asc, create_time desc
+    </select>
+    
+    <select id="selectMaterialConfigRelationByConfigIdAndType" resultMap="MaterialConfigRelationResult">
+        <include refid="selectMaterialConfigRelationVo"/>
+        where config_id = #{configId} 
+        <if test="relationType != null and relationType != ''">
+            AND relation_type = #{relationType}
+        </if>
+        order by sort_order asc
+    </select>
+    
+    <insert id="insertMaterialConfigRelation" parameterType="MaterialConfigRelation" useGeneratedKeys="true" keyProperty="relationId">
+        insert into material_config_relation (
+            <if test="configId != null">config_id, </if>
+            <if test="materialId != null">material_id, </if>
+            <if test="relationType != null and relationType != ''">relation_type, </if>
+            <if test="sortOrder != null">sort_order, </if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="configId != null">#{configId}, </if>
+            <if test="materialId != null">#{materialId}, </if>
+            <if test="relationType != null and relationType != ''">#{relationType}, </if>
+            <if test="sortOrder != null">#{sortOrder}, </if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+    
+    <insert id="batchInsertMaterialConfigRelation" parameterType="java.util.List">
+        insert into material_config_relation(config_id, material_id, relation_type, sort_order, create_by, create_time) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            (#{item.configId}, #{item.materialId}, #{item.relationType}, #{item.sortOrder}, #{item.createBy}, sysdate())
+        </foreach>
+    </insert>
+     
+    <update id="updateMaterialConfigRelation" parameterType="MaterialConfigRelation">
+        update material_config_relation 
+        <set>
+            <if test="configId != null">config_id = #{configId}, </if>
+            <if test="materialId != null">material_id = #{materialId}, </if>
+            <if test="relationType != null and relationType != ''">relation_type = #{relationType}, </if>
+            <if test="sortOrder != null">sort_order = #{sortOrder}, </if>
+        </set>
+        where relation_id = #{relationId}
+    </update>
+    
+    <delete id="deleteMaterialConfigRelationByRelationId" parameterType="Integer">
+        delete from material_config_relation where relation_id = #{relationId}
+    </delete>
+    
+    <delete id="deleteMaterialConfigRelationByConfigId" parameterType="Integer">
+        delete from material_config_relation where config_id = #{configId}
+    </delete>
+    
+    <delete id="deleteMaterialConfigRelationByConfigIdAndType">
+        delete from material_config_relation 
+        where config_id = #{configId} 
+        <if test="relationType != null and relationType != ''">
+            AND relation_type = #{relationType}
+        </if>
+    </delete>
+    
+    <delete id="deleteMaterialConfigRelationByRelationIds" parameterType="Integer">
+        delete from material_config_relation where relation_id in 
+        <foreach item="relationId" collection="array" open="(" separator="," close=")">
+            #{relationId}
+        </foreach>
+    </delete>
+    
+</mapper>
+

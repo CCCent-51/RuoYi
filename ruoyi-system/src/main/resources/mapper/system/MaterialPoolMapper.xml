@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.MaterialPoolMapper">
+    
+    <resultMap type="MaterialPool" id="MaterialPoolResult">
+        <result property="materialId"     column="material_id"     />
+        <result property="title"          column="title"           />
+        <result property="materialType"   column="material_type"   />
+        <result property="materialUrl"    column="material_url"    />
+        <result property="fileSize"       column="file_size"       />
+        <result property="fileExt"        column="file_ext"        />
+        <result property="status"         column="status"          />
+        <result property="delFlag"        column="del_flag"        />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+    
+    <sql id="selectMaterialPoolVo">
+        select material_id, title, material_type, material_url, file_size, file_ext, status, del_flag, create_by, create_time, update_by, update_time, remark 
+        from material_pool
+    </sql>
+    
+    <select id="selectMaterialPoolByMaterialId" parameterType="Integer" resultMap="MaterialPoolResult">
+        <include refid="selectMaterialPoolVo"/>
+        where material_id = #{materialId}
+    </select>
+    
+    <select id="selectMaterialPoolList" parameterType="MaterialPool" resultMap="MaterialPoolResult">
+        <include refid="selectMaterialPoolVo"/>
+        <where>
+            <if test="title != null and title != ''">
+                AND title like concat('%', #{title}, '%')
+            </if>
+            <if test="materialType != null and materialType != ''">
+                AND material_type = #{materialType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            AND del_flag = '0'
+        </where>
+        order by create_time desc
+    </select>
+    
+    <insert id="insertMaterialPool" parameterType="MaterialPool" useGeneratedKeys="true" keyProperty="materialId">
+        insert into material_pool (
+            <if test="title != null and title != ''">title, </if>
+            <if test="materialType != null and materialType != ''">material_type, </if>
+            <if test="materialUrl != null and materialUrl != ''">material_url, </if>
+            <if test="fileSize != null">file_size, </if>
+            <if test="fileExt != null and fileExt != ''">file_ext, </if>
+            <if test="status != null and status != ''">status, </if>
+            <if test="delFlag != null and delFlag != ''">del_flag, </if>
+            <if test="remark != null and remark != ''">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        )values(
+            <if test="title != null and title != ''">#{title}, </if>
+            <if test="materialType != null and materialType != ''">#{materialType}, </if>
+            <if test="materialUrl != null and materialUrl != ''">#{materialUrl}, </if>
+            <if test="fileSize != null">#{fileSize}, </if>
+            <if test="fileExt != null and fileExt != ''">#{fileExt}, </if>
+            <if test="status != null and status != ''">#{status}, </if>
+            <if test="delFlag != null and delFlag != ''">#{delFlag}, </if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        )
+    </insert>
+     
+    <update id="updateMaterialPool" parameterType="MaterialPool">
+        update material_pool 
+        <set>
+            <if test="title != null and title != ''">title = #{title}, </if>
+            <if test="materialType != null and materialType != ''">material_type = #{materialType}, </if>
+            <if test="materialUrl != null and materialUrl != ''">material_url = #{materialUrl}, </if>
+            <if test="fileSize != null">file_size = #{fileSize}, </if>
+            <if test="fileExt != null and fileExt != ''">file_ext = #{fileExt}, </if>
+            <if test="status != null and status != ''">status = #{status}, </if>
+            <if test="delFlag != null and delFlag != ''">del_flag = #{delFlag}, </if>
+            <if test="remark != null">remark = #{remark}, </if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where material_id = #{materialId}
+    </update>
+    
+    <update id="deleteMaterialPoolByMaterialId" parameterType="Integer">
+        update material_pool set del_flag = '2' where material_id = #{materialId}
+    </update>
+    
+    <update id="deleteMaterialPoolByMaterialIds" parameterType="Integer">
+        update material_pool set del_flag = '2' where material_id in 
+        <foreach item="materialId" collection="array" open="(" separator="," close=")">
+            #{materialId}
+        </foreach>
+    </update>
+    
+</mapper>
+
