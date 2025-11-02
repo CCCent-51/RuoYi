@@ -149,8 +149,6 @@ public class MaterialPoolController extends BaseController
             AjaxResult ajax = AjaxResult.success();
             ajax.put("url", serverConfig.getUrl() + fileName);
             ajax.put("fileName", fileName);
-            ajax.put("fileSize", file.getSize());
-            ajax.put("fileExt", extension);
             return ajax;
         }
         catch (Exception e)

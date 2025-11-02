@@ -9,7 +9,6 @@ export async function getMaterialPoolList(
     pageSize?: number;
     title?: string;
     materialType?: string;
-    status?: string;
   },
   options?: { [key: string]: any },
 ) {

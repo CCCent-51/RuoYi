@@ -9,9 +9,6 @@ declare namespace API {
     title?: string;
     materialType?: string; // 0=背景，1=弹窗
     materialUrl?: string;
-    fileSize?: number;
-    fileExt?: string;
-    status?: string; // 0=正常，1=停用
     delFlag?: string;
     createBy?: string;
     createTime?: string;
