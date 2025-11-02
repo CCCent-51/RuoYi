@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,8 +9,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.system.domain.MaterialConfig;
 import com.ruoyi.system.domain.MaterialConfigRelation;
+import com.ruoyi.system.domain.MaterialPool;
+import com.ruoyi.system.domain.vo.MaterialConfigVO;
 import com.ruoyi.system.mapper.MaterialConfigMapper;
 import com.ruoyi.system.mapper.MaterialConfigRelationMapper;
+import com.ruoyi.system.mapper.MaterialPoolMapper;
 import com.ruoyi.system.service.IMaterialConfigService;
 
 /**
@@ -27,6 +31,9 @@ public class MaterialConfigServiceImpl implements IMaterialConfigService
     @Autowired
     private MaterialConfigRelationMapper materialConfigRelationMapper;
 
+    @Autowired
+    private MaterialPoolMapper materialPoolMapper;
+
     /**
      * 查询素材配置
      * 
@@ -34,25 +41,66 @@ public class MaterialConfigServiceImpl implements IMaterialConfigService
      * @return 素材配置信息（包含关联的素材列表）
      */
     @Override
-    public MaterialConfig selectMaterialConfigByConfigId(Integer configId)
+    public MaterialConfigVO selectMaterialConfigByConfigId(Integer configId)
     {
         MaterialConfig config = materialConfigMapper.selectMaterialConfigByConfigId(configId);
-        if (config != null)
+        if (config == null)
         {
-            // 查询背景图片关联
-            @SuppressWarnings("unused")
-            List<MaterialConfigRelation> backgroundRelations = 
-                materialConfigRelationMapper.selectMaterialConfigRelationByConfigIdAndType(configId, "0");
-            // 查询弹窗图片关联
-            @SuppressWarnings("unused")
-            List<MaterialConfigRelation> popupRelations = 
-                materialConfigRelationMapper.selectMaterialConfigRelationByConfigIdAndType(configId, "1");
-            
-            // 注意：这里可以创建DTO或VO来包含关联的素材列表
-            // 由于MaterialConfig实体类中没有关联素材列表的属性，这里只是查询了关联关系
-            // 如果需要返回关联的素材信息，建议创建MaterialConfigVO类
+            return null;
         }
-        return config;
+        
+        // 创建VO对象
+        MaterialConfigVO configVO = new MaterialConfigVO(config);
+        
+        // 查询背景图片关联关系，并按排序顺序排序
+        List<MaterialConfigRelation> backgroundRelations = 
+            materialConfigRelationMapper.selectMaterialConfigRelationByConfigIdAndType(configId, "0");
+        
+        // 查询弹窗图片关联关系，并按排序顺序排序
+        List<MaterialConfigRelation> popupRelations = 
+            materialConfigRelationMapper.selectMaterialConfigRelationByConfigIdAndType(configId, "1");
+        
+        // 查询背景图片素材信息
+        List<MaterialPool> backgroundMaterials = new ArrayList<>();
+        if (backgroundRelations != null && !backgroundRelations.isEmpty())
+        {
+            // 按排序顺序排序
+            backgroundRelations.sort(Comparator.comparing(MaterialConfigRelation::getSortOrder, 
+                Comparator.nullsLast(Comparator.naturalOrder())));
+            
+            // 根据关联关系查询素材详情
+            for (MaterialConfigRelation relation : backgroundRelations)
+            {
+                MaterialPool material = materialPoolMapper.selectMaterialPoolByMaterialId(relation.getMaterialId());
+                if (material != null)
+                {
+                    backgroundMaterials.add(material);
+                }
+            }
+        }
+        configVO.setBackgroundMaterials(backgroundMaterials);
+        
+        // 查询弹窗图片素材信息
+        List<MaterialPool> popupMaterials = new ArrayList<>();
+        if (popupRelations != null && !popupRelations.isEmpty())
+        {
+            // 按排序顺序排序
+            popupRelations.sort(Comparator.comparing(MaterialConfigRelation::getSortOrder, 
+                Comparator.nullsLast(Comparator.naturalOrder())));
+            
+            // 根据关联关系查询素材详情
+            for (MaterialConfigRelation relation : popupRelations)
+            {
+                MaterialPool material = materialPoolMapper.selectMaterialPoolByMaterialId(relation.getMaterialId());
+                if (material != null)
+                {
+                    popupMaterials.add(material);
+                }
+            }
+        }
+        configVO.setPopupMaterials(popupMaterials);
+        
+        return configVO;
     }
 
     /**

@@ -2,6 +2,7 @@ package com.ruoyi.system.service;
 
 import java.util.List;
 import com.ruoyi.system.domain.MaterialConfig;
+import com.ruoyi.system.domain.vo.MaterialConfigVO;
 
 /**
  * 素材配置 服务层
@@ -17,7 +18,7 @@ public interface IMaterialConfigService
      * @param configId 配置ID
      * @return 素材配置信息（包含关联的素材列表）
      */
-    public MaterialConfig selectMaterialConfigByConfigId(Integer configId);
+    public MaterialConfigVO selectMaterialConfigByConfigId(Integer configId);
 
     /**
      * 查询素材配置列表

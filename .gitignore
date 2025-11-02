@@ -10,7 +10,8 @@ target/
 
 ######################################################################
 # IDE
-
+uploadPath
+uploadPath/
 ### STS ###
 .apt_generated
 .classpath
