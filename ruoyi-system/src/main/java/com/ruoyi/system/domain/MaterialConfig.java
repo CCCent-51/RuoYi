@@ -28,7 +28,7 @@ public class MaterialConfig extends BaseEntity
     @Excel(name = "所属包名")
     private String packageName;
 
-    /** 厂商 */
+    /** 厂商（JSON数组格式，例如：[1,2,3]） */
     @Excel(name = "厂商")
     private String manufacturer;
 

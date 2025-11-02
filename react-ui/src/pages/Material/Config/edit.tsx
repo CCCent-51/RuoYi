@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Form, Select, message, Button } from 'antd';
 import { ProForm, ProFormText, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { getMaterialPoolList } from '@/services/material/pool';
+import { ManufacturerOptions, parseManufacturerCodes, formatManufacturerCodes } from '@/enums/manufacturer';
 import {
   DndContext,
   closestCenter,
@@ -170,7 +171,19 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   useEffect(() => {
     if (props.open) {
       form.resetFields();
-      form.setFieldsValue(props.values);
+      // 处理厂商字段：从JSON字符串转换为数组
+      const formValues: any = { ...props.values };
+      if (formValues.manufacturer && typeof formValues.manufacturer === 'string') {
+        try {
+          const codes = parseManufacturerCodes(formValues.manufacturer);
+          formValues.manufacturer = codes;
+        } catch (e) {
+          formValues.manufacturer = [];
+        }
+      } else {
+        formValues.manufacturer = [];
+      }
+      form.setFieldsValue(formValues);
       // 加载关联的素材ID
       if (props.values.backgroundMaterials && props.values.backgroundMaterials.length > 0) {
         setBackgroundMaterialIds(
@@ -244,8 +257,15 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         onFinish={async (values) => {
           setLoading(true);
           try {
+            // 处理厂商字段：将数组转换为JSON字符串
+            const submitValues = { ...values };
+            if (Array.isArray(submitValues.manufacturer)) {
+              submitValues.manufacturer = formatManufacturerCodes(submitValues.manufacturer);
+            } else if (!submitValues.manufacturer) {
+              submitValues.manufacturer = '[]';
+            }
             await props.onSubmit({
-              materialConfig: values,
+              materialConfig: submitValues,
               backgroundMaterialIds,
               popupMaterialIds,
             });
@@ -292,16 +312,10 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         <ProFormSelect
           name="manufacturer"
           label="厂商"
-          placeholder="请选择或输入厂商"
-          mode="tags"
-          options={[
-            { label: '荣耀', value: '荣耀' },
-            { label: 'VIVO', value: 'VIVO' },
-            { label: '华为', value: '华为' },
-            { label: 'OPPO', value: 'OPPO' },
-            { label: '小米', value: '小米' },
-          ]}
-          rules={[{ required: true, message: '请选择或输入厂商' }]}
+          placeholder="请选择厂商"
+          mode="multiple"
+          options={ManufacturerOptions}
+          rules={[{ required: true, message: '请选择厂商' }]}
         />
         <ProFormText
           name="channel"

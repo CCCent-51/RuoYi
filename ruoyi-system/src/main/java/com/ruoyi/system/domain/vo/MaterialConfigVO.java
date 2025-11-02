@@ -1,9 +1,14 @@
 package com.ruoyi.system.domain.vo;
 
+import java.util.ArrayList;
 import java.util.List;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.enums.ManufacturerType;
+import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.MaterialConfig;
 import com.ruoyi.system.domain.MaterialPool;
-import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
  * 素材配置VO对象（用于返回配置详情时，包含关联的素材列表）
@@ -24,7 +29,7 @@ public class MaterialConfigVO extends BaseEntity
     /** 所属包名 */
     private String packageName;
 
-    /** 厂商 */
+    /** 厂商（JSON数组格式，例如：[1,2,3]） */
     private String manufacturer;
 
     /** 渠道 */
@@ -108,6 +113,52 @@ public class MaterialConfigVO extends BaseEntity
     public void setManufacturer(String manufacturer)
     {
         this.manufacturer = manufacturer;
+    }
+
+    /**
+     * 获取厂商名称列表（从JSON数组转换）
+     * 
+     * @return 厂商名称列表
+     */
+    public List<String> getManufacturerNames()
+    {
+        List<String> names = new ArrayList<>();
+        if (StringUtils.isEmpty(manufacturer))
+        {
+            return names;
+        }
+        try
+        {
+            JSONArray array = JSON.parseArray(manufacturer);
+            if (array != null && !array.isEmpty())
+            {
+                for (int i = 0; i < array.size(); i++)
+                {
+                    String code = String.valueOf(array.get(i));
+                    String name = ManufacturerType.getNameByCode(code);
+                    if (StringUtils.isNotEmpty(name))
+                    {
+                        names.add(name);
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            // 如果解析失败，返回空列表
+        }
+        return names;
+    }
+
+    /**
+     * 获取厂商名称字符串（逗号分隔）
+     * 
+     * @return 厂商名称字符串
+     */
+    public String getManufacturerNameStr()
+    {
+        List<String> names = getManufacturerNames();
+        return String.join("、", names);
     }
 
     public String getChannel()

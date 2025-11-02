@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useIntl, FormattedMessage, useAccess } from '@umijs/max';
-import { Button, message, Modal } from 'antd';
+import { Button, message, Modal, Select } from 'antd';
 import { ActionType, PageContainer, ProColumns, ProTable, FooterToolbar } from '@ant-design/pro-components';
 import { PlusOutlined, DeleteOutlined, ExclamationCircleOutlined, EditOutlined } from '@ant-design/icons';
 import { 
@@ -11,6 +11,7 @@ import {
   getMaterialConfig 
 } from '@/services/material/config';
 import UpdateForm from './edit';
+import { parseManufacturerNames, ManufacturerEnum, ManufacturerOptions } from '@/enums/manufacturer';
 
 /**
  * 添加节点
@@ -142,8 +143,28 @@ const MaterialConfigList: React.FC = () => {
     {
       title: '厂商',
       dataIndex: 'manufacturer',
-      valueType: 'text',
+      valueType: 'select',
+      valueEnum: ManufacturerEnum,
       ellipsis: true,
+      render: (_, record) => {
+        if (!record.manufacturer) return '-';
+        const names = parseManufacturerNames(record.manufacturer);
+        return names.length > 0 ? names.join('、') : '-';
+      },
+      renderFormItem: (_, { type, defaultRender, ...rest }) => {
+        if (type === 'form') {
+          return null;
+        }
+        return (
+          <Select
+            placeholder="请选择厂商"
+            allowClear
+            mode="multiple"
+            options={ManufacturerOptions}
+            {...rest}
+          />
+        );
+      },
     },
     {
       title: '渠道',
@@ -272,12 +293,29 @@ const MaterialConfigList: React.FC = () => {
           </Button>,
         ]}
         request={async (params, sorter, filter) => {
+          // 处理厂商搜索：将选择的厂商代码数组转换为JSON格式字符串
+          let manufacturer = params.manufacturer;
+          if (manufacturer) {
+            if (Array.isArray(manufacturer)) {
+              // 如果是数组，转换为JSON数组字符串
+              manufacturer = JSON.stringify(manufacturer);
+            } else if (typeof manufacturer === 'string') {
+              // 如果是字符串，检查是否是JSON格式
+              try {
+                JSON.parse(manufacturer);
+                // 已经是JSON格式，直接使用
+              } catch (e) {
+                // 不是JSON格式，转换为JSON数组
+                manufacturer = JSON.stringify([manufacturer]);
+              }
+            }
+          }
           const response = await getMaterialConfigList({
             pageNum: params.current,
             pageSize: params.pageSize,
             packageType: params.packageType,
             packageName: params.packageName,
-            manufacturer: params.manufacturer,
+            manufacturer: manufacturer,
           });
           return {
             data: response.rows || [],
