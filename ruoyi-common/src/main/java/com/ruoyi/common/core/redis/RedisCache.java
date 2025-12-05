@@ -265,4 +265,8 @@ public class RedisCache
     {
         return redisTemplate.keys(pattern);
     }
+
+    public void deleteCacheSetMember(String activeSessionsKey, String sessionId) {
+        redisTemplate.opsForSet().remove(activeSessionsKey, sessionId);
+    }
 }

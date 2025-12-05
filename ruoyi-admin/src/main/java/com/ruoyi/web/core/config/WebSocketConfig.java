@@ -1,6 +1,8 @@
 // File: com.ruoyi.web.core.config.WebSocketConfig.java
 package com.ruoyi.web.core.config;
 
+import com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
@@ -11,14 +13,8 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @EnableWebSocketMessageBroker // 启用 STOMP 消息代理
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-    @Override
-    public void registerStompEndpoints(StompEndpointRegistry registry) {
-        // 注册握手路径 /ws/tracker，并启用 SockJS 兼容性
-        registry.addEndpoint("/ws/tracker")
-                .setAllowedOriginPatterns("http://localhost:1024", "http://127.0.0.1:1024", "*")
-
-                .withSockJS();
-    }
+    @Autowired
+    private TrackerHandshakeInterceptor trackerHandshakeInterceptor; // 注入拦截器
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
@@ -26,5 +22,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         config.setApplicationDestinationPrefixes("/app");
         // 配置消息代理前缀（服务器广播给客户端）
         config.enableSimpleBroker("/topic");
+    }
+
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
+        registry.addEndpoint("/ws/tracker")
+                .setAllowedOriginPatterns("*")
+                .addInterceptors(trackerHandshakeInterceptor) // 🚨 关键：添加拦截器
+                .withSockJS();
     }
 }

@@ -3,8 +3,8 @@ package com.ruoyi.web.remote;
  public class RemoteCommand {
      private String event;       // "RemoteCommand"
      private String command;     // "Redirect"
-     private String sessionId;
-     private String targetUrl;
+     private String session_id;
+     private String target_url;
      private String timestamp;
 
      public String getEvent() {
@@ -23,20 +23,20 @@ package com.ruoyi.web.remote;
          this.command = command;
      }
 
-     public String getSessionId() {
-         return sessionId;
+     public String getSession_id() {
+         return session_id;
      }
 
-     public void setSessionId(String sessionId) {
-         this.sessionId = sessionId;
+     public void setSession_id(String session_id) {
+         this.session_id = session_id;
      }
 
-     public String getTargetUrl() {
-         return targetUrl;
+     public String getTarget_url() {
+         return target_url;
      }
 
-     public void setTargetUrl(String targetUrl) {
-         this.targetUrl = targetUrl;
+     public void setTarget_url(String target_url) {
+         this.target_url = target_url;
      }
 
      public String getTimestamp() {
