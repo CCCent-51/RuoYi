@@ -2,6 +2,7 @@ package com.ruoyi.web.controller.endpoint;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ruoyi.web.remote.RemoteCommand;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -50,6 +51,30 @@ public class TrackerController {
 
         } catch (IOException e) {
             System.err.println("处理 WebSocket 消息时发生错误: " + e.getMessage());
+        }
+    }
+
+
+    // 接收来自监控台的指令，路径与前端 COMMAND_DESTINATION 匹配
+    // @MessageMapping("/command") 意味着接收客户端发送到 /app/command 的消息
+    @MessageMapping("/command")
+    public void handleRemoteCommand(RemoteCommand command) {
+
+        // 1. 验证命令类型
+        if ("Redirect".equals(command.getCommand())) {
+            String sessionId = command.getSessionId();
+
+            // 2. 构造目标主题路径：用户端订阅的私有通道
+            // 格式必须与用户端 LoginPage.html 中订阅的 COMMAND_TOPIC 匹配
+            String targetTopic = "/topic/user/" + sessionId;
+
+            // 3. 将指令消息定向转发给目标用户
+            // convertAndSend(主题, 消息体)
+            messagingTemplate.convertAndSend(targetTopic, command);
+
+            System.out.println("✅ 成功转发跳转指令到用户: " + sessionId + ", 目标: " + command.getTargetUrl());
+        } else {
+            System.out.println("⚠️ 收到未知远程指令: " + command.getCommand());
         }
     }
 }

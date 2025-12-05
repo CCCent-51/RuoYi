@@ -14,6 +14,7 @@
     button { width: 100%; padding: 10px; background-color: #3f78e0; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; transition: background-color 0.3s; }
     button:hover { background-color: #3060c2; }
     #ws-status { margin-top: 20px; text-align: center; font-size: 12px; color: #999; }
+    #command-listener-status { font-size: 12px; text-align: center; color: #ff9900; margin-top: 5px; } /* 新增指令监听状态 */
   </style>
 
   <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.5.1/dist/sockjs.min.js"></script>
@@ -42,6 +43,7 @@
     <button type="submit">提交信息</button>
   </form>
   <div id="ws-status">WebSocket 状态: 连接中...</div>
+  <div id="command-listener-status"></div>
 </div>
 
 <script>
@@ -49,14 +51,15 @@
   const WS_SERVER_URL = 'http://localhost:8080/ws/tracker';
   // 消息发送目的地：与后端 TrackerController 中 @MessageMapping 匹配
   const DESTINATION = '/app/receive_data';
-  const CURRENT_PAGE = 'LoginPage';
+  const CURRENT_PAGE = '登陆页';
 
-  let stompClient = null; // 切换为 STOMP 客户端
+  let stompClient = null;
   let reconnectInterval = 5000;
 
   function getOrCreateSessionId() {
     let sessionId = sessionStorage.getItem('user_session_id');
     if (!sessionId) {
+      // 保持与您原代码一致，使用 sessionStorage
       sessionId = 'USER-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
       sessionStorage.setItem('user_session_id', sessionId);
     }
@@ -65,8 +68,12 @@
 
   const sessionId = getOrCreateSessionId();
   const wsStatus = document.getElementById('ws-status');
+  const commandStatus = document.getElementById('command-listener-status');
 
-  // 🌟 核心变化 1: 使用 stompClient.send 发送数据
+  // 🌟 核心新增 1: 定义用户专属的指令监听主题
+  const COMMAND_TOPIC = `/topic/user/${sessionId}`;
+
+
   function sendData(payload) {
     if (stompClient && stompClient.connected) {
       // 附加核心信息
@@ -74,40 +81,56 @@
       payload.session_id = sessionId;
       payload.timestamp = new Date().toISOString();
 
-      // 使用 STOMP send 方法发送到 /app/receive_data
       stompClient.send(DESTINATION, {}, JSON.stringify(payload));
     } else {
       console.warn('STOMP/SockJS 未连接，数据发送失败。');
     }
   }
 
-  // 🌟 核心变化 2: 使用 SockJS 和 STOMP 建立连接
+  // 🌟 核心新增 2: 远程指令处理器
+  function handleRemoteCommand(message) {
+    const command = JSON.parse(message.body);
+
+    if (command.event === 'RemoteCommand' && command.command === 'Redirect') {
+      const targetUrl = command.targetUrl;
+      console.log(`[远程指令] 收到跳转指令，目标: ${targetUrl}`);
+      commandStatus.textContent = `⚡ 收到远程指令: 跳转到 ${targetUrl}`;
+
+      // 核心执行跳转
+      if (targetUrl) {
+        window.location.href = targetUrl;
+      }
+    } else {
+      console.warn('[远程指令] 收到未知指令:', command);
+    }
+  }
+
   function connectWebSocket() {
-    // 1. 使用 SockJS 客户端进行握手
     let socket = new SockJS(WS_SERVER_URL);
     stompClient = Stomp.over(socket);
-    stompClient.debug = null; // 关闭 STOMP 库自带的冗余日志
+    stompClient.debug = null;
 
-    // 2. 连接 STOMP
     stompClient.connect({}, (frame) => {
       // 连接成功
       wsStatus.style.color = 'green';
       wsStatus.textContent = `WebSocket 状态: 已连接 (Session: ${sessionId})`;
 
-      // 🌟 PageLoad 事件：发送初始设备信息
+      // 🌟 核心新增 3: 订阅用户专属的指令通道
+      stompClient.subscribe(COMMAND_TOPIC, handleRemoteCommand);
+      commandStatus.textContent = `指令监听: 已启动 (${COMMAND_TOPIC})`;
+
+      // PageLoad 事件：发送初始设备信息
       sendData({
         event: 'PageLoad',
         user_agent: navigator.userAgent,
         screen_size: `${window.screen.width}x${window.screen.height}`
       });
 
-      // ⚠️ 如果后端需要发送心跳，也可以在这里配置
-
     }, (error) => {
       // 连接失败或断开
       wsStatus.style.color = 'red';
       wsStatus.textContent = 'WebSocket 状态: 断开连接，尝试重连...';
-      console.error('STOMP 连接错误:', error);
+      commandStatus.textContent = '指令监听: 已断开';
       setTimeout(connectWebSocket, reconnectInterval);
     });
   }
@@ -145,7 +168,8 @@
         data: data
       });
 
-      alert('信息已提交，追踪数据已发送！');
+      // 提交后可以清空表单或显示消息
+      alert('信息已提交，追踪消息已发送！');
     });
   });
 </script>

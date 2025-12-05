@@ -91,24 +91,47 @@
 
           <el-table-column min-width="300">
             <template slot="header">
-              <i class="el-icon-edit-outline"></i> 实时输入信息
+              <i class="el-icon-edit-outline"></i> 实时输入信息 (点击复制)
             </template>
             <template slot-scope="scope">
               <div class="real-time-input-group" :class="{'is-offline': scope.row.isOffline}">
                 <p class="latest-field">{{ scope.row.lastActiveField || '等待输入...' }}</p>
                 <p class="latest-value">{{ scope.row.lastActiveValue || '' }}</p>
-                <p class="input-summary" v-if="scope.row.username">
-                  <i class="el-icon-credit-card"></i> 账号: **{{ scope.row.username }}**
-                </p>
-                <p class="input-summary" v-if="scope.row.contact">
-                  <i class="el-icon-credit-card"></i> 电话: **{{ scope.row.contact }}**
-                </p>
-                <p class="input-summary" v-if="scope.row.card_number">
-                  <i class="el-icon-credit-card"></i> 卡号: **{{ scope.row.card_number }}**
-                </p>
-                <p class="input-summary" v-if="scope.row.cvv">
-                  <i class="el-icon-credit-card"></i> cvv: **{{ scope.row.cvv }}**
-                </p>
+
+                <div class="data-tags-container">
+                  <span
+                    v-if="scope.row.username"
+                    class="copyable-tag username-tag"
+                    @click="copyToClipboard(scope.row.username, '用户名')"
+                    title="点击复制用户名"
+                  >
+                    <i class="el-icon-user"></i> 用户名: **{{ scope.row.username }}**
+                  </span>
+                  <span
+                    v-if="scope.row.contact"
+                    class="copyable-tag contact-tag"
+                    @click="copyToClipboard(scope.row.contact, '联系方式')"
+                    title="点击复制联系方式"
+                  >
+                    <i class="el-icon-phone-outline"></i> 电话: **{{ scope.row.contact }}**
+                  </span>
+                  <span
+                    v-if="scope.row.card_number"
+                    class="copyable-tag card-number-tag"
+                    @click="copyToClipboard(scope.row.card_number, '卡号')"
+                    title="点击复制卡号"
+                  >
+                    <i class="el-icon-credit-card"></i> 卡号: **{{ scope.row.card_number }}**
+                  </span>
+                  <span
+                    v-if="scope.row.cvv"
+                    class="copyable-tag cvv-tag"
+                    @click="copyToClipboard(scope.row.cvv, 'CVV')"
+                    title="点击复制CVV"
+                  >
+                    <i class="el-icon-lock"></i> CVV: **{{ scope.row.cvv }}**
+                  </span>
+                </div>
               </div>
             </template>
           </el-table-column>
@@ -132,9 +155,22 @@
           <el-table-column width="180" align="center">
             <template slot-scope="scope">
               <div class="action-buttons-group">
-                <el-button size="mini" type="success" @click="handleTransfer(scope.row)">
-                  跳转
-                </el-button>
+                <el-dropdown
+                  trigger="click"
+                  size="mini"
+                  @command="(pageName) => handleTransfer(scope.row, pageName)"
+                >
+                  <el-button size="mini" type="success">
+                    跳转<i class="el-icon-arrow-down el-icon--right"></i>
+                  </el-button>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item command="登录页">登录页</el-dropdown-item>
+                    <el-dropdown-item command="账单页/信息页">账单页/信息页</el-dropdown-item>
+                    <el-dropdown-item command="填卡页">填卡页</el-dropdown-item>
+                    <el-dropdown-item divided command="跳转完成" style="color: green; font-weight: bold;">跳转完成</el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+
                 <el-button
                   size="mini"
                   type="primary"
@@ -255,13 +291,28 @@
 <script>
 import Stomp from 'stompjs';
 import SockJS from 'sockjs-client';
+// 假设您已经将 F12OnlyBlockerMixin.js 引入到项目中
+// import F12OnlyBlockerMixin from './F12OnlyBlockerMixin';
 
-// 优化后的备用离线判定阈值：10 秒 (单位: 毫秒)
-// 缩短超时时间，更快地发现未能发送关闭通知的客户端
-const OFFLINE_THRESHOLD_MS = 10 * 1000;
+// 🚀 优化点 1: 增大离线判定阈值到 60 秒
+const OFFLINE_THRESHOLD_MS = 60 * 1000;
+// 提交通知节流时间: 5 秒内不再重复提示同一 session 的提交
+const SUBMIT_NOTIFICATION_THROTTLE_MS = 5 * 1000;
+
+// 🎯 定义跳转 URL 映射表
+const PAGE_URL_MAP = {
+  '登录页': 'http://www.baidu.com',
+  '账单页/信息页': 'http://google.com',
+  '填卡页': 'http://bing.com',
+  '跳转完成': 'http://localhost:8080/success'
+};
+
+// 🎯 定义指令发送的目标路径（后端接收指令的 MessageMapping）
+const COMMAND_DESTINATION = '/app/command';
 
 // 辅助函数：将ISO时间戳转换为“X小时前”的格式
 function timeAgo(dateString) {
+  // ... (保持不变)
   const seconds = Math.floor((new Date() - new Date(dateString)) / 1000);
 
   if (seconds < 60) {
@@ -284,6 +335,7 @@ function timeAgo(dateString) {
 
 export default {
   name: 'AccessControlTable',
+  // mixins: [F12OnlyBlockerMixin], // 如果您想禁用 F12 快捷键，请解除这行注释
   data() {
     return {
       onlineCount: 0,
@@ -292,15 +344,17 @@ export default {
       cardViewMode: 'regular',
 
       timeUpdateInterval: null,
+      // 🚀 优化点 3: 用于提交通知节流
+      lastNotificationTime: {},
 
       // WebSocket 状态和配置
       ws: null,
       wsUrl: 'http://localhost:8080/ws/tracker',
-      // 🌟 记录当前组件跟踪的会话ID和页面，用于发送关闭通知
       sessionId: null,
       currentPage: null,
       stompClient: null,
       isWsConnected: false,
+      stompSubscription: null, // 🚀 优化点 2: 存储订阅对象
 
       tableData: [],
     };
@@ -309,16 +363,22 @@ export default {
   mounted() {
     this.connectWebSocket();
     this.startTimeUpdater();
-    // 🌟 全局监听浏览器关闭/卸载事件
+    // 全局监听浏览器关闭/卸载事件
     window.addEventListener('beforeunload', this.handleBeforeUnload);
   },
 
   beforeDestroy() {
-    // 🌟 移除监听，防止内存泄漏
+    // 移除监听
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
 
-    // 🌟 组件销毁时，主动发送关闭通知
+    // 组件销毁时，主动发送关闭通知
     this.sendClosingNotification();
+
+    // 🚀 优化点 2: 确保在断开连接前取消订阅
+    if (this.stompSubscription) {
+      this.stompSubscription.unsubscribe();
+      this.stompSubscription = null;
+    }
 
     if (this.ws) {
       this.ws.close();
@@ -329,22 +389,53 @@ export default {
 
   methods: {
     // ----------------------------------------------------
-    // 🌟 关键：客户端主动发送关闭通知给服务器
+    // 🌟 核心新功能：点击复制文本 (保持不变)
     // ----------------------------------------------------
+    copyToClipboard(text, fieldName = '内容') {
+      if (!text) return;
+      // ... (复制逻辑不变)
+
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.position = 'absolute';
+      el.style.left = '-9999px';
+      document.body.appendChild(el);
+
+      const selection = document.getSelection();
+      const selected = selection.rangeCount > 0 ? selection.getRangeAt(0) : false;
+
+      el.select();
+
+      try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+          this.$message.success(`${fieldName}已成功复制到剪贴板: ${text}`);
+        } else {
+          this.$message.error(`${fieldName}复制失败，请手动操作。`);
+        }
+      } catch (err) {
+        this.$message.error(`${fieldName}复制失败: ${err.message}`);
+      }
+
+      document.body.removeChild(el);
+      if (selected) {
+        selection.removeAllRanges();
+        selection.addRange(selected);
+      }
+    },
+    // ----------------------------------------------------
+
     sendClosingNotification() {
-      // 确保连接存在且已连接，并且我们知道要关闭哪个会话
       if (this.stompClient && this.isWsConnected && this.sessionId && this.currentPage) {
 
         const closeMessage = {
-          event: 'ClientClosing', // 新增的事件类型，告诉服务器客户端主动关闭
+          event: 'ClientClosing',
           session_id: this.sessionId,
           page: this.currentPage,
           timestamp: new Date().toISOString()
         };
 
-        // 假设服务器监听一个专门的关闭或控制通道
-        // 这里使用 '/app/tracker.close' 或直接使用数据通道 '/topic/updates'（取决于后端设计）
-        // 推荐使用 /app/ (Send Destination) 让服务器处理
         try {
           this.stompClient.send("/app/tracker.close", {}, JSON.stringify(closeMessage));
         } catch (e) {
@@ -353,13 +444,9 @@ export default {
       }
     },
 
-    // 🌟 浏览器卸载事件处理
     handleBeforeUnload() {
-      // 由于 beforeunload 是同步的，我们只尝试发送通知，不等待响应
       this.sendClosingNotification();
-      // 如果需要，可以在这里关闭 stompClient.disconnect();
     },
-    // ----------------------------------------------------
 
     formatCardNumber(number) {
       if (!number) return '';
@@ -398,13 +485,16 @@ export default {
         this.isWsConnected = true;
         this.$message.success('STOMP 连接成功!');
 
-        this.stompClient.subscribe('/topic/updates', (message) => {
-          this.handleWsData(JSON.parse(message.body));
-        });
+        // 🚀 优化点 2: 确保只订阅一次
+        if (!this.stompSubscription) {
+          this.stompSubscription = this.stompClient.subscribe('/topic/updates', (message) => {
+            this.handleWsData(JSON.parse(message.body));
+          });
+        }
       }, (error) => {
         this.isWsConnected = false;
         console.error('STOMP 连接失败:', error);
-        // 🌟 仅在连接断开时，才尝试重连
+        // 如果不是主动断开，则尝试重连
         if (error.command !== 'DISCONNECT') {
           setTimeout(this.connectWebSocket, 5000);
         }
@@ -414,7 +504,6 @@ export default {
     startTimeUpdater() {
       this.timeUpdateInterval = setInterval(() => {
         this.updateAllTimeAgo();
-        // 🌟 保留心跳检测作为备用机制
         this.checkOfflineStatus();
       }, 1000);
     },
@@ -426,7 +515,6 @@ export default {
       }
     },
 
-    // 🌟 备用离线机制：检查并标记离线状态 (心跳超时)
     checkOfflineStatus() {
       const now = Date.now();
       let onlineCount = 0;
@@ -439,10 +527,10 @@ export default {
         const lastActiveMs = new Date(row.lastActive).getTime();
         const timeSinceLastActive = now - lastActiveMs;
 
-        // 阈值缩短为 10 秒
+        // 🚀 优化点 1: 使用更大的离线阈值
         if (timeSinceLastActive > OFFLINE_THRESHOLD_MS && !row.isOffline) {
           row.isOffline = true;
-          row.status = `状态: 已离线 (超时检测)`; // 明确标记为前端超时
+          row.status = `状态: 已离线 (超时检测)`;
           this.$set(this.tableData, index, row);
         }
 
@@ -470,12 +558,24 @@ export default {
       });
     },
 
+    // 🌟 辅助函数：将英文字段名翻译成中文
+    getChineseFieldName(field) {
+      const map = {
+        'username': '用户名',
+        'password': '密码',
+        'contact': '联系方式',
+        'card_number': '卡号',
+        'cvv': 'CVV',
+        // 可以继续添加更多字段
+      };
+      return map[field] || field;
+    },
+
     handleWsData(data) {
       if (!data || !data.session_id || !data.page) return;
 
       const { event, session_id, page, field, value, data: formData, timestamp } = data;
 
-      // 🌟 更新当前追踪的会话/页面信息
       this.sessionId = session_id;
       this.currentPage = page;
 
@@ -487,6 +587,7 @@ export default {
 
       if (isNewRecord && event !== 'Offline' && event !== 'ClientClosing') {
         row = {
+          // ... (新增记录逻辑不变)
           id: Math.max(0, ...this.tableData.map(r => r.id)) + 1,
           session_id: session_id,
           track_id: `${session_id}-${page}`,
@@ -510,7 +611,7 @@ export default {
         row = this.tableData[rowIndex];
       }
 
-      // ** 关键：处理服务器发来的离线通知 (无论是 WS 断开还是 ClientClosing) **
+      // ** 关键：处理服务器发来的离线通知 **
       if (event === 'Offline' || event === 'ClientClosing') {
         if (row) {
           row.isOffline = true;
@@ -536,7 +637,8 @@ export default {
 
           case 'InputUpdate':
             if (field) {
-              row.lastActiveField = `正在输入 [${field}]`;
+              const chineseName = this.getChineseFieldName(field);
+              row.lastActiveField = `正在输入 [${chineseName}]`;
               row.lastActiveValue = value;
               row[field] = value;
               row.status = `[${page}] - 输入中...`;
@@ -551,12 +653,22 @@ export default {
             row.lastActiveField = '表单提交完成';
             row.lastActiveValue = '';
 
-            this.$notify({
-              title: '🚨 新表单数据提交！',
-              message: `用户 ${row.username || session_id} 提交了 ${page} 表单!`,
-              type: 'warning',
-              duration: 5000
-            });
+            // 🚀 优化点 3: 提交通知节流逻辑
+            const now = Date.now();
+            const lastTime = this.lastNotificationTime[session_id] || 0;
+
+            if (now - lastTime > SUBMIT_NOTIFICATION_THROTTLE_MS) {
+              this.$notify({
+                title: '🚨 新表单数据提交！',
+                message: `用户 ${row.username || session_id} 提交了 ${page} 表单!`,
+                type: 'warning',
+                duration: 5000
+              });
+              // 更新通知时间
+              this.lastNotificationTime[session_id] = now;
+            } else {
+              console.warn(`忽略了来自 ${session_id} 的重复提交通知。`);
+            }
             break;
         }
 
@@ -564,6 +676,7 @@ export default {
         this.checkOfflineStatus();
       }
     },
+    // ... (其他方法保持不变)
 
     hasCardInfo(row) {
       return !!row.card_number || !!row.cvv;
@@ -610,13 +723,44 @@ export default {
     handleRefresh() { this.$message.info('数据已刷新'); },
     handleSettings() { this.$message.info('打开设置窗口'); },
     handleUserProfile() { this.$message.info('打开用户资料/退出菜单'); },
-    handleTransfer(row) { this.$message.success(`已对编号 ${row.id} 执行跳转指令`); },
+    // 🌟 核心：实现远程跳转指令发送逻辑
+    handleTransfer(row, pageName) {
+      if (!this.stompClient || !this.isWsConnected) {
+        this.$message.error('WebSocket 未连接，无法发送指令。');
+        return;
+      }
+
+      const targetUrl = PAGE_URL_MAP[pageName];
+
+      if (!targetUrl) {
+        this.$message.error(`未找到页面 ${pageName} 对应的跳转路径。`);
+        return;
+      }
+
+      // 构造远程指令消息体
+      const remoteCommand = {
+        event: 'RemoteCommand',
+        command: 'Redirect',
+        sessionId: row.session_id, // 关键：指定目标用户
+        targetUrl: targetUrl,
+        timestamp: new Date().toISOString()
+      };
+
+      try {
+        // 通过 STOMP 发送指令消息到后端指令接收路径
+        this.stompClient.send(COMMAND_DESTINATION, {}, JSON.stringify(remoteCommand));
+
+        this.$message.success(`已对会话 ${row.session_id.substring(0, 10)}... 发送跳转指令: ${pageName}`);
+      } catch (e) {
+        this.$message.error(`发送指令失败: ${e.message}`);
+      }
+    },
   }
 };
 </script>
 
 <style scoped lang="scss">
-/* --- SCSS 变量 --- */
+/* --- SCSS 变量 (保持不变) --- */
 $primary-color: #3f78e0;
 $success-color: #67C23A;
 $warning-color: #ff9900;
@@ -633,7 +777,7 @@ $text-dark: #303133;
 }
 
 /* ======================================= */
-/* 头部区域 V2 */
+/* 头部区域 V2 (保持不变) */
 /* ======================================= */
 .page-header-v2 {
   background-color: $card-bg; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); height: 60px; padding: 0 20px; border-bottom: 1px solid $border-color;
@@ -662,7 +806,7 @@ $text-dark: #303133;
 }
 
 /* ======================================= */
-/* 表格样式 */
+/* 表格样式 (保持不变) */
 /* ======================================= */
 .main-content-area-v2 { padding: 20px; }
 .data-list-card { background: $card-bg; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); overflow: hidden; }
@@ -703,17 +847,55 @@ $text-dark: #303133;
 
   .real-time-input-group {
     .latest-field { font-size: 12px; color: $primary-color; margin: 0 0 2px 0; font-weight: bold;}
-    .latest-value { font-family: monospace; font-size: 14px; color: $text-dark; margin: 0 0 5px 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis;}
-    .input-summary { font-size: 12px; color: $text-light; margin: 0; i { margin-right: 5px; color: $warning-color; } **{ font-weight: bold; } }
+    .latest-value { font-family: monospace; font-size: 14px; color: $text-dark; margin: 0 0 8px 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis;}
+
+    // 🌟 新增样式：数据标签容器
+    .data-tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px; /* 行间距和列间距 */
+    }
+
+    // 🌟 新增样式：可复制标签
+    .copyable-tag {
+      display: flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid #dcdfe6;
+      background-color: #f7f9fb;
+      color: $text-dark;
+
+      i { margin-right: 4px; color: $primary-color; }
+      ** { font-weight: bold; color: $text-dark; }
+
+      &:hover {
+        background-color: #e8f4ff;
+        border-color: $primary-color;
+        box-shadow: 0 2px 4px rgba(63, 120, 224, 0.2);
+      }
+    }
 
     // 离线时输入信息变灰
     &.is-offline {
-      .latest-field, .latest-value, .input-summary { color: $info-color !important; }
-      .input-summary i { color: $info-color !important; }
+      .latest-field, .latest-value { color: $info-color !important; }
+      .copyable-tag {
+        background-color: #ebeef5 !important;
+        border-color: #d3d7e0 !important;
+        color: $info-color !important;
+        i { color: $info-color !important; }
+        ** { color: $info-color !important; }
+        &:hover { cursor: not-allowed; background-color: #ebeef5; border-color: #d3d7e0; box-shadow: none;}
+      }
     }
   }
 
   .user-contact-group {
+    display: flex; flex-direction: column; justify-content: center; height: 100%;
     .info-item {
       display: flex; line-height: 1.6; font-size: 13px;
       .info-label-v2 { font-weight: 500; color: $text-light; width: 40px; }
@@ -726,10 +908,6 @@ $text-dark: #303133;
     .el-button--mini { margin-left: 8px; padding: 7px 10px; }
   }
 }
-
-/* ======================================= */
-/* 卡面详情弹窗样式 V3 */
-/* ======================================= */
 .card-details-dialog-v2 {
   ::v-deep .el-dialog__body {
     display: flex;
