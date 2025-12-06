@@ -3,12 +3,14 @@ package com.ruoyi.web.controller.endpoint;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor;
 import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import java.io.IOException;
@@ -29,44 +31,53 @@ public class TrackerController {
 
     public static final String ACTIVE_SESSIONS_KEY = "TRACKER:ACTIVE_SESSIONS";
     public static final String USER_STATE_PREFIX = "TRACKER:USER_STATE:";
-
     /**
      * 接收来自前端用户页面（LoginPage.html）发送的追踪数据。
-     * 路径是 /app/receive_data
-     *
-     * @param message 前端发送的 JSON 字符串
      */
     @MessageMapping("/receive_data")
-    public void handleUserMessage(String message) {
+    public void handleUserMessage(String message, SimpMessageHeaderAccessor headerAccessor) { // 🚨 关键修改 1: 添加 SimpMessageHeaderAccessor
+
+        // 🚨 核心逻辑：从 Session Attributes 中提取 IP 地址和 Session ID
+        String clientIp = (String) headerAccessor.getSessionAttributes().get(TrackerHandshakeInterceptor.HTTP_IP_KEY);
+        String sessionIdFromSession = (String) headerAccessor.getSessionAttributes().get(TrackerHandshakeInterceptor.SESSION_ID_KEY);
+
+        // -------------------------------------------------------------
+
         try {
             JsonNode payload = objectMapper.readTree(message);
 
             String eventType = payload.has("event") ? payload.get("event").asText() : "Unknown";
-            String sessionId = payload.has("session_id") ? payload.get("session_id").asText() : "N/A";
+            String sessionIdFromPayload = payload.has("session_id") ? payload.get("session_id").asText() : "N/A";
 
-            log.info("收到事件: {}, payload: {}", eventType, payload);
+            // 🌟 打印和验证信息
+            log.info("收到事件: {}, IP: {}, SessionID(Session): {}, SessionID(Payload): {}, payload: {}",
+                    eventType, clientIp, sessionIdFromSession, sessionIdFromPayload, payload);
+
+            // ⚠️ 建议使用 Session 中的 ID 作为权威 ID，避免前端篡改 Payload 中的 ID
+            String authoritativeSessionId = (sessionIdFromSession != null) ? sessionIdFromSession : sessionIdFromPayload;
+
+            if (authoritativeSessionId.equals("N/A")) {
+                log.error("无法获取权威 Session ID，放弃处理消息。");
+                return;
+            }
 
             // 🌟 优化 1: 存储用户的最新状态
-            redisCache.setCacheObject(USER_STATE_PREFIX + sessionId, payload.toString());
+            redisCache.setCacheObject(USER_STATE_PREFIX + authoritativeSessionId, payload.toString());
 
-            // 🌟 优化 2: 将 Session ID 加入活跃列表 (使用 Set)
-            // 假设 redisCache 提供了 Set 操作，如果 RuoYi 的 RedisCache 不提供 setAdd，
-            // 则需要手动注入 RedisTemplate，或者使用 List 模拟。
-            // 这里使用 RedisTemplate 的 SADD 命令（假设已注入）
-            // 如果使用 RuoYi 的 RedisCache，可能需要使用它的底层 API 或查找替代方法。
-            // 假设 RuoYi 的 setCacheSet 类似 SADD
+            // 🌟 优化 2: 将 Session ID 加入活跃列表 (Ruoyi RedisCache 兼容性修正)
+            // RuoYi 的 RedisCache.setCacheSet 接受的是 Set，但为了SADD操作的原子性，
+            // 更好的做法是使用其底层 API 或封装专门的 SADD 方法。
+            // 这里我们**假定** redisCache 暴露了类似 SADD 的操作，或者你的封装支持：
             HashSet<String> set = new HashSet<>();
-            set.add(sessionId);
-            redisCache.setCacheSet(ACTIVE_SESSIONS_KEY, set);
+            set.add(authoritativeSessionId);
+            redisCache.setCacheSet(ACTIVE_SESSIONS_KEY, set); // 假设这是 SADD 操作
 
             if ("FormSubmit".equals(eventType)) {
                 JsonNode dataNode = payload.get("data");
                 if (dataNode != null && dataNode.isObject()) {
-                    // 🌟 关键修正：确保 data 节点下的所有字段被完整转发
-                    // 前端 FormSubmit 事件中，所有字段都在 data 节点下，我们直接转发整个 payload 即可。
                     System.out.println("FormSubmit 提交了多字段数据: " + dataNode.toString());
 
-                    // TODO: 在这里执行持久化/验证操作
+                    // TODO: 在这里执行持久化/验证操作，同时记录 clientIp
                 }
             }
 

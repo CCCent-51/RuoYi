@@ -42,6 +42,12 @@ export const constantRoutes = [
     ]
   },
   {
+    path: '/activation',
+    component: () => import('@/views/activation'), // 注意这里没有 Layout
+    hidden: true,
+    meta: { title: '软件激活' }
+  },
+  {
     path: '/login',
     component: () => import('@/views/login'),
     hidden: true

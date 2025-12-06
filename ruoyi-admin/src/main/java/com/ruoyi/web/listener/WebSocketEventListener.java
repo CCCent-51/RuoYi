@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Date; // 用于生成时间戳
 
 import static com.ruoyi.web.controller.endpoint.TrackerController.USER_STATE_PREFIX;
+import static com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor.SESSION_ID_KEY;
 
 @Component
 public class WebSocketEventListener {
@@ -32,7 +33,7 @@ public class WebSocketEventListener {
     @EventListener
     public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        String businessSessionId = (String) headerAccessor.getSessionAttributes().get("businessSessionId");
+        String businessSessionId = (String) headerAccessor.getSessionAttributes().get(SESSION_ID_KEY);
 
         // 使用 Spring WebSocket 内部的 Session ID
         String wsSessionId = headerAccessor.getSessionId();

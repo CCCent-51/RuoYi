@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.LicenseMapper">
+
+    <resultMap type="com.ruoyi.common.core.domain.SysLicense" id="SysLicenseResult">
+        <id     property="id"                   column="id" />
+        <result property="codeData"             column="code_data" />
+        <result property="codeSignature"        column="code_signature" />
+        <result property="activationExpiryDate" column="activation_expiry_date" />
+        <result property="durationDays"         column="duration_days" />
+        <result property="productId"            column="product_id" />
+        <result property="boundHardwareHash"    column="bound_hardware_hash" />
+        <result property="isActive"             column="is_active" />
+        <result property="activationDate"       column="activation_date" />
+        <result property="tokenExpiryDate"      column="token_expiry_date" />
+        <result property="createBy"             column="create_by" />
+        <result property="createTime"           column="create_time" />
+        <result property="updateBy"             column="update_by" />
+        <result property="updateTime"           column="update_time" />
+        <result property="remark"               column="remark" />
+    </resultMap>
+
+    <insert id="save" parameterType="com.ruoyi.common.core.domain.SysLicense"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_license (
+            code_data,
+            code_signature,
+            activation_expiry_date,
+            duration_days,
+            product_id,
+            is_active,
+            remark,
+            create_by,
+            create_time
+        ) VALUES (
+                     #{codeData},
+                     #{codeSignature},
+                     #{activationExpiryDate},
+                     #{durationDays},
+                     #{productId},
+                     #{isActive},
+                     #{remark},
+                     #{createBy},
+                     sysdate()
+                 )
+    </insert>
+
+    <update id="updateById" parameterType="com.ruoyi.common.core.domain.SysLicense">
+        UPDATE `sys_license`
+        <set>
+            <if test="codeData != null and codeData != ''">
+                `code_data` = #{codeData},
+            </if>
+            <if test="codeSignature != null and codeSignature != ''">
+                `code_signature` = #{codeSignature},
+            </if>
+
+            <if test="activationExpiryDate != null">
+                `activation_expiry_date` = #{activationExpiryDate},
+            </if>
+
+            <if test="durationDays != null">
+                `duration_days` = #{durationDays},
+            </if>
+
+            <if test="productId != null and productId != ''">
+                `product_id` = #{productId},
+            </if>
+
+            <if test="boundHardwareHash != null and boundHardwareHash != ''">
+                `bound_hardware_hash` = #{boundHardwareHash},
+            </if>
+
+            <if test="isActive != null">
+                `is_active` = #{isActive},
+            </if>
+
+            <if test="activationDate != null">
+                `activation_date` = #{activationDate},
+            </if>
+
+            <if test="tokenExpiryDate != null">
+                `token_expiry_date` = #{tokenExpiryDate},
+            </if>
+
+            <if test="updateBy != null and updateBy != ''">
+                `update_by` = #{updateBy},
+            </if>
+
+            <if test="remark != null and remark != ''">
+                `remark` = #{remark},
+            </if>
+
+            `update_time` = sysdate()
+        </set>
+        WHERE `id` = #{id}
+    </update>
+
+    <select id="findByCodeData" parameterType="String" resultMap="SysLicenseResult">
+        SELECT
+            id, code_data, code_signature, activation_expiry_date, duration_days,
+            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
+            create_by, create_time, update_by, update_time, remark
+        FROM sys_license
+        WHERE code_data = #{codeData}
+            LIMIT 1
+    </select>
+
+    <select id="findById" parameterType="Long" resultMap="SysLicenseResult">
+        SELECT
+            id, code_data, code_signature, activation_expiry_date, duration_days,
+            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
+            create_by, create_time, update_by, update_time, remark
+        FROM sys_license
+        WHERE id = #{licenseId}
+    </select>
+
+    <select id="findActiveByHardwareHash" resultMap="SysLicenseResult">
+        SELECT
+            id, code_data, code_signature, activation_expiry_date, duration_days,
+            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
+            create_by, create_time, update_by, update_time, remark
+        FROM sys_license
+        WHERE
+            bound_hardware_hash = #{hardwareHash}
+          AND is_active = #{isActive}
+        ORDER BY
+            token_expiry_date DESC
+            LIMIT 1
+    </select>
+</mapper>
