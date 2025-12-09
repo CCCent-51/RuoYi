@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Objects;
@@ -116,7 +117,8 @@ public class LicenseController {
                     newLicense.getId(), newLicense.getBoundHardwareHash(), tokenExpiry.toString());
 
             String encryptedTokenT = AESUtil.encrypt(tokenPayload, LicenseConstants.CLIENT_SIDE_AES_KEY);
-            return R.ok("激活成功！授权时间已更新到：" + tokenExpiry, encryptedTokenT);
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            return R.ok(encryptedTokenT,"激活成功！授权时间已更新到：" + sdf.format(tokenExpiry));
 
         } catch (Exception e) {
             log.error("activate license error", e);

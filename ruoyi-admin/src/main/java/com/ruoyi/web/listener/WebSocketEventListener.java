@@ -1,7 +1,6 @@
 package com.ruoyi.web.listener;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.core.redis.RedisCache;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
@@ -45,8 +44,8 @@ public class WebSocketEventListener {
 
             if (stateJson != null) {
                 try {
-                    JsonNode payload = new ObjectMapper().readTree(stateJson);
-                    lastKnownPage = payload.has("page") ? payload.get("page").asText() : "N/A";
+                    JSONObject payload = JSONObject.parseObject(stateJson, JSONObject.class);
+                    lastKnownPage = payload.containsKey("page") ? payload.getString("page") : "N/A";
                 } catch (Exception e) {
                     log.error("解析 Redis 状态失败:", e);
                 }

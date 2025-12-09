@@ -1,129 +1,188 @@
 package com.ruoyi.web.controller.endpoint;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor;
 import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.context.event.EventListener; // 🚨 引入事件监听器
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
-import java.io.IOException;
+import org.springframework.web.socket.messaging.SessionDisconnectEvent; // 🚨 引入断开连接事件
+
+import java.time.Instant;
 import java.util.HashSet;
+import java.util.Set;
 
 @Controller
 public class TrackerController {
 
     private static final Logger log = LoggerFactory.getLogger(TrackerController.class);
+
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
-
-    // 使用 RuoYi 默认的 JSON 序列化工具
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     private RedisCache redisCache;
 
+    // --- Redis 键常量 ---
     public static final String ACTIVE_SESSIONS_KEY = "TRACKER:ACTIVE_SESSIONS";
     public static final String USER_STATE_PREFIX = "TRACKER:USER_STATE:";
+
     /**
-     * 接收来自前端用户页面（LoginPage.html）发送的追踪数据。
+     * 接收来自前端用户页面发送的追踪数据，并广播其完整状态。
      */
     @MessageMapping("/receive_data")
-    public void handleUserMessage(String message, SimpMessageHeaderAccessor headerAccessor) { // 🚨 关键修改 1: 添加 SimpMessageHeaderAccessor
+    public void handleUserMessage(String message, SimpMessageHeaderAccessor headerAccessor) {
 
-        // 🚨 核心逻辑：从 Session Attributes 中提取 IP 地址和 Session ID
+        // 1. 获取核心身份信息
         String clientIp = (String) headerAccessor.getSessionAttributes().get(TrackerHandshakeInterceptor.HTTP_IP_KEY);
         String sessionIdFromSession = (String) headerAccessor.getSessionAttributes().get(TrackerHandshakeInterceptor.SESSION_ID_KEY);
 
-        // -------------------------------------------------------------
+        JSONObject payload = JSONObject.parseObject(message, JSONObject.class);
 
-        try {
-            JsonNode payload = objectMapper.readTree(message);
+        String eventType = payload.containsKey("event") ? payload.getString("event") : "Unknown";
+        String sessionIdFromPayload = payload.containsKey("session_id") ? payload.getString("session_id") : "N/A";
 
-            String eventType = payload.has("event") ? payload.get("event").asText() : "Unknown";
-            String sessionIdFromPayload = payload.has("session_id") ? payload.get("session_id").asText() : "N/A";
-
-            // 🌟 打印和验证信息
-            log.info("收到事件: {}, IP: {}, SessionID(Session): {}, SessionID(Payload): {}, payload: {}",
-                    eventType, clientIp, sessionIdFromSession, sessionIdFromPayload, payload);
-
-            // ⚠️ 建议使用 Session 中的 ID 作为权威 ID，避免前端篡改 Payload 中的 ID
-            String authoritativeSessionId = (sessionIdFromSession != null) ? sessionIdFromSession : sessionIdFromPayload;
-
-            if (authoritativeSessionId.equals("N/A")) {
-                log.error("无法获取权威 Session ID，放弃处理消息。");
-                return;
-            }
-
-            // 🌟 优化 1: 存储用户的最新状态
-            redisCache.setCacheObject(USER_STATE_PREFIX + authoritativeSessionId, payload.toString());
-
-            // 🌟 优化 2: 将 Session ID 加入活跃列表 (Ruoyi RedisCache 兼容性修正)
-            // RuoYi 的 RedisCache.setCacheSet 接受的是 Set，但为了SADD操作的原子性，
-            // 更好的做法是使用其底层 API 或封装专门的 SADD 方法。
-            // 这里我们**假定** redisCache 暴露了类似 SADD 的操作，或者你的封装支持：
-            HashSet<String> set = new HashSet<>();
-            set.add(authoritativeSessionId);
-            redisCache.setCacheSet(ACTIVE_SESSIONS_KEY, set); // 假设这是 SADD 操作
-
-            if ("FormSubmit".equals(eventType)) {
-                JsonNode dataNode = payload.get("data");
-                if (dataNode != null && dataNode.isObject()) {
-                    System.out.println("FormSubmit 提交了多字段数据: " + dataNode.toString());
-
-                    // TODO: 在这里执行持久化/验证操作，同时记录 clientIp
-                }
-            }
-
-            // 广播完整的原始 payload 给 Vue 管理端，由 Vue 端进行数据解析和展示。
-            // 广播目的地是 /topic/updates
-            messagingTemplate.convertAndSend("/topic/updates", payload.toString());
-
-        } catch (IOException e) {
-            System.err.println("处理 WebSocket 消息时发生错误: " + e.getMessage());
+        // 确定权威 Session ID
+        String authoritativeSessionId = (sessionIdFromSession != null) ? sessionIdFromSession : sessionIdFromPayload;
+        if (authoritativeSessionId.equals("N/A")) {
+            log.error("无法获取权威 Session ID，放弃处理消息。");
+            return;
         }
+
+        payload.put("userIp", clientIp);
+        payload.put("serverReceivedTime", Instant.now().toString());
+        payload.put("session_id", authoritativeSessionId); // 确保 payload 中使用权威 ID
+
+        log.info("收到事件: {}, IP: {}, SessionID: {}, Page: {}",
+                eventType, clientIp, authoritativeSessionId, payload.getString("page"));
+
+        // 2. 核心状态合并
+        JSONObject currentState = getOrCreateCurrentState(authoritativeSessionId);
+
+        // 用于存储最近活动的字段和值（在 InputUpdate 事件中特别有用）
+        String lastActiveField = null;
+        String lastActiveValue = null;
+
+
+        if ("StateSync".equals(eventType)) {
+            JSONObject syncedData = payload.getJSONObject("synced_data");
+            if (syncedData != null && !syncedData.isEmpty()) {
+                syncedData.forEach(currentState::put);
+            }
+            log.warn("✅ Session {} 重连并完成状态同步，当前页面: {}", authoritativeSessionId, payload.getString("page"));
+        } else if ("InputUpdate".equals(eventType)) {
+            // 从原始消息中提取 field 和 value
+            lastActiveField = payload.getString("field");
+            lastActiveValue = payload.getString("value");
+
+            if (lastActiveField != null && lastActiveValue != null) {
+                // 将输入更新合并到 currentState 中
+                currentState.put(lastActiveField, lastActiveValue);
+                // 确保 InputUpdate 的 field 和 value 也能被监控台识别
+                currentState.put("lastActiveField", lastActiveField);
+                currentState.put("lastActiveValue", lastActiveValue);
+            }
+        } else if ("FormSubmit".equals(eventType) || "FinalFormSubmit".equals(eventType)) {
+            JSONObject formData = payload.getJSONObject("data");
+            if (formData != null && !formData.isEmpty()) {
+                formData.forEach(currentState::put);
+            }
+        }
+
+        // 3. 更新元数据（将原始 payload 中的非用户输入元数据合并到 currentState）
+        // 这一步确保了设备信息、IP、page等元数据总是最新的
+        payload.keySet().stream()
+                .filter(key -> !key.equals("data") && !key.equals("synced_data") && !key.equals("field") && !key.equals("value"))
+                .forEach(key -> currentState.put(key, payload.get(key)));
+
+        // 4. 存储更新后的状态到 Redis
+        redisCache.setCacheObject(USER_STATE_PREFIX + authoritativeSessionId, currentState.toString());
+
+        // 5. 将 Session ID 加入活跃列表
+        Set<String> set = new HashSet<>();
+        set.add(authoritativeSessionId);
+        redisCache.setCacheSet(ACTIVE_SESSIONS_KEY, set);
+
+        // 6. 🌟 核心优化：广播【完整、最新的 currentState】，而不是原始的 payload
+        // 这样，InputUpdate事件也会推送一个包含所有字段的完整对象
+        messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
+
+        // 注意：在 InputUpdate 事件中，currentState 现在包含了所有已知的字段数据
+        // 同时，它也包含了 "field" 和 "value" 字段（被重命名为 lastActiveField/Value）
+        // 以便前端能区分哪个是最近活动的字段。
     }
 
 
-    // 接收来自监控台的指令，路径与前端 COMMAND_DESTINATION 匹配
-    // @MessageMapping("/command") 意味着接收客户端发送到 /app/command 的消息
+    /**
+     * 🚨 新增：监听 WebSocket 连接断开事件 (实现即时离线)
+     */
+    @EventListener
+    public void handleSessionDisconnect(SessionDisconnectEvent event) {
+        // 1. 从 session attributes 中获取在握手阶段存储的权威 Session ID
+        SimpMessageHeaderAccessor headerAccessor = SimpMessageHeaderAccessor.wrap(event.getMessage());
+        String authoritativeSessionId = (String) headerAccessor.getSessionAttributes()
+                .get(TrackerHandshakeInterceptor.SESSION_ID_KEY);
+
+        if (authoritativeSessionId != null) {
+            log.warn("🚨 Session 断开连接：{}, 移除活跃列表并发送离线通知。", authoritativeSessionId);
+
+            // 2. 从活跃列表中移除（仅移除，不删除状态数据）
+            redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, authoritativeSessionId);
+
+            // 3. 构造离线通知消息
+            JSONObject offlineMessage = new JSONObject();
+            offlineMessage.put("event", "Offline"); // 明确标记为离线事件
+            offlineMessage.put("session_id", authoritativeSessionId);
+            offlineMessage.put("timestamp", Instant.now().toString());
+
+            // 4. 广播离线通知给监控台
+            messagingTemplate.convertAndSend("/topic/updates", offlineMessage.toString());
+        }
+    }
+
+    /**
+     * 辅助方法：从 Redis 获取或创建一个新的状态对象，包含设备信息。
+     */
+    private JSONObject getOrCreateCurrentState(String sessionId) {
+        String stateJson = redisCache.getCacheObject(USER_STATE_PREFIX + sessionId);
+
+        if (stateJson != null) {
+            return JSONObject.parseObject(stateJson);
+        }
+        // 如果是新会话，则创建空的 JSON 对象
+        return new JSONObject();
+    }
+
+    /**
+     * 接收来自监控台的指令。
+     */
     @MessageMapping("/command")
     public void handleRemoteCommand(RemoteCommand command) {
-
-        // 1. 验证命令类型
         if ("Redirect".equals(command.getCommand())) {
             String sessionId = command.getSession_id();
-
-            // 2. 构造目标主题路径：用户端订阅的私有通道
-            // 格式必须与用户端 LoginPage.html 中订阅的 COMMAND_TOPIC 匹配
             String targetTopic = "/topic/user/" + sessionId;
-
-            // 3. 将指令消息定向转发给目标用户
-            // convertAndSend(主题, 消息体)
             messagingTemplate.convertAndSend(targetTopic, command);
-
-            System.out.println("✅ 成功转发跳转指令到用户: " + sessionId + ", 目标: " + command.getTarget_url());
+            log.info("✅ 成功转发跳转指令到用户: {}, 目标: {}", sessionId, command.getTarget_url());
         } else {
-            System.out.println("⚠️ 收到未知远程指令: " + command.getCommand());
+            log.warn("⚠️ 收到未知远程指令: {}", command.getCommand());
         }
     }
 
     /**
      * 🌟 核心新增方法：处理监控台的历史数据请求
-     * Vue 监控端连接后会发送请求到 /app/request_history
      */
     @MessageMapping("/request_history")
     public void handleHistoryRequest() {
         try {
-            // 1. 获取所有活跃的 Session ID
-            // 假设 redisCache 提供了 getCacheSet 获取 Set 的方法
-            java.util.Set<Object> activeSessions = redisCache.getCacheSet(ACTIVE_SESSIONS_KEY);
+            // 注意：这里需要获取 Redis 中存储的 Set 集合，而不是仅获取 ACTIVE_SESSIONS_KEY 的值
+            Set<Object> activeSessions = redisCache.getCacheSet(ACTIVE_SESSIONS_KEY);
 
             if (activeSessions == null || activeSessions.isEmpty()) {
                 log.info("监控台请求历史数据，但当前无活跃会话。");
@@ -132,15 +191,15 @@ public class TrackerController {
 
             log.info("监控台请求历史数据，找到 {} 个活跃会话。", activeSessions.size());
 
-            // 2. 遍历所有活跃 Session，并获取其最新状态
+            // 遍历所有活跃 Session，并获取其最新状态
             for (Object sessionIdObj : activeSessions) {
                 String sessionId = (String) sessionIdObj;
                 String stateJson = redisCache.getCacheObject(USER_STATE_PREFIX + sessionId);
 
                 if (stateJson != null) {
-                    // 3. 将每个用户的最新状态作为普通消息发送到 /topic/updates
-                    // 监控台会像处理实时消息一样处理这些历史数据
+                    // 将每个用户的最新【完整状态】发送到 /topic/updates
                     messagingTemplate.convertAndSend("/topic/updates", stateJson);
+                    log.debug("发送历史状态给监控台: Session {}", sessionId);
                 }
             }
 
@@ -150,29 +209,26 @@ public class TrackerController {
     }
 
     /**
-     * 🌟 核心新增方法：处理监控台请求清除离线记录
-     * 监控台将已确认为离线的 sessionId 列表发送到此端点，后端进行清理。
-     * 路径：/app/clear_offline
+     * 🌟 核心新增方法：处理监控台请求清除离线记录 (保持不变)
      */
     @MessageMapping("/clear_offline")
     public void handleClearOffline(String message) {
-        try {
-            JsonNode payload = objectMapper.readTree(message);
-            if (payload.has("sessionIds") && payload.get("sessionIds").isArray()) {
+        JSONObject payload = JSONObject.parseObject(message, JSONObject.class);
+        if (payload.containsKey("sessionIds") && payload.getJSONArray("sessionIds") != null) {
 
-                for (final JsonNode sessionIdNode : payload.get("sessionIds")) {
-                    String sessionId = sessionIdNode.asText();
-                    if (sessionId != null) {
-                        // 1. 从活跃列表中移除
-                        redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, sessionId);
-                        // 2. 删除用户状态缓存
-                        redisCache.deleteObject(USER_STATE_PREFIX + sessionId);
-                        log.info("从 Redis 中清除了离线会话: {}", sessionId);
-                    }
+            JSONArray sessionIdsArray = payload.getJSONArray("sessionIds");
+
+            for (int i = 0; i < sessionIdsArray.size(); i++) {
+                String sessionId = sessionIdsArray.getString(i);
+                if (sessionId != null) {
+                    // 1. 从活跃列表中移除 (已在 disconnect 事件中完成，这里再次执行是安全的)
+                    // redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, sessionId);
+                    // 2. 只有在这里才执行删除用户状态缓存的操作 (USER_STATE_PREFIX)
+                    redisCache.deleteObject(USER_STATE_PREFIX + sessionId);
+                    log.info("从 Redis 中清除了离线会话状态: {}", sessionId);
                 }
             }
-        } catch (IOException e) {
-            log.error("处理清除离线记录请求时发生错误: ", e);
+            log.info("注意：离线会话已从活跃列表中移除，但只有在点击删除后才清除状态数据。");
         }
     }
 }

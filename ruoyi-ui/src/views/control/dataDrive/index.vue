@@ -3,15 +3,12 @@
 
     <div class="search-panel">
       <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-
         <el-form-item label="域名:">
           <el-input v-model="searchForm.domain" placeholder="请输入域名"></el-input>
         </el-form-item>
-
         <el-form-item label="卡头过滤:">
           <el-input v-model="searchForm.cardFilter" placeholder="请输入卡头"></el-input>
         </el-form-item>
-
         <el-form-item label="包含空卡:">
           <el-select v-model="searchForm.emptyCard" placeholder="请选择">
             <el-option label="0000.00" value="0"></el-option>
@@ -19,11 +16,9 @@
             <el-option label="全部" value="-1"></el-option>
           </el-select>
         </el-form-item>
-
         <el-form-item label="数据详情:">
           <el-input v-model="searchForm.dataDetail" placeholder="请输入数据详情"></el-input>
         </el-form-item>
-
         <el-form-item label="开始时间:">
           <el-date-picker
             v-model="searchForm.startTime"
@@ -31,7 +26,6 @@
             placeholder="选择开始时间">
           </el-date-picker>
         </el-form-item>
-
         <el-form-item label="结束时间:">
           <el-date-picker
             v-model="searchForm.endTime"
@@ -39,12 +33,10 @@
             placeholder="选择结束时间">
           </el-date-picker>
         </el-form-item>
-
         <el-form-item class="filter-options">
           <el-checkbox v-model="searchForm.onlyShowCard">仅显示卡数据</el-checkbox>
           <el-switch v-model="searchForm.onlyShowVerify" active-text="仅验证码"></el-switch>
         </el-form-item>
-
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="handleSearch">查询</el-button>
         </el-form-item>
@@ -82,16 +74,20 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="数据详情" width="160" align="center">
+        <el-table-column label="数据详情" width="200" align="left">
           <template slot-scope="scope">
-            <el-button type="text" size="mini" @click="handleViewCard(scope.row)">查**看更多**</el-button>
+            <DataDetailInfo
+              :infoData="scope.row.dataDetails"
+              :rowData="scope.row"
+              @view-detail="handleOpenDetailDrawer"
+            />
           </template>
         </el-table-column>
 
         <el-table-column label="操作" width="150" align="center">
           <template slot-scope="scope">
-            <el-button type="text" size="small" @click="handleComment(scope.row)">批注</el-button>
-            <el-button type="text" size="small" style="color: #F56C6C;" @click="handleSingleDelete(scope.row)">删除</el-button>
+            <el-button icon="el-icon-view" type="text" size="mini" @click="handleViewCard(scope.row)"/>
+            <el-button icon="el-icon-delete" type="text" size="small" style="color: #F56C6C;" @click="handleSingleDelete(scope.row)"/>
           </template>
         </el-table-column>
       </el-table>
@@ -110,217 +106,173 @@
       </div>
     </div>
 
-    <el-drawer
-      title="预览"
+    <DetailDrawer
       :visible.sync="drawerVisible"
-      direction="rtl"
-      size="450px"
-      :with-header="true"
-    >
-      <div class="drawer-content" v-if="currentDetail">
-        <p>---</p>
-
-        <div class="detail-block">
-          <p><span class="label">编号:</span> {{ currentDetail.id }}</p>
-          <p><span class="label">域名:</span> {{ currentDetail.domain }}</p>
-          <p><span class="label">IP:</span> {{ currentDetail.ip }}</p>
-          <p><span class="label">UA:</span> {{ currentDetail.ua }}</p>
-        </div>
-
-        <el-card class="device-card" shadow="never">
-          <h4>设备详情</h4>
-          <pre>{{ JSON.stringify(currentDetail.deviceInfo, null, 2) }}</pre>
-        </el-card>
-
-        <div class="card-section">
-          <h4 class="card-title">数据详情</h4>
-          <div class="card-tabs">
-            <el-button size="mini" :type="cardTab === '卡面' ? 'primary' : ''" @click="cardTab = '卡面'">看卡面</el-button>
-            <el-button size="mini" :type="cardTab === '历史' ? 'primary' : ''" @click="cardTab = '历史'">查看卡史</el-button>
-            <el-button size="mini" :type="cardTab === '更多' ? 'primary' : ''" @click="cardTab = '更多'">更多</el-button>
-          </div>
-
-          <div class="card-display" v-if="cardTab === '卡面'">
-            <div class="visa-card-mock">
-              <div class="card-header">VISA</div>
-              <div class="card-number">
-                {{ currentDetail.cardInfo.number || '4980 2056 1202 3156' }}
-              </div>
-              <div class="card-footer">
-                <div class="footer-item">
-                  <span class="small-label">CARD HOLDER</span>
-                  <span class="large-value">{{ currentDetail.cardInfo.holder || 'jhbddgashj' }}</span>
-                </div>
-                <div class="footer-item">
-                  <span class="small-label">CVV</span>
-                  <span class="large-value">{{ currentDetail.cardInfo.cvv || '000' }}</span>
-                </div>
-                <div class="footer-item">
-                  <span class="small-label">EXPIRES</span>
-                  <span class="large-value">{{ currentDetail.cardInfo.expires || '02/36' }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </el-drawer>
+      :detailData="currentDetail"
+    />
 
   </div>
 </template>
 
 <script>
+// 🌟 导入单独的 Vue 文件，替换了之前的本地模板定义
+import DataDetailInfo from '@/layout/components/dialog/DataDetailInfo.vue';
+import DetailDrawer from '@/layout/components/dialog/DetailDrawer.vue';
+
 export default {
   name: 'DataCenter',
+  components: {
+    DataDetailInfo,
+    DetailDrawer
+  },
   data() {
     return {
-      // --- 新增状态 ---
-      drawerVisible: false, // 控制右侧抽屉的显示/隐藏
+      drawerVisible: false,
       currentDetail: null,  // 存储当前要显示的详情数据
-      cardTab: '卡面',      // 抽屉内卡面详情的 Tab 切换
-      // --- 新增状态 End ---
 
-      // 搜索表单数据
+      // 搜索表单数据 (模拟)
       searchForm: {
-        domain: '',
-        cardFilter: '',
-        emptyCard: '0',
-        dataDetail: '',
-        startTime: null,
-        endTime: null,
-        onlyShowCard: false,
-        onlyShowVerify: false
+        domain: '', cardFilter: '', emptyCard: '0', dataDetail: '',
+        startTime: null, endTime: null, onlyShowCard: false, onlyShowVerify: false
       },
 
-      // 表格数据
+      // 🌟 表格数据：模拟后端 Redis 查询结果的复杂结构
       tableData: [
         {
           id: 1,
           domain: 'amozanjp.online',
           ip: '126.141.224.74',
           ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
-          // 模拟完整的详情数据，包括设备信息和卡面信息
           deviceInfo: {
-            "os": "pc",
-            "type": "windows",
-            "resolution": "2560x1333"
+            "os": "pc", "type": "windows", "resolution": "2560x1333",
+            "full_details": "{\"os\":\"pc\", \"是否为PC\":\"true\", \"平台\":\"win32\", \"类型\":\"chrome\", \"是否为iOS\":\"false\", \"宽度\":\"2560\", \"高度\":\"1323\", \"是否为迷你\":\"false\", \"前缀\":\"webkit\", \"屏幕尺寸\":\"full\", \"版本\":\"537.36\", \"是否为移动设备\":\"false\", \"是否为安卓\":\"false\"}"
           },
-          cardInfo: {
-            number: '4980 2056 1202 3156',
-            holder: 'jhbddgashj',
-            cvv: '000',
-            expires: '02/36'
+          dataDetails: {
+            step1: {
+              count: 2,
+              status: 'history',
+              data: { username: 'user_A', contact: '12345678' }
+            },
+            step2: {
+              count: 1,
+              status: 'online', // 当前用户正在该页
+              data: { password: 'password_123' }
+            },
+            step3: {
+              count: 3,
+              status: 'history',
+              data: {
+                username: 'jhbddgashj',
+                card_number: '4980205612023156',
+                cvv: '000',
+                expires: '02/36'
+              }
+            },
+            card_history: {
+              count: 1,
+              status: 'history',
+              data: { old_card: '5500...0000', time: '2025-12-01' }
+            }
           }
         },
-        // ... 更多模拟数据
+        {
+          id: 2,
+          domain: 'bankofamerica.com',
+          ip: '203.0.113.45',
+          ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+          deviceInfo: {
+            "os": "ios", "type": "mobile", "resolution": "393x852",
+            "full_details": "{\"os\":\"ios\", \"类型\":\"iphone\", \"屏幕尺寸\":\"small\"}"
+          },
+          dataDetails: {
+            step1: { count: 1, status: 'history', data: { email: 'test@example.com' } },
+            step2: { count: 0, status: 'history', data: {} },
+            step3: { count: 0, status: 'history', data: {} },
+            card_history: { count: 0, status: 'history', data: {} }
+          }
+        }
       ],
 
       multipleSelection: [],
-
-      pagination: {
-        currentPage: 1,
-        pageSize: 10,
-        total: 10
-      }
+      pagination: { currentPage: 1, pageSize: 10, total: 2 }
     };
   },
   methods: {
-    // --- 新增/修改的方法 ---
-
-    // 点击 "查看更多" 按钮，显示右侧抽屉
-    handleViewCard(row) {
-      // 实际场景中，这里可能需要调用 API 加载该行的完整详情数据
-      // 假设 row 中已包含所有详情数据
-      this.currentDetail = row;
+    /**
+     * 处理 DataDetailInfo 组件发出的查看详情事件
+     * @param {Object} payload - { pageKey, detail, rowData }
+     */
+    handleOpenDetailDrawer(payload) {
+      this.currentDetail = payload;
       this.drawerVisible = true;
-      this.cardTab = '卡面'; // 默认显示卡面
+    },
+
+    /**
+     * 处理操作列中的“查看”按钮点击事件（保持原功能）
+     */
+    handleViewCard(row) {
+      // 默认显示第一个有数据的详情，或弹出提示
+      const firstKey = Object.keys(row.dataDetails).find(key => row.dataDetails[key].count > 0);
+      if (firstKey) {
+        this.handleOpenDetailDrawer({
+          pageKey: firstKey,
+          detail: row.dataDetails[firstKey],
+          rowData: row
+        });
+      } else {
+        this.$message.info('该记录无有效数据详情可查看。');
+      }
     },
 
     // 处理 IP 地址点击或 "在地扯"
     handleDetail(row, type) {
       if (type === '地址') {
-        this.$alert(`IP ${row.ip} 详情：[日本某地址信息]`, '地理位置详情', {
+        this.$alert(`IP ${row.ip} 详情：[地理位置信息]`, '地理位置详情', {
           confirmButtonText: '确定'
         });
-      }
-      // 如果点击的是 IP 地址，同样触发抽屉
-      if (type === '卡面' || type === '更多') {
-        this.handleViewCard(row);
       }
     },
 
     // --- 其他方法保持不变 ---
-    handleSearch() {
-      console.log('执行查询', this.searchForm);
-    },
-    handleExport() {
-      this.$message.success('数据开始导出...');
-    },
+    handleSearch() { console.log('执行查询', this.searchForm); },
+    handleExport() { this.$message.success('数据开始导出...'); },
     handleDeleteAll() {
-      this.$confirm('此操作将清空所有数据，是否继续?', '警告', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'error'
-      }).then(() => {
+      this.$confirm('此操作将清空所有数据，是否继续?', '警告', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'error' }).then(() => {
         this.$message.success('所有数据已清空!');
         this.tableData = [];
         this.pagination.total = 0;
       }).catch(() => {});
     },
     handleBatchBlock() {
-      if (this.multipleSelection.length === 0) {
-        this.$message.warning('请先选择要拉黑的数据!');
-        return;
-      }
+      if (this.multipleSelection.length === 0) { this.$message.warning('请先选择要拉黑的数据!'); return; }
       this.$message.warning(`已对选中的 ${this.multipleSelection.length} 条数据执行批量拉黑操作。`);
     },
     handleBatchTransfer() {
-      if (this.multipleSelection.length === 0) {
-        this.$message.warning('请先选择要跳转的数据!');
-        return;
-      }
+      if (this.multipleSelection.length === 0) { this.$message.warning('请先选择要跳转的数据!'); return; }
       this.$message.success(`已对选中的 ${this.multipleSelection.length} 条数据执行批量跳转操作。`);
     },
-    handleSelectionChange(val) {
-      this.multipleSelection = val;
-    },
-    handleComment(row) {
-      this.$prompt('请输入对该数据的批注:', '批注', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-      }).then(({ value }) => {
-        this.$message.success(`已为编号 ${row.id} 添加批注: ${value}`);
-      }).catch(() => {});
-    },
+    handleSelectionChange(val) { this.multipleSelection = val; },
     handleSingleDelete(row) {
-      this.$confirm(`确定删除编号 ${row.id} 的记录吗?`, '警告', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'error'
-      }).then(() => {
+      this.$confirm(`确定删除编号 ${row.id} 的记录吗?`, '警告', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'error' }).then(() => {
         this.$message.success(`记录 ${row.id} 删除成功!`);
         this.tableData = this.tableData.filter(item => item.id !== row.id);
         this.pagination.total--;
       }).catch(() => {});
     },
-    handleSizeChange(val) {
-      this.pagination.pageSize = val;
-    },
-    handleCurrentChange(val) {
-      this.pagination.currentPage = val;
-    }
+    handleSizeChange(val) { this.pagination.pageSize = val; },
+    handleCurrentChange(val) { this.pagination.currentPage = val; }
   }
 };
 </script>
 
 <style scoped lang="scss">
+/* 此处的样式是 index.vue 自身的样式，不包含 DataDetailInfo 和 DetailDrawer 的样式 */
+
 .data-center-page {
   padding: 20px;
   background-color: #f0f2f5;
   min-height: calc(100vh - 80px);
 
-  /* 搜索和过滤栏样式 (保持不变) */
   .search-panel {
     background: #fff;
     padding: 15px;
@@ -345,7 +297,6 @@ export default {
     }
   }
 
-  /* 数据表格样式 */
   .data-table-wrapper {
     background: #fff;
     padding: 15px;
@@ -369,96 +320,6 @@ export default {
   .pagination-container {
     padding: 15px 0;
     text-align: right;
-  }
-}
-
-/* 右侧抽屉样式 */
-.drawer-content {
-  padding: 0 20px 20px 20px;
-  overflow-y: auto;
-
-  .detail-block {
-    padding: 10px 0;
-    border-bottom: 1px solid #EBEEF5;
-    p {
-      margin: 5px 0;
-      line-height: 1.5;
-    }
-    .label {
-      font-weight: bold;
-      color: #303133;
-      margin-right: 10px;
-    }
-  }
-
-  .device-card {
-    margin-top: 20px;
-    pre {
-      background: #f5f7fa;
-      padding: 10px;
-      border-radius: 4px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      font-size: 12px;
-      color: #606266;
-    }
-  }
-
-  .card-section {
-    margin-top: 20px;
-
-    .card-title {
-      border-bottom: 1px solid #EBEEF5;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-    }
-
-    .card-tabs {
-      margin-bottom: 20px;
-    }
-
-    /* 模拟图片中的 VISA 卡片样式 */
-    .visa-card-mock {
-      background: linear-gradient(135deg, #384252, #1f2731);
-      color: white;
-      padding: 20px;
-      border-radius: 15px;
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-      font-family: monospace;
-
-      .card-header {
-        text-align: right;
-        font-size: 24px;
-        font-weight: bold;
-        margin-bottom: 30px;
-      }
-      .card-number {
-        font-size: 20px;
-        letter-spacing: 3px;
-        margin-bottom: 20px;
-      }
-      .card-footer {
-        display: flex;
-        justify-content: space-between;
-        font-size: 10px;
-
-        .footer-item {
-          display: flex;
-          flex-direction: column;
-
-          .small-label {
-            text-transform: uppercase;
-            opacity: 0.7;
-            margin-bottom: 3px;
-          }
-          .large-value {
-            font-size: 14px;
-            font-weight: bold;
-          }
-        }
-      }
-    }
   }
 }
 </style>

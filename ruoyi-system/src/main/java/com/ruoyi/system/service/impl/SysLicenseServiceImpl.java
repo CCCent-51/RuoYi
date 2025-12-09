@@ -1,6 +1,6 @@
 package com.ruoyi.system.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.LicenseConstants;
 import com.ruoyi.common.core.domain.SysLicense;
 import com.ruoyi.common.utils.aes.AESUtil;
@@ -21,8 +21,6 @@ public class SysLicenseServiceImpl {
     @Autowired
     private LicenseMapper licenseMapper;
 
-    private final ObjectMapper mapper = new ObjectMapper();
-
     /** -------------------------- 激活码 K 管理 (管理侧) -------------------------- */
 
     /**
@@ -36,7 +34,7 @@ public class SysLicenseServiceImpl {
         dataMap.put("id", uniqueId);
         dataMap.put("expiry", expiryDate.getTime());
         dataMap.put("duration", durationDays);
-        String codeData = Base64.getEncoder().encodeToString(mapper.writeValueAsString(dataMap).getBytes(StandardCharsets.UTF_8));
+        String codeData = Base64.getEncoder().encodeToString(JSONObject.toJSONString(dataMap).getBytes(StandardCharsets.UTF_8));
 
         // 2. 生成 Signature
         String codeSignature = SignatureUtil.signData(codeData);
