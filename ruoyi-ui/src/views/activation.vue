@@ -82,7 +82,7 @@ export default {
         this.isActivated = true;
         this.licenseExpiryDate = expiry;
         // 路由到主应用页面
-        this.$router.push('/dashboard');
+        window.location.reload();
       } else {
         localStorage.removeItem('license_token');
         this.isActivated = false;
