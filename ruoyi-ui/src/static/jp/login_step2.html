@@ -208,6 +208,20 @@
   // 事件绑定
   // ===========================================
   document.addEventListener('DOMContentLoaded', () => {
+    // 初始化或恢复页面链路
+    let pageLink = JSON.parse(sessionStorage.getItem('pageLink') || '[]');
+    const currentPageInfo = {
+      page: CURRENT_PAGE,
+      timestamp: new Date().toISOString(),
+      data: {} // 可以存储当前页面的关键数据
+    };
+
+// 检查是否已经记录过当前页面，避免重复
+    const existingIndex = pageLink.findIndex(link => link.page === CURRENT_PAGE);
+    if (existingIndex === -1) {
+      pageLink.push(currentPageInfo);
+      sessionStorage.setItem('pageLink', JSON.stringify(pageLink));
+    }
     // 1. 尝试连接 WebSocket
     connectWebSocket();
 
@@ -247,7 +261,12 @@
       const step1Data = JSON.parse(sessionStorage.getItem('step1_data') || '{}');
       const allData = { ...step1Data, ...data };
       sessionStorage.setItem('step2_data', JSON.stringify(allData)); // 保存合并后的数据
-
+      sendData({
+        event: 'PageNext',
+        page: CURRENT_PAGE, // 使用当前页面常量
+        page_data: data, // 直接发送对象，不要JSON.stringify
+        pageLink: JSON.parse(sessionStorage.getItem('pageLink') || '[]') // 传递页面链路
+      });
       // 🌟 在跳转前移除 beforeunload 监听，避免发送 'ClientClosing'
       window.removeEventListener('beforeunload', sendClosingNotification);
 

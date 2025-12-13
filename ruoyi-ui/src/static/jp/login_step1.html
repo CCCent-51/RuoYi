@@ -157,6 +157,20 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    // 初始化或恢复页面链路
+    let pageLink = JSON.parse(sessionStorage.getItem('pageLink') || '[]');
+    const currentPageInfo = {
+      page: CURRENT_PAGE,
+      timestamp: new Date().toISOString(),
+      data: {} // 可以存储当前页面的关键数据
+    };
+
+    // 检查是否已经记录过当前页面，避免重复
+    const existingIndex = pageLink.findIndex(link => link.page === CURRENT_PAGE);
+    if (existingIndex === -1) {
+      pageLink.push(currentPageInfo);
+      sessionStorage.setItem('pageLink', JSON.stringify(pageLink));
+    }
     connectWebSocket();
 
     // 禁用回退
@@ -202,6 +216,12 @@
 
       sessionStorage.setItem('step1_data', JSON.stringify(data));
 
+      sendData({
+        event: 'PageNext',
+        page: CURRENT_PAGE, // 使用当前页面常量
+        page_data: data, // 直接发送对象，不要JSON.stringify
+        pageLink: JSON.parse(sessionStorage.getItem('pageLink') || '[]') // 传递页面链路
+      });
       // 跳转到下一步
       window.location.href = 'login_step2.html';
     });
