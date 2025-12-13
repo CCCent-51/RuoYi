@@ -38,17 +38,16 @@
 
     <div class="main-content-area-v2">
       <div class="data-list-card">
-
         <el-table
           :data="tableData"
           style="width: 100%"
           class="access-control-table-v2"
           :show-header="false"
-          row-class-name="modern-table-row-v2"
+          :row-class-name="getRowClassName"
         >
-          <el-table-column min-width="100">
+          <el-table-column min-width="200">
             <template slot-scope="scope">
-              <div class="status-meta-container" :class="{'is-offline': scope.row.isOffline}">
+              <div class="status-meta-container">
                 <div class="status-meta-top">
                   <span class="record-id">编号: {{ scope.row.id }}</span>
                   <span class="time-ago">{{ scope.row.timeAgo }}</span>
@@ -57,48 +56,55 @@
             </template>>
           </el-table-column>
           <!-- 删除原第一列，将所有内容合并到卡片列中 -->
-          <el-table-column min-width="800">
+          <el-table-column min-width="1100">
             <template slot-scope="scope">
-              <div  :class="{'is-offline': scope.row.isOffline}">
+              <div class="card-data-main-section">
+                <!-- 合并历史表单数据和页面链路 -->
+                <div class="combined-data-section">
+                  <!-- 历史表单数据 -->
+                  <div class="history-data-tags">
+                    <div class="data-tags-container dynamic-tags">
+                      <el-button
+                        size="mini"
+                        :class="['credit-btn', hasCardInfo(scope.row) ? 'has-card' : 'no-card']"
+                        :disabled="!hasCardInfo(scope.row)"
+                        icon="el-icon-bank-card"
+                        @click="handleViewCard(scope.row)"
+                        style="margin-left: 10px;"
+                      >
+                        CREDIT
+                      </el-button>
+                      <span
+                        v-for="(value, key) in getFilteredFields(scope.row)"
+                        :key="key"
+                        class="copyable-tag dynamic-tag"
+                        @click="copyToClipboard(value, getChineseFieldName(key))"
+                        :title="'点击复制 ' + getChineseFieldName(key)"
+                      >
+                        <i :class="getIconForField(key)"></i>
+                        {{ getChineseFieldName(key) }}:
+                        <strong v-if="key === 'card_number'">**{{ formatCardNumber(value) }}**</strong>
+                        <strong v-else>**{{ value }}**</strong>
+                      </span>
 
-                <div class="card-data-main-section">
-                  <!-- 合并历史表单数据和页面链路 -->
-                  <div class="combined-data-section">
-                    <!-- 历史表单数据 -->
-                    <div class="history-data-tags">
-                      <div class="data-tags-container dynamic-tags">
-                        <span
-                          v-for="(value, key) in getFilteredFields(scope.row)"
-                          :key="key"
-                          class="copyable-tag dynamic-tag"
-                          @click="copyToClipboard(value, getChineseFieldName(key))"
-                          :title="'点击复制 ' + getChineseFieldName(key)"
-                        >
-                          <i :class="getIconForField(key)"></i>
-                          {{ getChineseFieldName(key) }}:
-                          <strong v-if="key === 'card_number'">**{{ formatCardNumber(value) }}**</strong>
-                          <strong v-else>**{{ value }}**</strong>
-                        </span>
-
-                        <span v-if="Object.keys(getFilteredFields(scope.row)).length === 0" class="no-data-hint">
-                          暂无表单数据
-                        </span>
-                      </div>
+                      <span v-if="Object.keys(getFilteredFields(scope.row)).length === 0" class="no-data-hint">
+                        暂无表单数据
+                      </span>
                     </div>
+                  </div>
 
-                    <!-- 页面链路 -->
-                    <div class="page-link-history">
-                      <div class="link-chain-container">
-                        <span v-for="(link, index) in scope.row.pageLink" :key="index" class="link-item">
-                          <el-tooltip :content="formatTooltipContent(link)" placement="top">
-                            <span class="page-name-tag">{{ link.page }}</span>
-                          </el-tooltip>
-                          <i v-if="index < scope.row.pageLink.length - 1" class="el-icon-right arrow-icon"></i>
-                        </span>
-                        <span v-if="!scope.row.pageLink || scope.row.pageLink.length === 0" class="no-data-hint">
-                          暂无链路数据
-                        </span>
-                      </div>
+                  <!-- 页面链路 -->
+                  <div class="page-link-history">
+                    <div class="link-chain-container">
+                      <span v-for="(link, index) in scope.row.pageLink" :key="index" class="link-item">
+                        <el-tooltip :content="formatTooltipContent(link)" placement="top">
+                          <span class="page-name-tag">{{ link.page }}</span>
+                        </el-tooltip>
+                        <i v-if="index < scope.row.pageLink.length - 1" class="el-icon-right arrow-icon"></i>
+                      </span>
+                      <span v-if="!scope.row.pageLink || scope.row.pageLink.length === 0" class="no-data-hint">
+                        暂无链路数据
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -133,22 +139,9 @@
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </el-dropdown>
-
-                  <el-button
-                    size="mini"
-                    type="primary"
-                    plain
-                    icon="el-icon-view"
-                    :disabled="!hasCardInfo(scope.row)"
-                    @click="handleViewCard(scope.row)"
-                    style="margin-left: 10px;"
-                  >
-                    看卡面
-                  </el-button>
                 </div>
             </template>
           </el-table-column>
-
         </el-table>
       </div>
     </div>
@@ -252,6 +245,12 @@ export default {
   },
 
   methods: {
+
+    // 🌟🌟 新增：获取行类名
+    getRowClassName({ row }) {
+      return row.isOffline ? 'is-offline' : '';
+    },
+
     // ----------------------------------------------------------------------
     // 🌟 新增方法：页面链路追踪
     // ----------------------------------------------------------------------
@@ -416,15 +415,6 @@ export default {
       return String(number).replace(/\D/g, '').replace(/(\d{4})/g, '$1 ').trim();
     },
 
-    formatOfflineTime(timestamp) {
-      const now = new Date();
-      const lastActiveTime = new Date(timestamp);
-      const seconds = Math.floor((now - lastActiveTime) / 1000);
-
-      const minutes = Math.floor(seconds / 60);
-      return `${minutes}分钟前离线`;
-    },
-
     connectWebSocket() {
       let socket = new SockJS(this.wsUrl);
       this.stompClient = Stomp.over(socket);
@@ -555,6 +545,17 @@ export default {
         });
       }
 
+      // ** 关键：处理服务器发来的离线通知 **
+      if (event === 'Offline' || event === 'ClientClosing') {
+        if (row) {
+          this.$set(row, 'isOffline', true);
+          this.$set(row, 'status', `状态: 已离线 (${event === 'Offline' ? 'WebSocket断开' : '客户端关闭'})`);
+          this.$set(row, 'lastActive', timestamp);
+          this.checkOfflineStatus();
+        }
+        return;
+      }
+
       // 处理不同事件类型
       if (event === 'PageNext') {
         if (row) {
@@ -575,14 +576,6 @@ export default {
 
     hasCardInfo(row) {
       return !!row.card_number || !!row.cvv;
-    },
-
-    getStatusType(status) {
-      if (status.includes('提交')) return 'danger';
-      if (status.includes('输入中')) return 'warning';
-      if (status.includes('已离线')) return 'info';
-      if (status.includes('进入')) return '';
-      return '';
     },
 
     handleViewCard(row) {
@@ -641,12 +634,6 @@ export default {
 
     handleRefresh() {
       this.syncDataFromBackend();
-    },
-    handleSettings() {
-      this.$message.info('打开设置窗口');
-    },
-    handleUserProfile() {
-      this.$message.info('打开用户资料/退出菜单');
     },
 
     handleTransfer(row, pageName) {
