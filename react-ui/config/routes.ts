@@ -99,4 +99,15 @@ export default [
       },
     ]
   },
+  {
+    name: 'material',
+    path: '/material',
+    routes: [
+      {
+        name: '广告层级列表',
+        path: '/material/orderconfig/level/:id',
+        component: './Material/OrderConfig/Level',
+      },
+    ]
+  },
 ];

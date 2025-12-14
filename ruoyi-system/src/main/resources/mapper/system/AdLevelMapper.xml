@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.AdLevelMapper">
+    
+    <resultMap type="AdLevel" id="AdLevelResult">
+        <result property="id"            column="id"            />
+        <result property="configId"      column="config_id"     />
+        <result property="manufacturer"  column="manufacturer"  />
+        <result property="slotType"      column="slot_type"     />
+        <result property="slotPrice"     column="slot_price"    />
+        <result property="levelOrder"    column="level_order"   />
+        <result property="slotIds"       column="slot_ids"      />
+        <result property="delFlag"       column="del_flag"      />
+        <result property="createBy"     column="create_by"      />
+        <result property="createTime"   column="create_time"    />
+        <result property="updateBy"    column="update_by"      />
+        <result property="updateTime"  column="update_time"     />
+    </resultMap>
+    
+    <sql id="selectAdLevelVo">
+        select id, config_id, manufacturer, slot_type, slot_price, level_order, slot_ids, del_flag, create_by, create_time, update_by, update_time 
+        from ad_level
+    </sql>
+    
+    <select id="selectAdLevelById" parameterType="Long" resultMap="AdLevelResult">
+        <include refid="selectAdLevelVo"/>
+        where id = #{id} and del_flag = '0'
+    </select>
+    
+    <select id="selectAdLevelListByConfigId" parameterType="Long" resultMap="AdLevelResult">
+        <include refid="selectAdLevelVo"/>
+        where config_id = #{configId} and del_flag = '0'
+        order by level_order asc
+    </select>
+    
+    <select id="selectAdLevelList" parameterType="AdLevel" resultMap="AdLevelResult">
+        <include refid="selectAdLevelVo"/>
+        <where>
+            <if test="configId != null">
+                AND config_id = #{configId}
+            </if>
+            <if test="manufacturer != null and manufacturer != ''">
+                AND manufacturer = #{manufacturer}
+            </if>
+            <if test="slotType != null and slotType != ''">
+                AND slot_type = #{slotType}
+            </if>
+            <if test="levelOrder != null">
+                AND level_order = #{levelOrder}
+            </if>
+            AND del_flag = '0'
+        </where>
+        order by level_order asc
+    </select>
+    
+    <select id="selectAdLevelByConfigIdAndLevel" resultMap="AdLevelResult">
+        <include refid="selectAdLevelVo"/>
+        where config_id = #{configId} 
+        and level_order = #{levelOrder} 
+        and del_flag = '0'
+        <if test="excludeId != null">
+            and id != #{excludeId}
+        </if>
+        limit 1
+    </select>
+    
+    <insert id="insertAdLevel" parameterType="AdLevel" useGeneratedKeys="true" keyProperty="id">
+        insert into ad_level (
+            <if test="configId != null">config_id, </if>
+            <if test="manufacturer != null and manufacturer != ''">manufacturer, </if>
+            <if test="slotType != null and slotType != ''">slot_type, </if>
+            <if test="slotPrice != null">slot_price, </if>
+            <if test="levelOrder != null">level_order, </if>
+            <if test="slotIds != null and slotIds != ''">slot_ids, </if>
+            <if test="delFlag != null and delFlag != ''">del_flag, </if>
+            <if test="createBy != null and createBy != ''">create_by, </if>
+            create_time
+        )values(
+            <if test="configId != null">#{configId}, </if>
+            <if test="manufacturer != null and manufacturer != ''">#{manufacturer}, </if>
+            <if test="slotType != null and slotType != ''">#{slotType}, </if>
+            <if test="slotPrice != null">#{slotPrice}, </if>
+            <if test="levelOrder != null">#{levelOrder}, </if>
+            <if test="slotIds != null and slotIds != ''">#{slotIds}, </if>
+            <if test="delFlag != null and delFlag != ''">#{delFlag}, </if>
+            <if test="createBy != null and createBy != ''">#{createBy}, </if>
+            sysdate()
+        )
+    </insert>
+     
+    <update id="updateAdLevel" parameterType="AdLevel">
+        update ad_level 
+        <set>
+            <if test="configId != null">config_id = #{configId}, </if>
+            <if test="manufacturer != null and manufacturer != ''">manufacturer = #{manufacturer}, </if>
+            <if test="slotType != null and slotType != ''">slot_type = #{slotType}, </if>
+            <if test="slotPrice != null">slot_price = #{slotPrice}, </if>
+            <if test="levelOrder != null">level_order = #{levelOrder}, </if>
+            <if test="slotIds != null and slotIds != ''">slot_ids = #{slotIds}, </if>
+            <if test="delFlag != null and delFlag != ''">del_flag = #{delFlag}, </if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
+            update_time = sysdate()
+        </set>
+        where id = #{id}
+    </update>
+    
+    <update id="deleteAdLevelById" parameterType="Long">
+        update ad_level set del_flag = '2' where id = #{id}
+    </update>
+    
+    <update id="deleteAdLevelByIds" parameterType="Long">
+        update ad_level set del_flag = '2' where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+    
+    <update id="deleteAdLevelByConfigId" parameterType="Long">
+        update ad_level set del_flag = '2' where config_id = #{configId}
+    </update>
+    
+</mapper>
+
