@@ -165,6 +165,7 @@ insert into sys_menu values('3', '系统工具', '0', '3', 'tool',             n
 insert into sys_menu values('4', '若依官网', '0', '4', 'http://ruoyi.vip', null, '', '', 0, 0, 'M', '0', '0', '', 'guide',    'admin', sysdate(), '', null, '若依官网地址');
 insert into sys_menu values(2000,'素材管理',0,10,'material',NULL,'','',1,0,'M','0','0','','config','admin','2025-11-02 10:47:38','admin','2025-11-02 14:10:10','素材管理目录');
 
+
 -- 二级菜单
 insert into sys_menu values('100',  '用户管理', '1',   '1', 'user',       'system/user/index',        '', '', 1, 0, 'C', '0', '0', 'system:user:list',        'user',          'admin', sysdate(), '', null, '用户管理菜单');
 insert into sys_menu values('101',  '角色管理', '1',   '2', 'role',       'system/role/index',        '', '', 1, 0, 'C', '0', '0', 'system:role:list',        'peoples',       'admin', sysdate(), '', null, '角色管理菜单');
@@ -187,7 +188,7 @@ insert into sys_menu values('117',  '系统接口', '3',   '3', 'swagger',    't
 
 insert into sys_menu values(2001,'素材列表',2000,1,'pool','material/pool/index','','',1,0,'C','0','0','','AppstoreOutlined','admin','2025-11-02 10:48:44','admin','2025-11-02 10:49:28','素材池菜单');
 insert into sys_menu values(2002,'素材配置',2000,2,'config','material/config/index','','',1,0,'C','0','0','','RadarChartOutlined','admin','2025-11-02 10:49:00','admin','2025-11-02 10:49:54','素材配置菜单');
-
+insert into sys_menu values('2003', '广告位列表', '2000', '3', 'slot', 'material/slot/index', '', '', 1, 0, 'C', '0', '0', '', 'appstore', 'admin', sysdate(), '', null, '广告位列表菜单');
 
 -- 三级菜单
 insert into sys_menu values('500',  '操作日志', '108', '1', 'operlog',    'monitor/operlog/index',    '', '', 1, 0, 'C', '0', '0', 'monitor:operlog:list',    'form',          'admin', sysdate(), '', null, '操作日志菜单');
