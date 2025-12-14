@@ -189,7 +189,7 @@ insert into sys_menu values('117',  '系统接口', '3',   '3', 'swagger',    't
 insert into sys_menu values(2001,'素材列表',2000,1,'pool','material/pool/index','','',1,0,'C','0','0','','AppstoreOutlined','admin','2025-11-02 10:48:44','admin','2025-11-02 10:49:28','素材池菜单');
 insert into sys_menu values(2002,'素材配置',2000,2,'config','material/config/index','','',1,0,'C','0','0','','RadarChartOutlined','admin','2025-11-02 10:49:00','admin','2025-11-02 10:49:54','素材配置菜单');
 insert into sys_menu values('2003', '广告位列表', '2000', '3', 'slot', 'material/slot/index', '', '', 1, 0, 'C', '0', '0', '', 'RadarChartOutlined', 'admin', sysdate(), '', null, '广告位列表菜单');
-insert into sys_menu values(2004, '广告顺序配置', 2000, 4, 'orderconfig', 'material/orderconfig/index', '', '',1, 0, 'C', '0', '0', '', 'RadarChartOutlined','admin', sysdate(), '', NULL, '广告顺序配置菜单');
+insert into sys_menu values(2004, '广告顺序配置', 2000, 4, 'orderconfig', 'material/OrderConfig/index', '', '',1, 0, 'C', '0', '0', '', 'RadarChartOutlined','admin', sysdate(), '', NULL, '广告顺序配置菜单');
 
 -- 三级菜单
 insert into sys_menu values('500',  '操作日志', '108', '1', 'operlog',    'monitor/operlog/index',    '', '', 1, 0, 'C', '0', '0', 'monitor:operlog:list',    'form',          'admin', sysdate(), '', null, '操作日志菜单');

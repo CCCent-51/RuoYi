@@ -1,6 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.system.domain.AdLevel;
 
 /**
@@ -43,7 +44,7 @@ public interface AdLevelMapper
      * @param excludeId 排除的主键ID（用于修改时排除自身）
      * @return 如果已存在返回层级信息，否则返回null
      */
-    AdLevel selectAdLevelByConfigIdAndLevel(Long configId, Integer levelOrder, Long excludeId);
+    AdLevel selectAdLevelByConfigIdAndLevel(@Param("configId") Long configId, @Param("levelOrder") Integer levelOrder, @Param("excludeId") Long excludeId);
 
     /**
      * 新增广告层级
