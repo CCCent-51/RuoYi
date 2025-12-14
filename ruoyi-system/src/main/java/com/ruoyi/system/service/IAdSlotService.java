@@ -1,0 +1,79 @@
+package com.ruoyi.system.service;
+
+import java.util.List;
+import com.ruoyi.system.domain.AdSlot;
+
+/**
+ * 广告位Service接口
+ * 
+ * @author ruoyi
+ * @date 2025-01-01
+ */
+public interface IAdSlotService
+{
+    /**
+     * 查询广告位
+     * 
+     * @param id 主键ID
+     * @return 广告位信息
+     */
+    AdSlot selectAdSlotById(Long id);
+
+    /**
+     * 查询广告位
+     * 
+     * @param slotId 广告位ID
+     * @return 广告位信息
+     */
+    AdSlot selectAdSlotBySlotId(Long slotId);
+
+    /**
+     * 查询广告位列表
+     * 
+     * @param adSlot 广告位
+     * @return 广告位集合
+     */
+    List<AdSlot> selectAdSlotList(AdSlot adSlot);
+
+    /**
+     * 新增广告位
+     * 
+     * @param adSlot 广告位
+     * @return 结果
+     */
+    int insertAdSlot(AdSlot adSlot);
+
+    /**
+     * 修改广告位
+     * 
+     * @param adSlot 广告位
+     * @return 结果
+     */
+    int updateAdSlot(AdSlot adSlot);
+
+    /**
+     * 批量删除广告位（软删除）
+     * 
+     * @param ids 需要删除的主键ID数组
+     * @return 结果
+     */
+    int deleteAdSlotByIds(Long[] ids);
+
+    /**
+     * 删除广告位信息（软删除）
+     * 
+     * @param id 主键ID
+     * @return 结果
+     */
+    int deleteAdSlotById(Long id);
+
+    /**
+     * 检查广告位ID是否已存在（用于唯一性验证）
+     * 
+     * @param slotId 广告位ID
+     * @param excludeId 排除的主键ID（用于修改时排除自身）
+     * @return 如果已存在返回true，否则返回false
+     */
+    boolean checkSlotIdExists(Long slotId, Long excludeId);
+}
+
