@@ -33,3 +33,14 @@ export function refreshTokenAPI(data) {
     data: data
   })
 }
+
+
+export function activationDetail(data) {
+  return request({
+    url: '/api/activationDetail',
+    method: 'post',
+    data: data
+  })
+}
+
+

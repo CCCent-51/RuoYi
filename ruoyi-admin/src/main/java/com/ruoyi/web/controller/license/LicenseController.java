@@ -5,6 +5,7 @@ import com.ruoyi.common.constant.LicenseConstants;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.SysLicense;
 import com.ruoyi.common.core.domain.request.ActivationRequest;
+import com.ruoyi.common.core.domain.response.ActivationResponse;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.aes.AESUtil;
 import com.ruoyi.system.service.impl.SysLicenseServiceImpl;
@@ -197,5 +198,21 @@ public class LicenseController {
             return R.fail("Token 刷新失败，请联系管理员。");
         }
     }
+
+    /**
+     * 许可证 Token 刷新接口
+     * 用于已激活设备在 Token 丢失/过期后，静默重新获取 Token T，无需新的激活码 K。
+     */
+    @PostMapping("/activationDetail")
+    public R<ActivationResponse> getActivationDetail(@RequestBody ActivationRequest request) {
+        try {
+            return licenseService.getActivationDetail(request);
+        } catch (Exception e){
+            log.error("getActivationDetail error", e);
+            return R.fail();
+        }
+    }
+
+
 
 }

@@ -1,7 +1,9 @@
 package com.ruoyi.web.listener;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.web.controller.endpoint.TrackerController;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.SimpMessagingTemplate; // 🚨 新增导入
@@ -10,10 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.Objects;
 import java.util.Date; // 用于生成时间戳
 
-import static com.ruoyi.web.controller.endpoint.TrackerController.USER_STATE_PREFIX;
 import static com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor.SESSION_ID_KEY;
 
 @Component
@@ -29,6 +29,9 @@ public class WebSocketEventListener {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
+    @Autowired
+    private TrackerController trackerController;
+
     @EventListener
     public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
@@ -39,7 +42,7 @@ public class WebSocketEventListener {
 
         if (businessSessionId != null) {
             // 1. 🚨 核心修改：从 Redis 中读取该 Session 的最新 Page 信息
-            String stateJson = redisCache.getCacheObject(USER_STATE_PREFIX + businessSessionId);
+            String stateJson = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + businessSessionId);
             String lastKnownPage = "N/A";
 
             if (stateJson != null) {
@@ -76,8 +79,8 @@ public class WebSocketEventListener {
 
             // 广播给所有订阅 /topic/updates 的监控台
             messagingTemplate.convertAndSend("/topic/updates", offlineMessage);
+            trackerController.handleOnlineStatsRequest();
             log.info("已发送离线通知给监控台，Session ID: {}", sessionId);
-
         } catch (Exception e) {
             log.error("发送离线通知失败，Session ID: {}", sessionId, e);
         }

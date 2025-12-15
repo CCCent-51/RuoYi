@@ -1,5 +1,6 @@
 package com.ruoyi.common.core.domain;
 
+import java.io.Serializable;
 import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -10,8 +11,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  *
  * @author ruoyi
  */
-public class SysLicense
-{
+public class SysLicense implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;

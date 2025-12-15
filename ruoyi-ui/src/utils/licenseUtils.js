@@ -89,7 +89,6 @@ export function decryptToken(encryptedToken) {
     // 如果解密失败，通常会抛出异常，但这里返回了 sigBytes: 0 的 WordArray。
 
     const jsonString = decrypted.toString(CryptoJS.enc.Utf8);
-    console.log(jsonString)
 
     if (!jsonString) {
       // 🚨 此时如果解密失败，几乎可以肯定密钥、IV 或模式不匹配。

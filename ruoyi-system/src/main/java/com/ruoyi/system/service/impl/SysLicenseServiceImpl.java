@@ -2,7 +2,10 @@ package com.ruoyi.system.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.LicenseConstants;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.SysLicense;
+import com.ruoyi.common.core.domain.request.ActivationRequest;
+import com.ruoyi.common.core.domain.response.ActivationResponse;
 import com.ruoyi.common.utils.aes.AESUtil;
 import com.ruoyi.common.utils.sign.SignatureUtil;
 import com.ruoyi.system.mapper.LicenseMapper;
@@ -171,5 +174,16 @@ public class SysLicenseServiceImpl {
             log.error("Failed to encrypt new token during refresh.", e);
             return null;
         }
+    }
+
+    public R<ActivationResponse> getActivationDetail(ActivationRequest request) {
+        SysLicense license = licenseMapper.findActiveByHardwareHash(request.getHardwareHash(),1);
+        if (Objects.isNull(license)) {
+            return R.fail();
+        }
+        ActivationResponse response = ActivationResponse.builder()
+                .tokenExpiryDate(license.getTokenExpiryDate())
+                .build();
+        return R.ok(response);
     }
 }

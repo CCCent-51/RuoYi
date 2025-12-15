@@ -2,7 +2,9 @@ package com.ruoyi.web.controller.endpoint;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.system.service.IOnlineUserService;
 import com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor;
 import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
@@ -30,12 +32,12 @@ public class TrackerController {
     private SimpMessagingTemplate messagingTemplate;
 
     @Autowired
+    private IOnlineUserService onlineUserService;
+
+    @Autowired
     private RedisCache redisCache;
 
-    // --- Redis 键常量 ---
-    public static final String ACTIVE_SESSIONS_KEY = "TRACKER:ACTIVE_SESSIONS";
-    public static final String USER_STATE_PREFIX = "TRACKER:USER_STATE:";
-    public static final String PAGE_HISTORY_PREFIX = "TRACKER:PAGE_HISTORY:";
+
 
     /**
      * 接收来自前端用户页面发送的追踪数据，并广播其完整状态。
@@ -112,12 +114,12 @@ public class TrackerController {
                 .forEach(key -> currentState.put(key, payload.get(key)));
         currentState.remove("page_data");
         // 5. 存储更新后的状态到 Redis
-        redisCache.setCacheObject(USER_STATE_PREFIX + authoritativeSessionId, currentState.toString());
+        redisCache.setCacheObject(RedisConstants.USER_STATE_PREFIX + authoritativeSessionId, currentState.toString());
 
         // 6. 将 Session ID 加入活跃列表
         Set<String> set = new HashSet<>();
         set.add(authoritativeSessionId);
-        redisCache.setCacheSet(ACTIVE_SESSIONS_KEY, set);
+        redisCache.setCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY, set);
 
         // 7. 广播完整状态
         messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
@@ -235,7 +237,7 @@ public class TrackerController {
      * 获取或创建页面历史记录
      */
     private JSONArray getOrCreatePageHistory(String sessionId) {
-        String historyJson = redisCache.getCacheObject(PAGE_HISTORY_PREFIX + sessionId);
+        String historyJson = redisCache.getCacheObject(RedisConstants.PAGE_HISTORY_PREFIX + sessionId);
         if (historyJson != null) {
             return JSONArray.parseArray(historyJson);
         }
@@ -276,7 +278,7 @@ public class TrackerController {
         if (authoritativeSessionId != null) {
             log.warn("🚨 Session 断开连接：{}, 移除活跃列表并发送离线通知。", authoritativeSessionId);
 
-            redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, authoritativeSessionId);
+            redisCache.deleteCacheSetMember(RedisConstants.ACTIVE_SESSIONS_KEY, authoritativeSessionId);
 
             JSONObject offlineMessage = new JSONObject();
             offlineMessage.put("event", "Offline");
@@ -291,7 +293,7 @@ public class TrackerController {
      * 辅助方法：从 Redis 获取或创建一个新的状态对象
      */
     private JSONObject getOrCreateCurrentState(String sessionId) {
-        String stateJson = redisCache.getCacheObject(USER_STATE_PREFIX + sessionId);
+        String stateJson = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId);
         if (stateJson != null) {
             return JSONObject.parseObject(stateJson);
         }
@@ -319,7 +321,7 @@ public class TrackerController {
     @MessageMapping("/request_history")
     public void handleHistoryRequest() {
         try {
-            Set<Object> activeSessions = redisCache.getCacheSet(ACTIVE_SESSIONS_KEY);
+            Set<Object> activeSessions = redisCache.getCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY);
             if (activeSessions == null || activeSessions.isEmpty()) {
                 log.info("监控台请求历史数据，但当前无活跃会话。");
                 return;
@@ -329,7 +331,7 @@ public class TrackerController {
 
             for (Object sessionIdObj : activeSessions) {
                 String sessionId = (String) sessionIdObj;
-                String stateJson = redisCache.getCacheObject(USER_STATE_PREFIX + sessionId);
+                String stateJson = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId);
 
                 if (stateJson != null) {
                     messagingTemplate.convertAndSend("/topic/updates", stateJson);
@@ -353,9 +355,9 @@ public class TrackerController {
             for (int i = 0; i < sessionIdsArray.size(); i++) {
                 String sessionId = sessionIdsArray.getString(i);
                 if (sessionId != null) {
-                    redisCache.deleteObject(USER_STATE_PREFIX + sessionId);
+                    redisCache.deleteObject(RedisConstants.USER_STATE_PREFIX + sessionId);
                     // 🌟 同时清除页面历史记录
-                    redisCache.deleteObject(PAGE_HISTORY_PREFIX + sessionId);
+                    redisCache.deleteObject(RedisConstants.PAGE_HISTORY_PREFIX + sessionId);
                     log.info("从 Redis 中清除了离线会话状态和页面历史: {}", sessionId);
                 }
             }
@@ -389,4 +391,27 @@ public class TrackerController {
             log.error("强制断开连接失败", e);
         }
     }
+
+    /**
+     * 🌟🌟 新增：推送在线人数统计
+     */
+    @MessageMapping("/request_online_stats")
+    public void handleOnlineStatsRequest() {
+        try {
+            // 获取当前在线人数统计
+            Map<String, Object> stats = onlineUserService.getOnlineStats();
+
+            // 发送给请求的客户端
+            messagingTemplate.convertAndSend(
+                    "/topic/online_stats",
+                    stats
+            );
+
+            log.info("已发送在线统计给会话,stats: {}", stats);
+
+        } catch (Exception e) {
+            log.error("处理在线统计请求失败: ", e);
+        }
+    }
+
 }

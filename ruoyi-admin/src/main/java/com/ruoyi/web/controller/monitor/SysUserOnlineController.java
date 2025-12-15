@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import com.ruoyi.web.controller.endpoint.TrackerController;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,6 +36,9 @@ public class SysUserOnlineController extends BaseController
 {
     @Autowired
     private ISysUserOnlineService userOnlineService;
+
+    @Autowired
+    private TrackerController trackerController;
 
     @Autowired
     private RedisCache redisCache;
@@ -78,6 +83,7 @@ public class SysUserOnlineController extends BaseController
     public AjaxResult forceLogout(@PathVariable String tokenId)
     {
         redisCache.deleteObject(CacheConstants.LOGIN_TOKEN_KEY + tokenId);
+        trackerController.handleOnlineStatsRequest();
         return success();
     }
 }
