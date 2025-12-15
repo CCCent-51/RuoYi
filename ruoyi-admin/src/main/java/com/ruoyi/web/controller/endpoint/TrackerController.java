@@ -16,8 +16,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
+import java.util.Map;
 import java.util.Set;
 
 @Controller
@@ -121,6 +122,8 @@ public class TrackerController {
         // 7. 广播完整状态
         messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
     }
+
+
     /**
      * 🌟🌟 优化：处理页面加载事件，避免重复记录
      */
@@ -356,6 +359,34 @@ public class TrackerController {
                     log.info("从 Redis 中清除了离线会话状态和页面历史: {}", sessionId);
                 }
             }
+        }
+    }
+
+    /**
+     * 🌟🌟 强制断开特定用户的连接
+     */
+    @MessageMapping("/disconnect")
+    public void forceDisconnect(String sessionId) {
+        try {
+            String reason = "管理员强制断开";
+
+            // 2. 通过WebSocket发送断开指令
+            Map<String, Object> disconnectCommand = new HashMap<>();
+            disconnectCommand.put("event", "ForceDisconnect");
+            disconnectCommand.put("session_id", sessionId);
+            disconnectCommand.put("reason", reason);
+            disconnectCommand.put("timestamp", Instant.now().toString());
+            disconnectCommand.put("admin_action", true);
+
+            // 发送给特定用户
+            String targetTopic = "/queue/commands/" + sessionId;
+            messagingTemplate.convertAndSend(targetTopic, disconnectCommand);
+
+            // 3. 记录断开操作
+            log.info("管理员强制断开连接 - 会话: {}, 原因: {}", sessionId, reason);
+
+        } catch (Exception e) {
+            log.error("强制断开连接失败", e);
         }
     }
 }

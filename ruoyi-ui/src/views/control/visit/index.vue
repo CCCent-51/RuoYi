@@ -53,7 +53,8 @@
                   <span class="time-ago">{{ scope.row.timeAgo }}</span>
                 </div>
               </div>
-            </template>>
+            </template>
+            >
           </el-table-column>
           <!-- 删除原第一列，将所有内容合并到卡片列中 -->
           <el-table-column min-width="1100">
@@ -79,7 +80,7 @@
                         @click="copyDomain(scope.row)"
                         :title="getDomainTooltip(scope.row)"
                       >
-                        <strong>{{getDisplayDomain(scope.row)}}</strong>
+                        <strong>{{ getDisplayDomain(scope.row) }}</strong>
                       </span>
                       <span
                         v-for="(value, key) in getFilteredFields(scope.row)"
@@ -118,40 +119,96 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column min-width="200">
+          <el-table-column min-width="300">
             <template slot-scope="scope">
-                <div class="action-buttons-group-v2">
-                  <el-dropdown
-                    trigger="click"
-                    size="mini"
-                    @command="(pageName) => handleTransfer(scope.row, pageName)"
-                  >
-                    <el-button size="mini" type="success">
-                      跳转<i class="el-icon-arrow-down el-icon--right"></i>
-                    </el-button>
-                    <el-dropdown-menu slot="dropdown">
-                      <el-dropdown-item command="登录页">登录页</el-dropdown-item>
-                      <el-dropdown-item command="账单页/信息页">账单页/信息页</el-dropdown-item>
-                      <el-dropdown-item command="填卡页">填卡页</el-dropdown-item>
-                      <el-dropdown-item command="验证码验证">验证码验证</el-dropdown-item>
-                      <el-dropdown-item command="登录验证码验证">登录验证码验证</el-dropdown-item>
-                      <el-dropdown-item command="APP验证">APP验证</el-dropdown-item>
-                      <el-dropdown-item command="PIN验证">PIN验证</el-dropdown-item>
-                      <el-dropdown-item command="运通CVV验证">运通CVV验证</el-dropdown-item>
-                      <el-dropdown-item command="拨号验证">拨号验证</el-dropdown-item>
-                      <el-dropdown-item command="3D Secure验证">3D Secure验证</el-dropdown-item>
-                      <el-dropdown-item command="解除使用限制页">解除使用限制页</el-dropdown-item>
-                      <el-dropdown-item divided command="跳转完成" style="color: green; font-weight: bold;">
-                        跳转完成
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </el-dropdown>
-                </div>
+              <div class="action-buttons-group-v2">
+                <el-dropdown
+                  trigger="click"
+                  size="mini"
+                  @command="(pageName) => handleTransfer(scope.row, pageName)"
+                >
+                  <el-button size="mini" type="primary">
+                    跳转<i class="el-icon-arrow-down el-icon--right"></i>
+                  </el-button>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item command="登录页">登录页</el-dropdown-item>
+                    <el-dropdown-item command="账单页/信息页">账单页/信息页</el-dropdown-item>
+                    <el-dropdown-item command="填卡页">填卡页</el-dropdown-item>
+                    <el-dropdown-item command="验证码验证">验证码验证</el-dropdown-item>
+                    <el-dropdown-item command="登录验证码验证">登录验证码验证</el-dropdown-item>
+                    <el-dropdown-item command="APP验证">APP验证</el-dropdown-item>
+                    <el-dropdown-item command="PIN验证">PIN验证</el-dropdown-item>
+                    <el-dropdown-item command="运通CVV验证">运通CVV验证</el-dropdown-item>
+                    <el-dropdown-item command="拨号验证">拨号验证</el-dropdown-item>
+                    <el-dropdown-item command="3D Secure验证">3D Secure验证</el-dropdown-item>
+                    <el-dropdown-item command="解除使用限制页">解除使用限制页</el-dropdown-item>
+                    <el-dropdown-item divided command="跳转完成" style="color: green; font-weight: bold;">
+                      跳转完成
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+                <el-dropdown
+                  trigger="click"
+                  size="mini"
+                  @command="(pageName) => handleTransfer(scope.row, pageName)"
+                >
+                  <el-button size="mini" type="warning">
+                    拒绝<i class="el-icon-arrow-down el-icon--right"></i>
+                  </el-button>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item command="账号密码错误">账号密码错误</el-dropdown-item>
+                    <el-dropdown-item command="拒绝卡号">拒绝卡号</el-dropdown-item>
+                    <el-dropdown-item command="验证码错误">验证码错误</el-dropdown-item>
+                    <el-dropdown-item command="登录验证码错误">登录验证码错误</el-dropdown-item>
+                    <hr style="border-top: 1px solid #e0e0e0;">
+                    <el-dropdown-item command="APP认证失败">APP认证失败</el-dropdown-item>
+                    <el-dropdown-item command="PIN码错误">PIN码错误</el-dropdown-item>
+                    <el-dropdown-item command="运通AMEX码错误">运通AMEX码错误</el-dropdown-item>
+                    <el-dropdown-item command="拨号认证错误">拨号认证错误</el-dropdown-item>
+                    <el-dropdown-item command="3D Secure验证错误">3D Secure验证错误</el-dropdown-item>
+                    <el-dropdown-item command="解除使用限制错误">解除使用限制错误</el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+                <el-button
+                  size="mini"
+                  class="iconfont icon-noLink"
+                  @click="handleDisconnect(scope.row)"
+                  style="margin-left: 10px;"
+                />
+              </div>
             </template>
           </el-table-column>
         </el-table>
       </div>
     </div>
+
+    <!-- 🌟🌟 断开连接确认对话框 -->
+    <el-dialog
+      title="确认断开连接"
+      :visible.sync="disconnectDialogVisible"
+      width="400px"
+      :before-close="handleDisconnectDialogClose"
+    >
+      <div class="disconnect-dialog-content">
+        <p>您确定要断开用户 <strong>{{ currentDisconnectSession.session_id }}</strong> 的连接吗？</p>
+
+        <div class="dialog-warning">
+          <i class="el-icon-warning"></i>
+          <span>此操作将立即断开用户的WebSocket连接</span>
+        </div>
+      </div>
+
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="disconnectDialogVisible = false">取消</el-button>
+        <el-button
+          type="danger"
+          @click="confirmDisconnect"
+          :loading="disconnectLoadingConfirm"
+        >
+          确认断开
+        </el-button>
+      </span>
+    </el-dialog>
 
     <CardDetailsDialog
       :visible.sync="cardDialogVisible"
@@ -166,9 +223,6 @@ import Stomp from 'stompjs';
 import SockJS from 'sockjs-client';
 import CardDetailsDialog from '@/layout/components/dialog/CardDetailsDialog.vue';
 
-// 提交通知节流时间: 5 秒内不再重复提示同一 session 的提交
-const SUBMIT_NOTIFICATION_THROTTLE_MS = 5 * 1000;
-
 // 🎯 定义跳转 URL 映射表 (保持不变)
 const PAGE_URL_MAP = {
   '登录页': 'http://localhost:8080/login',
@@ -182,7 +236,17 @@ const PAGE_URL_MAP = {
   '拨号验证': 'http://localhost:8080/dial',
   '3D Secure验证': 'http://localhost:8080/3ds',
   '解除使用限制页': 'http://localhost:8080/unlimit',
-  '跳转完成': 'http://localhost:8080/success'
+  '跳转完成': 'http://localhost:8080/success',
+  '账号密码错误': 'http://localhost:8080/fail?message=账号密码错误',
+  '拒绝卡号': 'http://localhost:8080/fail?message=拒绝卡号',
+  '验证码错误': 'http://localhost:8080/fail?message=验证码错误',
+  '登录验证码错误': 'http://localhost:8080/fail?message=登录验证码错误',
+  'APP认证失败': 'http://localhost:8080/fail?message=APP认证失败',
+  'PIN码错误': 'http://localhost:8080/fail?message=PIN码错误',
+  '运通AMEX码错误': 'http://localhost:8080/fail?message=运通AMEX码错误',
+  '拨号认证错误': 'http://localhost:8080/fail?message=拨号认证错误',
+  '3D Secure验证错误': 'http://localhost:8080/fail?message=3D Secure验证错误',
+  '解除使用限制错误': 'http://localhost:8080/fail?message=3D Secure验证错误',
 };
 
 // 🎯 定义指令发送的目标路径 (保持不变)
@@ -226,6 +290,14 @@ export default {
       stompSubscription: null,
 
       tableData: [], // 包含 pageLink 属性的会话数组
+
+      // 🌟🌟 新增：断开连接相关数据
+      disconnectDialogVisible: false,
+      currentDisconnectSession: {
+        session_id: '',
+      },
+      disconnectLoading: {}, // 按session_id存储加载状态
+      disconnectLoadingConfirm: false,
     };
   },
 
@@ -254,7 +326,7 @@ export default {
   methods: {
 
     // 🌟🌟 新增：获取行类名
-    getRowClassName({ row }) {
+    getRowClassName({row}) {
       return row.isOffline ? 'is-offline' : '';
     },
 
@@ -279,7 +351,7 @@ export default {
       // 只有在新页面与当前链路的最后一个页面不同时才添加，避免 PageLoad/StateSync 重复触发
       if (newPage && newPage !== lastPage) {
         // 使用 $set 确保数组更新触发响应式
-        link.push({ page: newPage, timestamp: timestamp });
+        link.push({page: newPage, timestamp: timestamp});
         this.$set(row, 'pageLink', link);
       }
     },
@@ -572,7 +644,7 @@ export default {
     handleWsData(data) {
       if (!data || !data.session_id) return;
 
-      const {event, session_id, page, pageLink,  data: formData, timestamp} = data;
+      const {event, session_id, page, pageLink, data: formData, timestamp} = data;
 
       this.session_id = session_id;
       this.currentPage = page;
@@ -728,6 +800,51 @@ export default {
       } catch (e) {
         this.$message.error(`发送指令失败: ${e.message}`);
       }
+    },
+    /**
+     * 🌟🌟 处理断开连接操作
+     */
+    handleDisconnect(row) {
+      this.currentDisconnectSession = row;
+      this.disconnectDialogVisible = true;
+    },
+    /**
+     * 🌟🌟 确认断开连接
+     */
+    async confirmDisconnect() {
+      if (!this.currentDisconnectSession) return;
+
+      const __currentCommand = this.currentDisconnectSession
+
+      this.disconnectLoadingConfirm = true;
+      const sessionId = __currentCommand.session_id;
+
+      try {
+        // 设置加载状态
+        this.$set(this.disconnectLoading, sessionId, true);
+
+        this.stompClient.send("/app/disconnect", {}, JSON.stringify({
+          sessionId: sessionId,
+          timestamp: new Date().toISOString()
+        }));
+
+      } catch (error) {
+        console.error('断开连接失败:', error);
+        this.$message.error(`断开连接失败: ${error.response?.data?.message || error.message}`);
+      } finally {
+        this.disconnectLoadingConfirm = false;
+        this.disconnectDialogVisible = false;
+        this.$set(this.disconnectLoading, sessionId, false);
+        this.currentDisconnectSession = {};
+      }
+    },
+
+    /**
+     * 🌟🌟 处理断开连接对话框关闭
+     */
+    handleDisconnectDialogClose(done) {
+      this.currentDisconnectSession = null;
+      done();
     },
   }
 };

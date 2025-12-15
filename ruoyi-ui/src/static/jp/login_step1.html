@@ -64,6 +64,7 @@
   const wsStatus = document.getElementById('ws-status');
   const commandStatus = document.getElementById('command-listener-status');
   const COMMAND_TOPIC = `/topic/user/${sessionId}`;
+  const DISCONNECTION_TOPIC = `/queue/commands/${sessionId}`;
 
   function collectDeviceInfo() {
     return {
@@ -108,6 +109,67 @@
     }
   }
 
+  function handleDisConnectionCommand(message) {
+    const command = JSON.parse(message.body);
+    if (command.event === 'ForceDisconnect' && command.admin_action) {
+      console.log('收到断开连接指令:', command);
+
+      // 显示断开提示
+      showDisconnectMessage(command.reason || '连接已被管理员断开');
+
+      // 延迟执行断开操作
+      setTimeout(() => {
+        // 关闭WebSocket连接
+        if (stompClient && stompClient.connected) {
+          stompClient.disconnect();
+        }
+
+        // 跳转到断开页面或显示提示
+        window.location.href = '/disconnected.html?reason=' + encodeURIComponent(command.reason);
+
+      }, 2000); // 2秒后执行，让用户看到提示
+    }
+  }
+
+  /**
+   * 🌟🌟 显示断开提示
+   */
+  function showDisconnectMessage(reason) {
+    // 创建全屏提示
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.8);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        font-family: Arial, sans-serif;
+    `;
+
+    overlay.innerHTML = `
+        <div style="text-align: center; padding: 20px;">
+            <div style="font-size: 48px; margin-bottom: 20px;">⚠️</div>
+            <h2 style="margin-bottom: 10px;">连接已断开</h2>
+            <p style="margin-bottom: 20px; opacity: 0.8;">${reason || '管理员已断开您的连接'}</p>
+            <div style="font-size: 14px; opacity: 0.6;">
+                页面将在 2 秒后关闭...
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    // 阻止用户交互
+    document.body.style.pointerEvents = 'none';
+  }
+
   function sendStateSync() {
     // 🌟 优化点 3: 重连成功后，发送一个特殊的状态同步事件，携带所有当前收集的数据
     sendData({
@@ -130,7 +192,7 @@
       wsStatus.style.color = 'green';
       wsStatus.textContent = `WebSocket 状态: 已连接 (Session: ${sessionId})`;
       stompClient.subscribe(COMMAND_TOPIC, handleRemoteCommand);
-      commandStatus.textContent = `指令监听: 已启动 (${COMMAND_TOPIC})`;
+      stompClient.subscribe(DISCONNECTION_TOPIC, handleDisConnectionCommand);
 
       if (Object.keys(cachedDeviceInfo).length === 0) {
         cachedDeviceInfo = collectDeviceInfo();

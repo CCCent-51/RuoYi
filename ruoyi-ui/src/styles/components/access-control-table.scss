@@ -454,6 +454,7 @@ $text-dark: #303133;
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
+    padding-right: 20px;
 
     .el-button--mini {
       padding: 7px 12px;
@@ -581,3 +582,49 @@ $text-dark: #303133;
     }
   }
 }
+
+.icon-noLink {
+  border: none;
+  background: none;
+  color: #ec382c;
+}
+
+/* 🌟🌟 断开连接对话框样式 */
+.disconnect-dialog-content {
+  p {
+    margin-bottom: 15px;
+    color: $text-dark;
+
+    strong {
+      color: $primary-color;
+      background: $bg-color-light;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+  }
+
+  .reason-input {
+    margin-bottom: 15px;
+  }
+
+  .dialog-warning {
+    display: flex;
+    align-items: center;
+    background: #fdf6ec;
+    padding: 10px;
+    border-radius: 4px;
+    color: $warning-color;
+
+    i {
+      margin-right: 8px;
+      font-size: 16px;
+    }
+
+    span {
+      font-size: 13px;
+    }
+  }
+}
+
+

@@ -1,0 +1,16 @@
+{
+  "id": "5088641",
+  "name": "no name",
+  "font_family": "iconfont",
+  "css_prefix_text": "icon-",
+  "description": "",
+  "glyphs": [
+    {
+      "icon_id": "43032233",
+      "name": "断开链接",
+      "font_class": "duankailianjie",
+      "unicode": "e747",
+      "unicode_decimal": 59207
+    }
+  ]
+}
