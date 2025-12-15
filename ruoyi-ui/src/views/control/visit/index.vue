@@ -75,6 +75,13 @@
                         CREDIT
                       </el-button>
                       <span
+                        class="copyable-tag dynamic-tag"
+                        @click="copyDomain(scope.row)"
+                        :title="getDomainTooltip(scope.row)"
+                      >
+                        <strong>{{getDisplayDomain(scope.row)}}</strong>
+                      </span>
+                      <span
                         v-for="(value, key) in getFilteredFields(scope.row)"
                         :key="key"
                         class="copyable-tag dynamic-tag"
@@ -326,6 +333,64 @@ export default {
         // 可以根据需要添加更多字段
       };
       return map[field] || field; // 如果没有匹配，直接返回英文名
+    },
+
+    /**
+     * 🌟🌟 新增：获取显示的域名
+     */
+    getDisplayDomain(row) {
+      // 优先级：domain字段 > current_domain > referer中提取 > 用户IP
+      if (row.domain && row.domain !== '未知域名') {
+        return row.domain;
+      }
+      if (row.current_domain) {
+        return row.current_domain;
+      }
+      if (row.referer && row.referer !== '直接访问') {
+        const domain = this.extractDomainFromUrl(row.referer);
+        return domain;
+      }
+      if (row.userIp) {
+        return `IP: ${row.userIp}`;
+      }
+      return '未知来源';
+    },
+
+    /**
+     * 🌟🌟 新增：从URL中提取域名
+     */
+    extractDomainFromUrl(url) {
+      if (!url) return '未知域名';
+      try {
+        // 移除协议和路径，只保留域名
+        let domain = url.replace(/^(https?:\/\/)?(www\.)?/, '');
+        domain = domain.split('/')[0];
+        domain = domain.split(':')[0];
+        return domain;
+      } catch (e) {
+        return '无效域名';
+      }
+    },
+
+    /**
+     * 🌟🌟 新增：获取域名提示信息
+     */
+    getDomainTooltip(row) {
+      const parts = [];
+      if (row.domain) parts.push(`域名: ${row.domain}`);
+      if (row.current_domain) parts.push(`当前域: ${row.current_domain}`);
+      if (row.referer) parts.push(`来源: ${row.referer}`);
+      if (row.userIp) parts.push(`IP: ${row.userIp}`);
+
+      return parts.join('\n') || '无域名信息';
+    },
+
+    /**
+     * 🌟🌟 新增：复制域名到剪贴板
+     */
+    copyDomain(row) {
+      const domain = row.domain || row.current_domain || row.referer || row.userIp || '无域名信息';
+      this.copyToClipboard(domain, '域名信息');
     },
 
     /**
