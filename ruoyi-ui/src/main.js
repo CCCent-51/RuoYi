@@ -74,6 +74,30 @@ Vue.use(Element, {
   size: Cookies.get('size') || 'medium' // set element-ui default size
 })
 
+// 全局许可证检查
+router.beforeEach(async (to, from, next) => {
+  const requiresLicense = to.matched.some(record => record.meta.requiresLicense);
+
+  if (requiresLicense) {
+    try {
+      // 检查许可证状态
+      const isValid = await store.dispatch('license/checkLicenseStatus');
+
+      if (!isValid) {
+        // 许可证无效，跳转到激活页面或显示激活对话框
+        if (to.name !== 'activation') {
+          next({ name: 'activation' });
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('许可证检查失败:', error);
+    }
+  }
+
+  next();
+});
+
 Vue.config.productionTip = false
 
 new Vue({

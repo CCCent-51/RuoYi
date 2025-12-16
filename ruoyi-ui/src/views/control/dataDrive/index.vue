@@ -9,53 +9,49 @@
         <el-form-item label="卡头过滤:">
           <el-input v-model="searchForm.cardFilter" placeholder="请输入卡头"></el-input>
         </el-form-item>
-        <el-form-item label="包含空卡:">
-          <el-select v-model="searchForm.emptyCard" placeholder="请选择">
-            <el-option label="0000.00" value="0"></el-option>
-            <el-option label="非空卡" value="1"></el-option>
-            <el-option label="全部" value="-1"></el-option>
-          </el-select>
-        </el-form-item>
         <el-form-item label="数据详情:">
           <el-input v-model="searchForm.dataDetail" placeholder="请输入数据详情"></el-input>
         </el-form-item>
-        <el-form-item label="开始时间:">
+        <el-form-item label="仅登陆页">
+          <el-switch v-model="searchForm.onlyLogin" active-color="#13ce66"
+                     inactive-color="#999999">
+          </el-switch>
+        </el-form-item>
+        <el-form-item label="仅显示填卡">
+          <el-switch v-model="searchForm.onlyShowCard" active-color="#13ce66"
+                     inactive-color="#999999">
+          </el-switch>
+        </el-form-item>
+        <el-form-item label="仅验证码">
+          <el-switch v-model="searchForm.onlyShowVerify" active-color="#13ce66"
+                     inactive-color="#999999">
+          </el-switch>
+        </el-form-item>
+        <el-form-item label="时间">
           <el-date-picker
-            v-model="searchForm.startTime"
-            type="datetime"
-            placeholder="选择开始时间">
+            v-model="searchForm.searchTime"
+            type="datetimerange"
+            :picker-options="pickerOptions"
+            range-separator="-"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            align="right">
           </el-date-picker>
-        </el-form-item>
-        <el-form-item label="结束时间:">
-          <el-date-picker
-            v-model="searchForm.endTime"
-            type="datetime"
-            placeholder="选择结束时间">
-          </el-date-picker>
-        </el-form-item>
-        <el-form-item class="filter-options">
-          <el-checkbox v-model="searchForm.onlyShowCard">仅显示卡数据</el-checkbox>
-          <el-switch v-model="searchForm.onlyShowVerify" active-text="仅验证码"></el-switch>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="el-icon-search" @click="handleSearch">查询</el-button>
         </el-form-item>
       </el-form>
 
       <div class="action-buttons">
+        <el-button @click="resetSearchForm">重置</el-button>
+        <el-button type="primary" icon="el-icon-search" @click="handleSearch">查询</el-button>
         <el-button type="info" icon="el-icon-download" @click="handleExport">导出</el-button>
         <el-button type="danger" icon="el-icon-delete" @click="handleDeleteAll">清空</el-button>
         <el-button type="warning" @click="handleBatchBlock">拉黑</el-button>
-        <el-button type="success" @click="handleBatchTransfer">跳转</el-button>
       </div>
     </div>
-
-    <div class="data-table-wrapper">
       <el-table
         :data="tableData"
         style="width: 100%"
         @selection-change="handleSelectionChange"
-        class="data-center-table"
         border
       >
         <el-table-column type="selection" width="55"></el-table-column>
@@ -63,14 +59,12 @@
         <el-table-column prop="domain" label="域名" width="180"></el-table-column>
         <el-table-column prop="ip" label="IP" width="150">
           <template slot-scope="scope">
-            <span class="ip-highlight" @click="handleDetail(scope.row, '地址')">{{ scope.row.ip }}</span>
+            <el-button type="primary" size="small">{{ scope.row.ip }}</el-button>
           </template>
         </el-table-column>
         <el-table-column prop="ua" label="UA" min-width="250">
           <template slot-scope="scope">
-            <el-tooltip :content="scope.row.ua" placement="top">
-              <span class="ua-text">{{ scope.row.ua }}</span>
-            </el-tooltip>
+            {{ scope.row.ua }}
           </template>
         </el-table-column>
 
@@ -84,10 +78,14 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="150" align="center">
+        <el-table-column label="操作" width="150" align="center" fixed="right">
           <template slot-scope="scope">
-            <el-button icon="el-icon-view" type="text" size="mini" @click="handleViewCard(scope.row)"/>
-            <el-button icon="el-icon-delete" type="text" size="small" style="color: #F56C6C;" @click="handleSingleDelete(scope.row)"/>
+            <el-tooltip class="item" effect="dark" content="查看卡详情" placement="bottom">
+              <el-button icon="el-icon-view" @click="handleViewCard(scope.row)"/>
+            </el-tooltip>
+            <el-tooltip class="item" effect="dark" content="删除当前记录" placement="bottom">
+              <el-button type="danger" icon="el-icon-delete" @click="handleSingleDelete(scope.row)"/>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
@@ -104,7 +102,6 @@
         >
         </el-pagination>
       </div>
-    </div>
 
     <DetailDrawer
       :visible.sync="drawerVisible"
@@ -129,11 +126,17 @@ export default {
     return {
       drawerVisible: false,
       currentDetail: null,  // 存储当前要显示的详情数据
-
       // 搜索表单数据 (模拟)
       searchForm: {
-        domain: '', cardFilter: '', emptyCard: '0', dataDetail: '',
-        startTime: null, endTime: null, onlyShowCard: false, onlyShowVerify: false
+        domain: '',
+        cardFilter: '',
+        dataDetail: '',
+        startTime: null,
+        endTime: null,
+        onlyLogin: false,
+        onlyShowCard: false,
+        onlyShowVerify: false,
+        searchTime: [],
       },
 
       // 🌟 表格数据：模拟后端 Redis 查询结果的复杂结构
@@ -151,12 +154,12 @@ export default {
             step1: {
               count: 2,
               status: 'history',
-              data: { username: 'user_A', contact: '12345678' }
+              data: {username: 'user_A', contact: '12345678'}
             },
             step2: {
               count: 1,
               status: 'online', // 当前用户正在该页
-              data: { password: 'password_123' }
+              data: {password: 'password_123'}
             },
             step3: {
               count: 3,
@@ -171,7 +174,7 @@ export default {
             card_history: {
               count: 1,
               status: 'history',
-              data: { old_card: '5500...0000', time: '2025-12-01' }
+              data: {old_card: '5500...0000', time: '2025-12-01'}
             }
           }
         },
@@ -185,16 +188,43 @@ export default {
             "full_details": "{\"os\":\"ios\", \"类型\":\"iphone\", \"屏幕尺寸\":\"small\"}"
           },
           dataDetails: {
-            step1: { count: 1, status: 'history', data: { email: 'test@example.com' } },
-            step2: { count: 0, status: 'history', data: {} },
-            step3: { count: 0, status: 'history', data: {} },
-            card_history: { count: 0, status: 'history', data: {} }
+            step1: {count: 1, status: 'history', data: {email: 'test@example.com'}},
+            step2: {count: 0, status: 'history', data: {}},
+            step3: {count: 0, status: 'history', data: {}},
+            card_history: {count: 0, status: 'history', data: {}}
           }
         }
       ],
 
       multipleSelection: [],
-      pagination: { currentPage: 1, pageSize: 10, total: 2 }
+      pagination: {currentPage: 1, pageSize: 10, total: 2},
+      pickerOptions: {
+        shortcuts: [{
+          text: '最近一天',
+          onClick(picker) {
+            const end = new Date();
+            const start = new Date();
+            start.setTime(start.getTime() - 3600 * 1000 * 24);
+            picker.$emit('pick', [start, end]);
+          }
+        }, {
+          text: '最近一周',
+          onClick(picker) {
+            const end = new Date();
+            const start = new Date();
+            start.setTime(start.getTime() - 3600 * 1000 * 24 * 7);
+            picker.$emit('pick', [start, end]);
+          }
+        }, {
+          text: '最近一个月',
+          onClick(picker) {
+            const end = new Date();
+            const start = new Date();
+            start.setTime(start.getTime() - 3600 * 1000 * 24 * 30);
+            picker.$emit('pick', [start, end]);
+          }
+        }]
+      },
     };
   },
   methods: {
@@ -224,43 +254,66 @@ export default {
       }
     },
 
-    // 处理 IP 地址点击或 "在地扯"
-    handleDetail(row, type) {
-      if (type === '地址') {
-        this.$alert(`IP ${row.ip} 详情：[地理位置信息]`, '地理位置详情', {
-          confirmButtonText: '确定'
-        });
+    // --- 其他方法保持不变 ---
+    handleSearch() {
+      console.log('执行查询', this.searchForm);
+    },
+    resetSearchForm() {
+      this.searchForm = {
+        domain: '',
+        cardFilter: '',
+        dataDetail: '',
+        startTime: null,
+        endTime: null,
+        onlyLogin: false,
+        onlyShowCard: false,
+        onlyShowVerify: false,
+        searchTime: [],
       }
     },
-
-    // --- 其他方法保持不变 ---
-    handleSearch() { console.log('执行查询', this.searchForm); },
-    handleExport() { this.$message.success('数据开始导出...'); },
+    handleExport() {
+      this.$message.success('数据开始导出...');
+    },
     handleDeleteAll() {
-      this.$confirm('此操作将清空所有数据，是否继续?', '警告', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'error' }).then(() => {
+      this.$confirm('此操作将清空所有数据，是否继续?', '警告', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'error'
+      }).then(() => {
         this.$message.success('所有数据已清空!');
         this.tableData = [];
         this.pagination.total = 0;
-      }).catch(() => {});
+      }).catch(() => {
+      });
     },
     handleBatchBlock() {
-      if (this.multipleSelection.length === 0) { this.$message.warning('请先选择要拉黑的数据!'); return; }
+      if (this.multipleSelection.length === 0) {
+        this.$message.warning('请先选择要拉黑的数据!');
+        return;
+      }
       this.$message.warning(`已对选中的 ${this.multipleSelection.length} 条数据执行批量拉黑操作。`);
     },
-    handleBatchTransfer() {
-      if (this.multipleSelection.length === 0) { this.$message.warning('请先选择要跳转的数据!'); return; }
-      this.$message.success(`已对选中的 ${this.multipleSelection.length} 条数据执行批量跳转操作。`);
+    handleSelectionChange(val) {
+      this.multipleSelection = val;
     },
-    handleSelectionChange(val) { this.multipleSelection = val; },
     handleSingleDelete(row) {
-      this.$confirm(`确定删除编号 ${row.id} 的记录吗?`, '警告', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'error' }).then(() => {
+      this.$confirm(`确定删除编号 ${row.id} 的记录吗?`, '警告', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'error'
+      }).then(() => {
         this.$message.success(`记录 ${row.id} 删除成功!`);
         this.tableData = this.tableData.filter(item => item.id !== row.id);
         this.pagination.total--;
-      }).catch(() => {});
+      }).catch(() => {
+      });
     },
-    handleSizeChange(val) { this.pagination.pageSize = val; },
-    handleCurrentChange(val) { this.pagination.currentPage = val; }
+    handleSizeChange(val) {
+      this.pagination.pageSize = val;
+    },
+    handleCurrentChange(val) {
+      this.pagination.currentPage = val;
+    }
   }
 };
 </script>
@@ -280,15 +333,18 @@ export default {
     border-radius: 4px;
     display: flex;
     flex-wrap: wrap;
+
     .el-form-item {
       margin-bottom: 10px;
       margin-right: 15px;
     }
+
     .filter-options {
       .el-checkbox, .el-switch {
         margin-right: 15px;
       }
     }
+
     .action-buttons {
       margin-left: auto;
       display: flex;
@@ -297,29 +353,5 @@ export default {
     }
   }
 
-  .data-table-wrapper {
-    background: #fff;
-    padding: 15px;
-    border-radius: 4px;
-
-    .data-center-table {
-      .ua-text {
-        display: block;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-      }
-      .ip-highlight {
-        color: #409EFF;
-        font-weight: bold;
-        cursor: pointer;
-      }
-    }
-  }
-  .pagination-container {
-    padding: 15px 0;
-    text-align: right;
-  }
 }
 </style>

@@ -5,6 +5,8 @@ Vue.use(Router)
 
 /* Layout */
 import Layout from '@/layout'
+import { licenseApi } from '@/api/licenseApi';
+import store from "@/store";
 
 /**
  * Note: 路由配置项
@@ -43,9 +45,9 @@ export const constantRoutes = [
   },
   {
     path: '/activation',
-    component: () => import('@/views/activation'), // 注意这里没有 Layout
-    hidden: true,
-    meta: { title: '软件激活' }
+    name: 'activation',
+    component: () => import('@/views/activation'),
+    meta: { requiresLicense: false }
   },
   {
     path: '/login',
@@ -168,8 +170,30 @@ Router.prototype.replace = function push(location) {
   return routerReplace.call(this, location).catch(err => err)
 }
 
-export default new Router({
+const router = new Router({
   mode: 'history', // 去掉url中的#
   scrollBehavior: () => ({ y: 0 }),
   routes: constantRoutes
-})
+});
+// 响应式许可证检查
+router.beforeResolve(async (to, from, next) => {
+  if (to.meta.requiresLicense) {
+    const isTokenValid = licenseApi.isTokenValid();
+
+    if (!isTokenValid) {
+      // Token无效，尝试刷新
+      try {
+        await store.dispatch('license/refreshToken');
+      } catch (error) {
+        // 刷新失败，跳转到激活页面
+        if (to.name !== 'activation') {
+          next({ name: 'activation' });
+          return;
+        }
+      }
+    }
+  }
+  next();
+});
+
+export default router;

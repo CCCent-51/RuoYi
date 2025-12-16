@@ -1,131 +1,281 @@
 <template>
-  <div>
-    <h2>软件激活</h2>
-    <el-input v-model="activationCode" placeholder="请输入激活码 K"></el-input>
-    <el-button @click="handleActivate">激活</el-button>
+  <div class="activation-container">
+    <el-card class="activation-card">
+      <div slot="header">
+        <h2>软件激活</h2>
+      </div>
+
+      <div v-if="!isActivated" class="activation-form">
+        <el-alert
+            title="请先激活软件以继续使用"
+            type="warning"
+            :closable="false"
+            show-icon
+            class="activation-alert"
+        ></el-alert>
+
+        <el-form :model="form" :rules="rules" ref="activationForm">
+          <el-form-item label="激活码" prop="activationCode">
+            <el-input
+                v-model="form.activationCode"
+                placeholder="请输入激活码"
+                clearable
+                @keyup.enter.native="handleActivate"
+            >
+              <template slot="prepend">
+                <i class="el-icon-key"></i>
+              </template>
+            </el-input>
+          </el-form-item>
+
+          <div class="device-info">
+            <p><strong>设备指纹:</strong> {{ truncatedFingerprint }}</p>
+            <el-button
+                type="text"
+                icon="el-icon-document-copy"
+                @click="copyFingerprint"
+            >
+              复制
+            </el-button>
+          </div>
+        </el-form>
+
+        <div class="action-buttons">
+          <el-button
+              type="primary"
+              :loading="activating"
+              @click="handleActivate"
+              class="activate-btn"
+          >
+            {{ activating ? '激活中...' : '立即激活' }}
+          </el-button>
+
+          <el-button @click="checkLicenseStatus">
+            检查状态
+          </el-button>
+        </div>
+      </div>
+
+      <div v-else class="activation-success">
+        <el-result
+            icon="success"
+            title="激活成功"
+            :sub-title="`许可证有效期至：${formattedExpiryDate}`"
+        >
+          <template slot="extra">
+            <el-button type="primary" @click="goToHome">
+              进入系统
+            </el-button>
+            <el-button @click="viewLicenseDetails">
+              查看详情
+            </el-button>
+          </template>
+        </el-result>
+      </div>
+    </el-card>
+
+    <!-- 许可证详情对话框 -->
+    <el-dialog
+        title="许可证详情"
+        :visible.sync="showLicenseDialog"
+        width="500px"
+    >
+      <license-details
+          v-if="showLicenseDialog"
+          :license-info="licenseInfo"
+      />
+    </el-dialog>
   </div>
 </template>
 
 <script>
-import {getHardwareFingerprint, decryptToken} from '@/utils/licenseUtils';
-import {activation} from "@/api/activation"; // 假设的 Axios 封装
+import { fingerprintGenerator, licenseTokenUtil } from '@/utils/fingerprint'
+import { licenseApi } from '@/api/licenseApi'
+import LicenseDetails from '@/components/License/LicenseDetails.vue'
 
 export default {
+  name: 'ActivationPage',
+  components: {
+    LicenseDetails
+  },
   data() {
     return {
-      activationCode: '',
+      form: {
+        activationCode: ''
+      },
+      rules: {
+        activationCode: [
+          { required: true, message: '请输入激活码', trigger: 'blur' }
+        ]
+      },
+      activating: false,
       isActivated: false,
-      licenseExpiryDate: null,
-    };
+      licenseInfo: {},
+      hardwareFingerprint: '',
+      showLicenseDialog: false
+    }
   },
 
-  created() {
-    this.checkLocalLicense();
+  computed: {
+    truncatedFingerprint() {
+      if (!this.hardwareFingerprint) return '计算中...'
+      return `${this.hardwareFingerprint.substring(0, 16)}...${this.hardwareFingerprint.substring(this.hardwareFingerprint.length - 8)}`
+    },
+
+    formattedExpiryDate() {
+      if (!this.licenseInfo.expiryDate) return ''
+      return new Date(this.licenseInfo.expiryDate).toLocaleString('zh-CN')
+    }
+  },
+
+  async created() {
+    await this.initializeFingerprint()
+    this.checkLocalLicense()
   },
 
   methods: {
-    async handleActivate() {
-      const hardwareHash = getHardwareFingerprint();
-
+    // 初始化设备指纹
+    async initializeFingerprint() {
       try {
-        // 🚨 使用 await/async 结构，方便处理响应
-        const response = await activation({
-          activationCode: this.activationCode,
-          hardwareHash: hardwareHash,
-        });
-
-        // 假设后端 R.ok 返回的数据结构是 { code: 200, msg: "...", data: encryptedTokenT }
-        const encryptedTokenT = response.data; // Ruoyi R.ok("msg", data) 的 data 在 response.data 中
-
-        // 2d. 缓存 Token T 到本地
-        localStorage.setItem('license_token', encryptedTokenT);
-
-        // 🚨 优化：使用后端返回的 msg 提示，其中应包含新的到期时间
-        this.$message.success(response.msg || '激活成功！');
-        this.parseAndSetLicenseInfo(encryptedTokenT);
-
-      } catch (e) {
-        // 捕获 API 失败和网络错误
-        let errorMsg = e.response && e.response.data ? e.response.data.msg : '网络错误或服务器异常。';
-        this.$message.error(errorMsg);
+        this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint()
+      } catch (error) {
+        console.error('设备指纹生成失败:', error)
+        this.$message.error('设备指纹生成失败')
       }
     },
 
-    // 3e. 校验本地 License Token T
+    // 检查本地许可证状态
     checkLocalLicense() {
-      const encryptedTokenT = localStorage.getItem('license_token');
-      if (!encryptedTokenT) return false;
-
-      this.parseAndSetLicenseInfo(encryptedTokenT);
-    },
-
-    parseAndSetLicenseInfo(encryptedTokenT) {
-      const payload = decryptToken(encryptedTokenT);
-
-      if (payload) {
-        // 3e. 检查 Token T 的本地时效性和硬件指纹
-        const expiry = new Date(payload.expiry);
-        const currentHash = getHardwareFingerprint();
-
-        if (new Date() > expiry) {
-          this.$alert('本地授权已过期，请联系管理员或重新激活！', '授权过期');
-          this.isActivated = false;
-          return;
-        }
-        if (currentHash !== payload.hash) {
-          this.$alert('检测到硬件环境变更，授权无效！', '安全警告');
-          this.isActivated = false;
-          return;
-        }
-
-        // 校验通过
-        this.isActivated = true;
-        this.licenseExpiryDate = expiry;
-        // 路由到主应用页面
-        window.location.reload();
-      } else {
-        localStorage.removeItem('license_token');
-        this.isActivated = false;
+      const encryptedToken = localStorage.getItem('license_token')
+      if (!encryptedToken) {
+        this.isActivated = false
+        return
       }
-    },
-
-    async checkLicense() {
-      const encryptedTokenT = localStorage.getItem('license_token');
-      if (!encryptedTokenT) return false;
-
-      const hardwareHash = getHardwareFingerprint();
 
       try {
-        // 调用后端的在线校验接口
-        const response = await checkLicense({
-          activationCode: encryptedTokenT, // Token T 放在 activationCode 字段
-          hardwareHash: hardwareHash,
-        });
-
-        // 假设后端返回 R.ok(true) 或 R.ok(false)
-        const isValid = response.data;
-
-        if (isValid) {
-          // 在线校验通过，可以返回 true 或更新状态
-          this.isActivated = true;
-          return true;
-        } else {
-          // 在线校验失败（可能已过期或被吊销）
-          localStorage.removeItem('license_token');
-          this.isActivated = false;
-          this.$alert('您的许可证已失效或被吊销，请重新激活。', '授权失效');
-          // 强制跳转到激活页（如果不在当前页）
-          if (this.$route.path !== '/activation') {
-            this.$router.push({ path: '/activation', replace: true });
+        const payload = licenseTokenUtil.decryptToken(encryptedToken)
+        if (payload && new Date(payload.expiry) > new Date()) {
+          this.isActivated = true
+          this.licenseInfo = {
+            expiryDate: payload.expiry,
+            licenseId: payload.license
           }
-          return false;
+        } else {
+          this.isActivated = false
+          localStorage.removeItem('license_token')
         }
-      } catch (e) {
-        console.error("Online license check failed:", e);
-        // 网络错误或服务器异常，为保守起见，暂时不清除本地Token，但返回未通过
-        return false;
+      } catch (error) {
+        console.error('解析本地许可证失败:', error)
+        this.isActivated = false
+        localStorage.removeItem('license_token')
       }
+    },
+
+    // 处理激活
+    async handleActivate() {
+      this.$refs.activationForm.validate(async (valid) => {
+        if (!valid) return
+
+        this.activating = true
+        try {
+          // 🚨 使用统一的API调用方式
+          const result = await licenseApi.activateLicense(this.form.activationCode,this.hardwareFingerprint)
+
+          if (result && result.code === 200) {
+            this.$message.success(result.msg || '激活成功')
+            this.isActivated = true
+
+            // 更新本地状态
+            setTimeout(() => {
+              this.checkLocalLicense()
+            }, 1000)
+
+          } else {
+            this.$message.error(result?.msg || '激活失败')
+          }
+        } catch (error) {
+          console.error('激活失败:', error)
+          this.$message.error(error.response?.data?.msg || '激活失败，请检查网络连接')
+        } finally {
+          this.activating = false
+        }
+      })
+    },
+
+    // 检查许可证状态
+    async checkLicenseStatus() {
+      try {
+        const isValid = await licenseApi.checkLicenseStatus()
+        if (isValid) {
+          this.$message.success('许可证状态正常')
+          this.checkLocalLicense()
+        } else {
+          this.$message.warning('许可证无效或已过期')
+        }
+      } catch (error) {
+        this.$message.error('检查许可证状态失败')
+      }
+    },
+
+    // 复制设备指纹
+    async copyFingerprint() {
+      try {
+        await navigator.clipboard.writeText(this.hardwareFingerprint)
+        this.$message.success('设备指纹已复制')
+      } catch (error) {
+        console.error('复制失败:', error)
+        this.$message.error('复制失败')
+      }
+    },
+
+    // 查看许可证详情
+    viewLicenseDetails() {
+      this.showLicenseDialog = true
+    },
+
+    // 跳转到首页
+    goToHome() {
+      this.$router.replace('/')
     }
-  },
-};
+  }
+}
 </script>
+
+<style scoped>
+.activation-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding: 20px;
+}
+
+.activation-card {
+  width: 100%;
+  max-width: 500px;
+}
+
+.activation-alert {
+  margin-bottom: 20px;
+}
+
+.device-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  background: #f0f2f5;
+  border-radius: 4px;
+  margin-bottom: 20px;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.activate-btn {
+  flex: 1;
+}
+</style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="source-list-content">
+  <div>
     <div class="search-and-actions">
       <el-input
         v-model="searchQuery"
@@ -81,30 +81,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-/* 样式与 SourceListTab.vue 保持一致 */
-.search-and-actions {
-  display: flex;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.right-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-}
-
-.tip-alert {
-  margin-bottom: 20px;
-}
-
-.preview-img {
-  width: 40px;
-  height: 80px;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto;
-}
-</style>

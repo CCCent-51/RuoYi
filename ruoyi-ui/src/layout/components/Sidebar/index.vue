@@ -92,8 +92,8 @@ import {mapGetters, mapState} from "vuex"
 import Logo from "./Logo"
 import SidebarItem from "./SidebarItem"
 import variables from "@/assets/styles/variables.scss"
-import {getHardwareFingerprint} from "@/utils/licenseUtils";
-import {activationDetail} from "@/api/activation";
+import { fingerprintGenerator } from "@/utils/fingerprint";
+import { licenseApi} from "@/api/licenseApi";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 
@@ -152,11 +152,11 @@ export default {
   methods: {
 
     loadActivation() {
-      const hardwareHash = getHardwareFingerprint();
-      activationDetail({
+      const hardwareHash = fingerprintGenerator.generateStableFingerprint();
+      licenseApi.getActivationDetail({
         hardwareHash: hardwareHash,
       }).then(response => {
-        this.stats.expiryTime = response.data.tokenExpiryDate
+        this.stats.expiryTime = response.tokenExpiryDate
       })
     },
 
