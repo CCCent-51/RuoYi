@@ -16,6 +16,12 @@
   }
 }
 
+.logo-section {
+  background: rgba(76, 175, 80, 0.1) !important;
+  flex-shrink: 0;
+  z-index: 1000;
+}
+
 /* 系统卡片容器 - 固定在底部 */
 .system-card-container {
   position: sticky;

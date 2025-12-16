@@ -1,7 +1,9 @@
 <template>
   <div :class="{'has-logo':showLogo}"
        :style="{ backgroundColor: settings.sideTheme === 'theme-dark' ? variables.menuBackground : variables.menuLightBackground }">
-    <logo v-if="showLogo" :collapse="isCollapse"/>
+    <div v-if="showLogo" class="logo-section">
+      <logo :collapse="isCollapse"/>
+    </div>
     <el-scrollbar :class="settings.sideTheme" wrap-class="scrollbar-wrapper">
       <el-menu
         :default-active="activeMenu"
