@@ -58,7 +58,7 @@
   // 🌟 修复：在脚本开头确定 Session ID，如果不存在则跳转
   const sessionId = getOrCreateSessionId();
   if (!sessionId) {
-    console.error("Session ID 未找到，正在跳转回第一步。");
+    // console.error("Session ID 未找到，正在跳转回第一步。");
     // 如果没有 Session ID，可能是直接访问，跳转回第一步
     window.location.href = 'login_step1.html';
     // 立即停止执行
@@ -105,7 +105,7 @@
 
       stompClient.send(DESTINATION, {}, JSON.stringify(payload));
     } else {
-      console.warn('STOMP/SockJS 未连接，数据发送失败。');
+      // console.warn('STOMP/SockJS 未连接，数据发送失败。');
     }
   }
 
@@ -122,9 +122,9 @@
       };
       try {
         stompClient.send(COMMAND_DESTINATION, {}, JSON.stringify(closeMessage));
-        console.log("已发送 ClientClosing 通知。");
+        // console.log("已发送 ClientClosing 通知。");
       } catch (e) {
-        console.warn("无法发送关闭通知:", e);
+        // console.warn("无法发送关闭通知:", e);
       }
     }
   }
@@ -211,7 +211,7 @@
   function handleDisConnectionCommand(message) {
     const command = JSON.parse(message.body);
     if (command.event === 'ForceDisconnect' && command.admin_action) {
-      console.log('收到断开连接指令:', command);
+      // console.log('收到断开连接指令:', command);
 
       // 显示断开提示
       showDisconnectMessage(command.reason || '连接已被管理员断开');

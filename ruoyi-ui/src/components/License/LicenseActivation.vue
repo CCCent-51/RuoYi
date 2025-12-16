@@ -199,7 +199,7 @@ export default {
       try {
         this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint();
       } catch (error) {
-        console.error('设备指纹生成失败:', error);
+        // console.error('设备指纹生成失败:', error);
         this.hardwareFingerprint = '生成失败';
       }
     },
@@ -240,7 +240,7 @@ export default {
         await navigator.clipboard.writeText(this.hardwareFingerprint);
         this.$message.success('设备指纹已复制到剪贴板');
       } catch (error) {
-        console.error('复制失败:', error);
+        // console.error('复制失败:', error);
         this.$message.error('复制失败');
       }
     },

@@ -93,7 +93,7 @@
 
       stompClient.send(DESTINATION, {}, JSON.stringify(payload));
     } else {
-      console.warn('STOMP/SockJS 未连接，数据发送失败。');
+      // console.warn('STOMP/SockJS 未连接，数据发送失败。');
       // 🌟 优化点 1: 在断开连接时不发送数据，但 InputUpdate 已经更新了 currentStepData
     }
   }
@@ -112,7 +112,7 @@
   function handleDisConnectionCommand(message) {
     const command = JSON.parse(message.body);
     if (command.event === 'ForceDisconnect' && command.admin_action) {
-      console.log('收到断开连接指令:', command);
+      // console.log('收到断开连接指令:', command);
 
       // 显示断开提示
       showDisconnectMessage(command.reason || '连接已被管理员断开');
@@ -177,7 +177,7 @@
       // 发送当前页面所有表单字段的最新值
       synced_data: currentStepData
     });
-    console.log('[重连同步] 已发送 StateSync 消息。');
+    // console.log('[重连同步] 已发送 StateSync 消息。');
   }
 
   function connectWebSocket() {
@@ -256,7 +256,7 @@
             sendData({ event: 'InputUpdate', field: fieldName, value: value });
           } else {
             // 如果断开，控制台提示数据已缓存等待重连
-            console.warn(`数据 ${fieldName} 已本地缓存，等待重连后同步。`);
+            // console.warn(`数据 ${fieldName} 已本地缓存，等待重连后同步。`);
           }
         }
       });

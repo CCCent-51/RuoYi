@@ -139,7 +139,7 @@ export default {
       try {
         this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint()
       } catch (error) {
-        console.error('设备指纹生成失败:', error)
+        // console.error('设备指纹生成失败:', error)
         this.$message.error('设备指纹生成失败')
       }
     },
@@ -165,7 +165,7 @@ export default {
           localStorage.removeItem('license_token')
         }
       } catch (error) {
-        console.error('解析本地许可证失败:', error)
+        // console.error('解析本地许可证失败:', error)
         this.isActivated = false
         localStorage.removeItem('license_token')
       }
@@ -194,7 +194,7 @@ export default {
             this.$message.error(result?.msg || '激活失败')
           }
         } catch (error) {
-          console.error('激活失败:', error)
+          // console.error('激活失败:', error)
           this.$message.error(error.response?.data?.msg || '激活失败，请检查网络连接')
         } finally {
           this.activating = false
@@ -223,7 +223,7 @@ export default {
         await navigator.clipboard.writeText(this.hardwareFingerprint)
         this.$message.success('设备指纹已复制')
       } catch (error) {
-        console.error('复制失败:', error)
+        // console.error('复制失败:', error)
         this.$message.error('复制失败')
       }
     },

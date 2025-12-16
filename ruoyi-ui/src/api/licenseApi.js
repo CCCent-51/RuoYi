@@ -112,7 +112,7 @@ class LicenseApiClient {
       localStorage.setItem('token_expiry', decryptedToken?.expiry || '');
       localStorage.setItem('last_validation', new Date().toISOString());
     } catch (error) {
-      console.warn('Token存储失败:', error);
+      // console.warn('Token存储失败:', error);
     }
   }
 

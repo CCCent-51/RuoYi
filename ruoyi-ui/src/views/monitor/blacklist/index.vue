@@ -209,7 +209,7 @@ export default {
 
     // --- 筛选操作 ---
     handleSearch() {
-      console.log('搜索参数:', this.searchForm);
+      // console.log('搜索参数:', this.searchForm);
       this.pagination.currentPage = 1;
       // 实际：调用 API 重新加载数据
       this.$message.info('正在执行搜索...');
@@ -239,7 +239,7 @@ export default {
     handleSubmit() {
       this.$refs.form.validate((valid) => {
         if (valid) {
-          console.log('提交的数据:', this.form);
+          // console.log('提交的数据:', this.form);
           this.$message.success(`${this.form.id ? '更新' : '新增'}成功！`);
           this.dialogVisible = false;
           this.handleRefresh(); // 刷新列表

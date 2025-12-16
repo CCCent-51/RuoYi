@@ -206,7 +206,7 @@ export default {
         this.subscribeToOnlineStats()
       }, (error) => {
         this.isWsConnected = false;
-        console.error('STOMP 连接失败:', error);
+        // console.error('STOMP 连接失败:', error);
         if (error.command !== 'DISCONNECT') {
           setTimeout(this.connectWebSocket, 5000);
         }
@@ -221,9 +221,9 @@ export default {
           '/topic/online_stats',
           this.handleOnlineStatsUpdate
         )
-        console.log('已订阅在线统计更新')
+        // console.log('已订阅在线统计更新')
       } catch (error) {
-        console.error('订阅在线统计失败:', error)
+        // console.error('订阅在线统计失败:', error)
       }
     },
 
@@ -233,9 +233,9 @@ export default {
         const stats = JSON.parse(message.body)
         this.stats.backendOnline = stats.backendOnline
         this.stats.frontOnline = stats.frontOnline
-        console.log('收到在线统计更新:', stats)
+        // console.log('收到在线统计更新:', stats)
       } catch (error) {
-        console.error('处理在线统计更新失败:', error)
+        // console.error('处理在线统计更新失败:', error)
       }
     },
 

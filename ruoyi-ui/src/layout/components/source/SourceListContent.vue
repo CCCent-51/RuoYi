@@ -61,9 +61,9 @@ export default {
       tableData: [
         // ... 您的表格数据 ...
         {
-          country: '日本 JP',
+          country: '叮咚鸡',
           officialWebsite: '',
-          description: '日版-日语-1人机验证 落地页 (如要多个跳转，请跟 跳板)',
+          description: '叮咚鸡叮咚鸡',
           previewImage: 'https://placehold.co/40x80',
           updateTime: '2025-12-03 05:23:42'
         },

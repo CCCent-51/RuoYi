@@ -10,7 +10,7 @@ if (isBrowser) {
     // 可以添加版本检查
     fingerprintJSAvailable = true;
   } catch (e) {
-    console.warn('FingerprintJS 不可用，使用降级方案');
+    // console.warn('FingerprintJS 不可用，使用降级方案');
   }
 }
 
@@ -35,7 +35,7 @@ class HardwareFingerprint {
         this.fingerprintJSAvailable = true;
       }
     } catch (error) {
-      console.warn('FingerprintJS 初始化检查失败');
+      // console.warn('FingerprintJS 初始化检查失败');
     }
   }
 
@@ -52,7 +52,7 @@ class HardwareFingerprint {
       // 降级方案：使用稳定性优化的自定义指纹
       return this.generateCustomFingerprint();
     } catch (error) {
-      console.error('指纹生成失败，使用降级方案:', error);
+      // console.error('指纹生成失败，使用降级方案:', error);
       return this.generateFallbackFingerprint();
     }
   }
@@ -72,7 +72,7 @@ class HardwareFingerprint {
       this.fingerprintJSId = result.visitorId;
       return true;
     } catch (error) {
-      console.warn('FingerprintJS 加载失败，使用自定义方案');
+      // console.warn('FingerprintJS 加载失败，使用自定义方案');
       return false;
     }
   }
@@ -242,7 +242,7 @@ export const licenseTokenUtil = {
 
       return JSON.parse(jsonString);
     } catch (error) {
-      console.error('Token解密失败:', error);
+      // console.error('Token解密失败:', error);
       return null;
     }
   },

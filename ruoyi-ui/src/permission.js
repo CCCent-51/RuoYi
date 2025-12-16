@@ -48,22 +48,13 @@ function hasValidLicenseToken() {
 
     // 检查时效性
     if (currentTime > expiry) {
-      console.log('许可证已过期');
       localStorage.removeItem('license_token');
       return false;
     }
 
-    // 🚨 可选：检查硬件指纹（如果您的业务需要严格绑定）
-    // const currentHash = fingerprintGenerator.getHardwareFingerprint();
-    // if (currentHash !== payload.hash) {
-    //   console.log('硬件指纹不匹配');
-    //   localStorage.removeItem('license_token');
-    //   return false;
-    // }
-
     return true;
   } catch (e) {
-    console.error("本地许可证Token验证失败（解密错误）:", e);
+    // console.error("本地许可证Token验证失败（解密错误）:", e);
     localStorage.removeItem('license_token');
     return false;
   }
@@ -82,15 +73,15 @@ async function checkLicenseStatusAndRefresh() {
     // 🚨 使用您的API实例调用刷新接口
     const result = await licenseApi.refreshToken();
     if (result && result.code === 200) {
-      console.log("Token刷新成功");
+      // console.log("Token刷新成功");
       return true;
     } else {
-      console.warn("Token刷新失败:", result?.msg || '未知错误');
+      // console.warn("Token刷新失败:", result?.msg || '未知错误');
       localStorage.removeItem('license_token');
       return false;
     }
   } catch (error) {
-    console.error("在线检查和刷新失败:", error);
+    // console.error("在线检查和刷新失败:", error);
     localStorage.removeItem('license_token');
     return false;
   }
@@ -107,7 +98,7 @@ async function checkLicenseStatus() {
 
     return result && result.data === true;
   } catch (error) {
-    console.error("检查许可证状态失败:", error);
+    // console.error("检查许可证状态失败:", error);
     return false;
   }
 }
@@ -162,7 +153,7 @@ router.beforeEach(async (to, from, next) => {
 
         } catch (error) {
           // 获取用户信息失败
-          console.error('获取用户信息失败:', error)
+          // console.error('获取用户信息失败:', error)
           isRelogin.show = false
           await store.dispatch('LogOut')
           Message.error(error.message || '获取用户信息失败')

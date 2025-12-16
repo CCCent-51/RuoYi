@@ -1,81 +1,161 @@
 <template>
   <div class="step-domain-mgmt">
-    <el-form label-width="120px" size="small">
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <div class="left-panel">
-            <h3>域名管理</h3>
-            <el-form-item label="添加域名 (如多个域名，一行一个)">
-              <el-input
-                type="textarea"
-                :rows="4"
-                placeholder="example.com"
-                v-model="config.newDomains"
-              ></el-input>
-            </el-form-item>
-            <el-button size="small" type="primary" style="margin-left: 120px; margin-bottom: 20px;">添加</el-button>
+    <el-row :gutter="20">
+      <!-- 左侧面板：域名绑定 -->
+      <el-col :span="12">
+        <div class="config-panel left-panel">
+          <!-- 标题区域 -->
+          <div class="panel-title">
+            <h3>域名绑定</h3>
+            <span class="panel-subtitle">(如有多个域名，一行一个)</span>
+          </div>
 
-            <el-form-item label="前台入口 (建议设置)">
-              <el-input v-model="config.frontendEntry" placeholder="AKFDUK"></el-input>
-            </el-form-item>
+          <!-- 域名添加区域 -->
+          <div class="domain-add-area">
+            <el-input
+              v-model="newDomainText"
+              type="textarea"
+              :rows="4"
+              placeholder="example.com"
+              class="domain-textarea"
+            />
+            <el-button
+              type="primary"
+              class="add-btn"
+              @click="addMultipleDomains"
+            >
+              添加
+            </el-button>
+          </div>
 
-            <el-form-item label="域名">
-              <div v-for="(domain, index) in config.currentDomains" :key="index" class="current-domain-tag">
-                {{ domain }}
-                <el-button type="danger" size="mini" plain @click="removeDomain(index)">移除</el-button>
+          <!-- 前台入口区域 -->
+          <div class="frontend-entry-area">
+            <div class="field-label">
+              <span class="required-star">*</span>
+              前台入口
+              <span class="field-hint">(随机字符串 例如:xlsaax)</span>
+            </div>
+            <el-input
+              v-model="config.frontendEntry"
+              placeholder="ngxhgckt"
+              class="entry-input"
+            />
+          </div>
+
+          <!-- 域名列表区域 -->
+          <div class="domain-list-area">
+            <div class="field-label">
+              域名列表
+            </div>
+
+            <div class="domain-controls">
+              <el-checkbox v-model="hideDeletePrompt">关闭删除提示</el-checkbox>
+            </div>
+
+            <!-- 域名列表容器 -->
+            <div class="domain-list-wrapper">
+              <div class="domain-list-scroll">
+                <div
+                  v-for="(domain, index) in config.frontendUrl"
+                  :key="index"
+                  class="domain-item"
+                >
+                  <span class="domain-text">{{ domain }}</span>
+                  <el-button
+                    type="danger"
+                    text
+                    class="delete-btn"
+                    @click="removeDomain(index)"
+                  >
+                    删除
+                  </el-button>
+                </div>
+
+                <div v-if="config.frontendUrl.length === 0" class="empty-domain">
+                  <i class="el-icon-folder-opened empty-icon"></i>
+                  <p>暂无域名，请添加</p>
+                </div>
               </div>
-            </el-form-item>
+            </div>
           </div>
-        </el-col>
+        </div>
+      </el-col>
 
-        <el-col :span="12">
-          <div class="right-panel">
-            <h3>访问配置</h3>
-            <el-form-item label="国家白名单">
-              <el-select v-model="config.countryWhitelist" multiple placeholder="JP X" style="width: 100%;">
-                <el-option label="日本 JP" value="JP"></el-option>
-              </el-select>
-            </el-form-item>
-            <el-form-item label="国家黑名单">
-              <el-select v-model="config.countryBlacklist" multiple placeholder="" style="width: 100%;">
-                <el-option label="美国 US" value="US"></el-option>
-              </el-select>
-            </el-form-item>
-
-            <el-form-item label="检测客户端">
-              <el-checkbox-group v-model="config.clientChecks">
-                <el-checkbox label="拦截电脑端"></el-checkbox>
-                <el-checkbox label="拦截iOS"></el-checkbox>
-                <el-checkbox label="拦截Android"></el-checkbox>
-              </el-checkbox-group>
-            </el-form-item>
-
-            <el-form-item label="">
-              <el-checkbox v-model="config.openRegip">开启 ipregistry API 防劫持检测 (需在系统设置配置 API Keys)</el-checkbox>
-            </el-form-item>
-
-            <el-form-item label="检测以下类型IP">
-              <el-checkbox-group v-model="config.ipChecks">
-                <el-checkbox label="代理"></el-checkbox>
-                <el-checkbox label="VPN"></el-checkbox>
-                <el-checkbox label="云服务器"></el-checkbox>
-                <el-checkbox label="中继服务器"></el-checkbox>
-                <el-checkbox label="成功"></el-checkbox>
-                <el-checkbox label="活跃者"></el-checkbox>
-                <el-checkbox label="攻击者"></el-checkbox>
-                <el-checkbox label="Tor网络"></el-checkbox>
-              </el-checkbox-group>
-              <el-checkbox label="Tor出口节点" v-model="config.torExitNode"></el-checkbox>
-            </el-form-item>
-
-            <el-form-item label="拦截后跳转地址">
-              <el-input v-model="config.redirectUrl" placeholder="例如: https://xxx.com"></el-input>
-            </el-form-item>
-
+      <!-- 右侧面板：国家白名单 -->
+      <el-col :span="12">
+        <div class="config-panel right-panel">
+          <!-- 标题区域 -->
+          <div class="panel-title">
+            <h3>国家白名单</h3>
+            <span class="panel-subtitle">(只允许指定国家访问)</span>
           </div>
-        </el-col>
-      </el-row>
-    </el-form>
+
+          <!-- 国家选择区域 -->
+          <div class="country-select-area">
+            <el-select
+              v-model="config.countryWhitelist"
+              multiple
+              placeholder=""
+              class="country-select"
+            >
+              <el-option
+                v-for="country in countries"
+                :key="country.value"
+                :label="country.label"
+                :value="country.value"
+              />
+            </el-select>
+          </div>
+
+          <!-- 复选框组 -->
+          <div class="checkbox-group">
+            <el-checkbox v-model="config.useIpRegistry">
+              使用ipregistryApi防红
+            </el-checkbox>
+
+            <el-checkbox v-model="config.blockComputer">
+              拦截电脑设备
+            </el-checkbox>
+
+            <el-checkbox v-model="config.blockIOS">
+              拦截IOS设备
+            </el-checkbox>
+
+            <el-checkbox v-model="config.blockAndroid">
+              拦截Android设备
+            </el-checkbox>
+          </div>
+
+          <!-- 邮箱地址区域 -->
+          <div class="email-area">
+            <div class="field-label">
+              邮箱地址
+              <span class="field-hint">(用于申请证书，随便一个邮箱地址)</span>
+            </div>
+            <el-input
+              v-model="config.certificateEmail"
+              placeholder="tosiakimzn674@gmail.com"
+              class="email-input"
+            />
+          </div>
+
+          <!-- 错误提示文案区域 -->
+          <div class="error-message-area">
+            <div class="field-label">
+              错误提示文案
+            </div>
+            <div class="field-hint">不设置将使用默认文案(不设置跳转域名将会提示错误文案)</div>
+            <el-input
+              v-model="config.errorMessage"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入错误提示文案"
+              class="error-message-input"
+            />
+          </div>
+        </div>
+      </el-col>
+    </el-row>
   </div>
 </template>
 
@@ -85,53 +165,400 @@ export default {
   props: ['domainData'],
   data() {
     return {
+      newDomainText: '',
+      hideDeletePrompt: false,
       config: {
-        newDomains: '',
-        frontendEntry: this.domainData.frontendUrl ? this.domainData.frontendUrl.split('/').pop() : 'AKFDUK',
-        currentDomains: [this.domainData.frontendUrl],
-        countryWhitelist: ['JP'],
-        countryBlacklist: [],
-        clientChecks: ['拦截电脑端'],
-        openRegip: true,
-        ipChecks: ['代理', 'VPN', '云服务器', '中继服务器', '攻击者'],
-        torExitNode: true,
-        redirectUrl: '',
+        frontendEntry: this.domainData.frontendEntry || '',
+        frontendUrl: this.domainData.frontendUrl || [],
+        countryWhitelist: this.domainData.countryWhitelist || ['JP'],
+        useIpRegistry: this.domainData.useIpRegistry !== undefined ? this.domainData.useIpRegistry : true,
+        blockComputer: this.domainData.blockComputer !== undefined ? this.domainData.blockComputer : true,
+        blockIOS: this.domainData.blockIOS !== undefined ? this.domainData.blockIOS : true,
+        blockAndroid: this.domainData.blockAndroid !== undefined ? this.domainData.blockAndroid : false,
+        certificateEmail: this.domainData.certificateEmail || 'tosiakimzn674@gmail.com',
+        errorMessage: this.domainData.errorMessage || '',
       },
+      countries: [
+        { label: '日本', value: 'JP' },
+        { label: '美国', value: 'US' },
+        { label: '中国', value: 'CN' },
+      ],
     };
   },
   watch: {
-    config: {
+    domainData: {
       deep: true,
       handler(newVal) {
-        // 将内部配置变更通知父组件
-        this.$emit('update-data', 'step1_config', newVal);
-      },
-    },
+        // console.log('接收到新的domainData:', newVal);
+        this.config = {
+          ...this.config,
+          ...newVal
+        };
+      }
+    }
   },
   methods: {
+    addMultipleDomains() {
+      if (!this.newDomainText.trim()) return;
+
+      const domainLines = this.newDomainText.split('\n')
+        .map(d => d.trim())
+        .filter(d => d && d.length > 0);
+
+      domainLines.forEach(domain => {
+        if (!this.config.frontendUrl.includes(domain)) {
+          this.config.frontendUrl.push(domain);
+        }
+      });
+
+      this.newDomainText = '';
+
+      if (domainLines.length > 0) {
+        this.$message.success(`成功添加 ${domainLines.length} 个域名`);
+      }
+    },
+
     removeDomain(index) {
-      this.config.currentDomains.splice(index, 1);
-    }
-    // 实际项目中还应有添加域名的逻辑
-  }
+      if (this.hideDeletePrompt) {
+        this.config.frontendUrl.splice(index, 1);
+        this.$message.success('域名已删除');
+        return;
+      }
+
+      this.$confirm('确定要删除这个域名吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }).then(() => {
+        this.config.frontendUrl.splice(index, 1);
+        this.$message.success('域名已删除');
+      });
+    },
+  },
 };
 </script>
 
-<style scoped>
-.left-panel, .right-panel {
-  padding: 10px;
+<style scoped lang="scss">
+.step-domain-mgmt {
+  padding: 20px;
+  background-color: #f5f7fa;
+  min-height: calc(100vh - 120px);
+
+  .el-row {
+    display: flex;
+    height: 100%;
+
+    .el-col {
+      display: flex;
+      flex-direction: column;
+    }
+  }
 }
-.left-panel h3, .right-panel h3 {
-  margin-top: 0;
-}
-.current-domain-tag {
-  background-color: #f0f9eb;
-  color: #67c23a;
-  padding: 5px 10px;
+
+/* 配置面板基本样式 */
+.config-panel {
+  background: #ffffff;
   border-radius: 4px;
-  margin-bottom: 5px;
+  padding: 20px;
+  flex: 1;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  border: 1px solid #dcdfe6;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  min-height: 600px;
+  max-height: 700px;
+
+  &.left-panel {
+    border-top: 3px solid #409EFF;
+  }
+
+  &.right-panel {
+    border-top: 3px solid #67C23A;
+  }
+}
+
+/* 标题区域 */
+.panel-title {
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #ebeef5;
+
+  h3 {
+    margin: 0 0 5px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #303133;
+  }
+
+  .panel-subtitle {
+    font-size: 12px;
+    color: #909399;
+  }
+}
+
+/* 字段标签样式 */
+.field-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #606266;
+  margin-bottom: 8px;
+  display: flex;
   align-items: center;
+
+  .required-star {
+    color: #f56c6c;
+    margin-right: 4px;
+  }
+
+  .field-hint {
+    font-size: 12px;
+    color: #909399;
+    font-weight: normal;
+    margin-left: 8px;
+  }
+}
+
+/* 左侧面板样式 */
+.left-panel {
+  .domain-add-area {
+    margin-bottom: 20px;
+
+    .domain-textarea {
+      margin-bottom: 10px;
+
+      ::v-deep .el-textarea__inner {
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        resize: vertical;
+        min-height: 100px;
+        border-radius: 4px;
+      }
+    }
+
+    .add-btn {
+      width: 100%;
+    }
+  }
+
+  .frontend-entry-area {
+    margin-bottom: 20px;
+
+    .entry-input {
+      ::v-deep .el-input__inner {
+        font-family: 'Courier New', monospace;
+        border-radius: 4px;
+      }
+    }
+  }
+
+  .domain-list-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    .domain-controls {
+      margin-bottom: 10px;
+
+      ::v-deep .el-checkbox__label {
+        font-size: 12px;
+        color: #606266;
+      }
+    }
+
+    /* 域名列表包装器 */
+    .domain-list-wrapper {
+      flex: 1;
+      min-height: 0;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      background-color: #f5f7fa;
+      overflow: hidden;
+      position: relative;
+
+      .domain-list-scroll {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow-y: auto;
+        padding: 8px;
+
+        &::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        &::-webkit-scrollbar-track {
+          background: #f1f1f1;
+          border-radius: 3px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          background: #c1c1c1;
+          border-radius: 3px;
+
+          &:hover {
+            background: #a8a8a8;
+          }
+        }
+
+        .domain-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 10px;
+          margin-bottom: 6px;
+          background-color: #ffffff;
+          border: 1px solid #ebeef5;
+          border-radius: 4px;
+          transition: all 0.3s ease;
+
+          &:last-child {
+            margin-bottom: 0;
+          }
+
+          &:hover {
+            border-color: #b3d8ff;
+            background-color: #f0f9ff;
+          }
+
+          .domain-text {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #606266;
+            flex: 1;
+            word-break: break-all;
+            padding-right: 10px;
+          }
+
+          .delete-btn {
+            padding: 4px 8px;
+            height: auto;
+            font-size: 12px;
+            flex-shrink: 0;
+
+            &:hover {
+              color: #f56c6c;
+              background-color: #fef0f0;
+            }
+          }
+        }
+
+        .empty-domain {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          height: 100%;
+          color: #c0c4cc;
+
+          .empty-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+          }
+
+          p {
+            margin: 0;
+            font-size: 13px;
+          }
+        }
+      }
+    }
+  }
+}
+
+/* 右侧面板样式 */
+.right-panel {
+  .country-select-area {
+    margin-bottom: 20px;
+
+    .country-select {
+      width: 100%;
+
+      ::v-deep .el-select__tags {
+        .el-tag {
+          background-color: #e6f7ff;
+          border-color: #91d5ff;
+          color: #1890ff;
+
+          .el-icon-close {
+            color: #1890ff;
+
+            &:hover {
+              background-color: #1890ff;
+              color: white;
+            }
+          }
+        }
+      }
+
+      ::v-deep .el-input__inner {
+        border-radius: 4px;
+      }
+    }
+  }
+
+  .checkbox-group {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    ::v-deep .el-checkbox {
+      .el-checkbox__label {
+        font-size: 13px;
+        color: #606266;
+      }
+    }
+  }
+
+  .email-area {
+    margin-bottom: 20px;
+
+    .email-input {
+      ::v-deep .el-input__inner {
+        font-family: 'Courier New', monospace;
+        border-radius: 4px;
+      }
+    }
+  }
+
+  .error-message-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    .field-hint {
+      font-size: 12px;
+      color: #909399;
+      margin-bottom: 8px;
+    }
+
+    .error-message-input {
+      flex: 1;
+
+      ::v-deep .el-textarea__inner {
+        font-size: 13px;
+        resize: vertical;
+        border-radius: 4px;
+        min-height: 100px;
+      }
+    }
+  }
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .step-domain-mgmt {
+    padding: 10px;
+  }
+
+  .config-panel {
+    padding: 15px;
+    min-height: auto;
+    max-height: none;
+  }
 }
 </style>

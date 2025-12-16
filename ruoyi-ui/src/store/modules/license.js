@@ -100,7 +100,7 @@ const actions = {
 
       return isValid;
     } catch (error) {
-      console.error('许可证状态检查失败:', error);
+      // console.error('许可证状态检查失败:', error);
       commit('SET_ACTIVATION_STATUS', false);
       return false;
     }
@@ -119,7 +119,7 @@ const actions = {
         });
       }
     } catch (error) {
-      console.warn('获取激活详情失败:', error);
+      // console.warn('获取激活详情失败:', error);
     }
   },
 

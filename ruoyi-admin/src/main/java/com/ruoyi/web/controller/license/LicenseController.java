@@ -200,8 +200,7 @@ public class LicenseController {
     }
 
     /**
-     * 许可证 Token 刷新接口
-     * 用于已激活设备在 Token 丢失/过期后，静默重新获取 Token T，无需新的激活码 K。
+     * 获取激活过期时间
      */
     @PostMapping("/activationDetail")
     public R<ActivationResponse> getActivationDetail(@RequestBody ActivationRequest request) {

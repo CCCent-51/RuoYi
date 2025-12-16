@@ -47,7 +47,8 @@ export const constantRoutes = [
     path: '/activation',
     name: 'activation',
     component: () => import('@/views/activation'),
-    meta: { requiresLicense: false }
+    meta: { requiresLicense: false },
+    hidden: true,
   },
   {
     path: '/login',

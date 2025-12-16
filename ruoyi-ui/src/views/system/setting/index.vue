@@ -272,7 +272,7 @@ export default {
   methods: {
     handleTabClick(tab) {
       // 切换 Tab 时不需要额外操作，v-show 会自动处理
-      console.log('切换到:', tab.name);
+      // console.log('切换到:', tab.name);
     },
 
     // 底部确认按钮，根据当前 Tab 决定保存哪个表单
@@ -300,7 +300,7 @@ export default {
           return;
       }
 
-      console.log(`保存 ${configName}:`, formData);
+      // console.log(`保存 ${configName}:`, formData);
       this.$message.success(`${configName} 已成功保存！`);
       // 实际：调用 API 提交数据
     },

@@ -539,7 +539,7 @@ export default {
         try {
           this.stompClient.send(COMMAND_DESTINATION, {}, JSON.stringify(closeMessage));
         } catch (e) {
-          console.warn("无法发送关闭通知，连接可能已经断开:", e);
+          // console.warn("无法发送关闭通知，连接可能已经断开:", e);
         }
       }
     },
@@ -569,7 +569,7 @@ export default {
         this.syncDataFromBackend();
       }, (error) => {
         this.isWsConnected = false;
-        console.error('STOMP 连接失败:', error);
+        // console.error('STOMP 连接失败:', error);
         if (error.command !== 'DISCONNECT') {
           setTimeout(this.connectWebSocket, 5000);
         }
@@ -589,10 +589,10 @@ export default {
             request_type: "refresh_sync",
             timestamp: new Date().toISOString()
           }));
-          console.log("已发送历史数据请求。");
+          // console.log("已发送历史数据请求。");
         } catch (e) {
           this.$message.error(`数据同步请求失败: ${e.message}`);
-          console.error("无法发送历史请求:", e);
+          // console.error("无法发送历史请求:", e);
         }
       } else {
         this.$message.warning('WebSocket 未连接，请稍后再试或重新连接。');
@@ -829,7 +829,7 @@ export default {
         }));
 
       } catch (error) {
-        console.error('断开连接失败:', error);
+        // console.error('断开连接失败:', error);
         this.$message.error(`断开连接失败: ${error.response?.data?.message || error.message}`);
       } finally {
         this.disconnectLoadingConfirm = false;

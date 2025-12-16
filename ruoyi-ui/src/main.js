@@ -91,7 +91,7 @@ router.beforeEach(async (to, from, next) => {
         }
       }
     } catch (error) {
-      console.error('许可证检查失败:', error);
+      // console.error('许可证检查失败:', error);
     }
   }
 

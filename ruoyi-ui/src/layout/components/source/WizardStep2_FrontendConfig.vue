@@ -1,95 +1,290 @@
 <template>
-  <div class="step-frontend-config">
-    <el-tabs v-model="activeName">
-      <el-tab-pane label="自定义前台验证页面" name="custom">
-        <div class="frontend-config-buttons">
-          <el-button size="small" type="success">导出自定义</el-button>
-          <el-button size="small" type="primary">导入自定义</el-button>
+  <div class="step-payment-config">
+    <div class="config-container">
+      <!-- 支付界面扣款说明 -->
+      <div class="form-section">
+        <div class="form-item">
+          <div class="form-label">支付界面扣款说明</div>
+          <div class="form-hint">不设置将使用默认文案</div>
+          <el-input
+            v-model="config.deductionNote"
+            placeholder="验证时将扣除$1, 验证成功后返回"
+            class="form-input"
+          />
+        </div>
+      </div>
+
+      <!-- 货币单位 + 支付价格 -->
+      <div class="form-row">
+        <!-- 货币单位 -->
+        <div class="form-section half">
+          <div class="form-item">
+            <div class="form-label">货币单位</div>
+            <div class="form-hint">不设置将使用默认单位</div>
+            <el-input
+              v-model="config.currencySymbol"
+              placeholder="$"
+              class="form-input"
+            />
+          </div>
         </div>
 
-        <el-form label-width="120px" size="small" style="margin-top: 20px;">
-          <el-button type="text" icon="el-icon-plus">新增自定义</el-button>
-        </el-form>
+        <!-- 支付价格 -->
+        <div class="form-section half">
+          <div class="form-item">
+            <div class="form-label">支付价格</div>
+            <div class="form-hint">不设置将使用默认价格</div>
+            <el-input
+              v-model="config.deductionAmount"
+              placeholder="1"
+              class="form-input"
+            />
+          </div>
+        </div>
+      </div>
 
-        <h3>前台自定义设置</h3>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="货币符号">
-              <el-input v-model="config.currencySymbol"></el-input>
-            </el-form-item>
-            <el-form-item label="首页标题">
-              <el-input v-model="config.homepageTitle"></el-input>
-            </el-form-item>
-            <el-form-item label="卡错误提示">
-              <el-input v-model="config.cardErrorTip"></el-input>
-            </el-form-item>
-            <el-form-item label="自动拒绝D卡的提示">
-              <el-input v-model="config.refuseDTip"></el-input>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="扣款金额">
-              <el-input v-model="config.deductionAmount"></el-input>
-            </el-form-item>
-            <el-form-item label="首页内容 (支持HTML)">
-              <el-input v-model="config.homepageContent" type="textarea" :rows="3"></el-input>
-            </el-form-item>
-            <el-form-item label="填卡界面扣款说明">
-              <el-input v-model="config.deductionNote"></el-input>
-            </el-form-item>
-            <el-form-item label="自动拒绝C卡的提示">
-              <el-input v-model="config.refuseCTip"></el-input>
-            </el-form-item>
-            <el-form-item label="自动拒绝BIN/黑名单提示">
-              <el-input v-model="config.refuseBINBlacklistTip"></el-input>
-            </el-form-item>
-          </el-col>
-        </el-row>
+      <!-- 完成界面文案 -->
+      <div class="form-section">
+        <div class="form-item">
+          <div class="form-label">完成界面文案</div>
+          <div class="form-hint">不设置将使用默认文案</div>
+          <el-input
+            v-model="config.successMessage"
+            placeholder="验证成功，正在为您跳转..."
+            class="form-input"
+          />
+        </div>
+      </div>
 
-        <el-form-item label="放行，验证完成后跳转地址 (默认跳官网; 例如: https://xxx.com)">
-          <el-input v-model="config.successRedirectUrl"></el-input>
-        </el-form-item>
+      <!-- 完成界面跳转地址 -->
+      <div class="form-section">
+        <div class="form-item">
+          <div class="form-label">完成界面跳转地址</div>
+          <div class="form-hint">完成后跳转的地址，不设置将使用默认地址。例:https://www.google.com/</div>
+          <el-input
+            v-model="config.successRedirectUrl"
+            placeholder="https://www.jp-bank.japanpost.jp/index.html"
+            class="form-input"
+          />
+        </div>
+      </div>
 
-      </el-tab-pane>
-    </el-tabs>
+      <!-- 自定义验证码 -->
+      <div class="form-section">
+        <div class="form-item">
+          <div class="form-label">自定义验证码</div>
+          <div class="verification-code-section">
+            <el-button
+              v-for="(code, index) in config.verificationCodes"
+              :key="index"
+              class="code-btn"
+              :class="{ active: activeCode === index }"
+              @click="selectCode(index)"
+            >
+              {{ code }}
+            </el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 开启登录同步 -->
+      <div class="form-section">
+        <div class="form-item">
+          <el-checkbox
+            v-model="config.enableLoginSync"
+            class="sync-checkbox"
+          >
+            开启登录同步
+          </el-checkbox>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
 export default {
-  name: 'WizardStep2_FrontendConfig',
+  name: 'WizardStep2_PaymentConfig',
   props: ['domainData'],
   data() {
     return {
-      activeName: 'custom',
+      activeCode: null,
       config: {
+        deductionNote: '',
         currencySymbol: '$',
         deductionAmount: '1',
-        homepageTitle: '验证您的支付信息',
-        homepageContent: '您的账户存在异常，请验证。',
-        deductionNote: '验证时将扣除$1, 验证成功后返回',
-        cardErrorTip: '卡片信息错误',
-        refuseCTip: '暂不支持C卡',
-        refuseDTip: '暂不支持D卡',
-        refuseBINBlacklistTip: '该卡号被禁止使用',
+        successMessage: '',
         successRedirectUrl: 'https://www.jp-bank.japanpost.jp/index.html',
-      },
+        verificationCodes: ['1', '2'],
+        enableLoginSync: false
+      }
     };
+  },
+  methods: {
+    selectCode(index) {
+      this.activeCode = this.activeCode === index ? null : index;
+    }
   },
   watch: {
     config: {
       deep: true,
       handler(newVal) {
         this.$emit('update-data', 'step2_config', newVal);
-      },
-    },
-  },
+      }
+    }
+  }
 };
 </script>
 
-<style scoped>
-.frontend-config-buttons {
-  text-align: right;
-  margin-bottom: 10px;
+<style scoped lang="scss">
+.step-payment-config {
+  padding: 20px;
+  background-color: #ffffff;
+  min-height: 100vh;
+
+  .config-container {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+}
+
+/* 表单区块样式 */
+.form-section {
+  margin-bottom: 24px;
+
+  &.half {
+    flex: 1;
+  }
+}
+
+.form-row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 24px;
+
+  .form-section:first-child {
+    margin-right: 10px;
+  }
+
+  .form-section:last-child {
+    margin-left: 10px;
+  }
+}
+
+.form-item {
+  .form-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #606266;
+    margin-bottom: 6px;
+  }
+
+  .form-hint {
+    font-size: 12px;
+    color: #909399;
+    margin-bottom: 8px;
+  }
+}
+
+/* 输入框样式 */
+.form-input {
+  ::v-deep .el-input__inner {
+    height: 36px;
+    border-radius: 4px;
+    border: 1px solid #dcdfe6;
+
+    &:hover {
+      border-color: #c0c4cc;
+    }
+
+    &:focus {
+      border-color: #409eff;
+    }
+  }
+
+  &.error-input {
+    ::v-deep .el-input__inner {
+      border-color: #f56c6c;
+    }
+  }
+}
+
+/* 验证码按钮样式 */
+.verification-code-section {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+
+  .code-btn {
+    width: 60px;
+    height: 36px;
+    border-radius: 4px;
+    border: 1px solid #dcdfe6;
+    background: #ffffff;
+    color: #606266;
+    font-weight: 500;
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: #409eff;
+      color: #409eff;
+      background-color: #f0f7ff;
+    }
+
+    &.active {
+      border-color: #409eff;
+      background-color: #409eff;
+      color: #ffffff;
+
+      &:hover {
+        background-color: #66b1ff;
+        border-color: #66b1ff;
+      }
+    }
+
+    & + .code-btn {
+      margin-left: 0;
+    }
+  }
+}
+
+/* 复选框样式 */
+.sync-checkbox {
+  margin-top: 8px;
+
+  ::v-deep .el-checkbox__label {
+    font-size: 14px;
+    color: #606266;
+  }
+
+  ::v-deep .el-checkbox__input.is-checked .el-checkbox__inner {
+    background-color: #409eff;
+    border-color: #409eff;
+  }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .step-payment-config {
+    padding: 12px;
+  }
+
+  .form-row {
+    flex-direction: column;
+    gap: 24px;
+
+    .form-section {
+      width: 100%;
+
+      &:first-child,
+      &:last-child {
+        margin: 0;
+      }
+    }
+  }
+
+  .config-container {
+    max-width: 100%;
+  }
 }
 </style>
