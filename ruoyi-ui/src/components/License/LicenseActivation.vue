@@ -192,7 +192,7 @@ export default {
   },
 
   methods: {
-    ...mapActions('license', ['activateLicense', 'checkLicenseStatus'])
+    ...mapActions('license', ['activateLicense', 'checkLicenseStatus']),
 
     // 初始化设备指纹
     async initializeFingerprint() {

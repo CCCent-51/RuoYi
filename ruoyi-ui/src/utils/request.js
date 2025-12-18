@@ -1,15 +1,11 @@
 import axios from 'axios'
-import { Notification, MessageBox, Message, Loading } from 'element-ui'
-import store from '@/store'
+import {Notification, Message, MessageBox} from 'element-ui'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
-import { tansParams, blobValidate } from "@/utils/ruoyi"
-import cache from '@/plugins/cache'
-import { saveAs } from 'file-saver'
 import { fingerprintGenerator, getCorrectedDate, licenseTokenUtil } from '@/utils/fingerprint'
-import router from '@/router' // 🚨 必须引入 router 用于跳转
+import store from "@/store";
+import router from "@/router";
 
-let downloadLoadingInstance
 export let isRelogin = { show: false }
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
@@ -26,19 +22,21 @@ service.interceptors.request.use(async config => {
     config.headers['Authorization'] = 'Bearer ' + getToken()
   }
 
+  // 这里的白名单不需要拦截授权校验
   const licenseWhiteList = ['/login', '/getInfo', '/getRouters', '/captchaImage', '/license/activate', '/license/refresh'];
   const isCheckingLicense = !licenseWhiteList.some(url => config.url.includes(url));
 
   if (isCheckingLicense) {
+    // 注入硬件指纹
     const hash = await fingerprintGenerator.generateStableFingerprint();
     config.headers['X-Hardware-Hash'] = hash;
 
-    // 🚨 前端预校验：如果本地判断已过期，直接拦截请求，不发往后端
+    // 前端预校验：如果本地判断已过期，拦截请求
     const encryptedToken = localStorage.getItem('license_token');
     if (encryptedToken) {
       const payload = licenseTokenUtil.decryptToken(encryptedToken);
       if (payload && new Date(payload.expiry) < getCorrectedDate()) {
-        // 发现过期，直接抛出错误进入响应拦截器的 error 处理
+        // 🚨 优化点：仅抛出错误，不再此处处理跳转
         return Promise.reject(new Error('LICENSE_EXPIRED'));
       }
     }
@@ -68,14 +66,22 @@ service.interceptors.response.use(res => {
       }
       return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
     }
-    // 🚨 关键修改：处理授权过期错误码（假设后端返回 403 或 602 代表授权问题）
+    // 🚨 核心优化：处理授权过期错误码
     else if (code === 403 || code === 602) {
-      Message({ message: '您的软件授权已过期，请重新激活', type: 'error', duration: 3000 });
+      // 1. 同步 Vuex 状态，这会触发 Sidebar 的 UI 变动
+      store.commit('license/SET_ACTIVATION_STATUS', false);
+      // 1. 提示用户，但不再强制 router.push 跳转
+      Message({
+        message: '软件授权已失效，请重新激活',
+        type: 'error',
+        duration: 5000
+      });
 
-      // 强制跳转到激活页面
-      if (router.currentRoute.path !== '/activation') {
-        router.push('/activation');
+      // 2. 如果当前不在首页，强制跳转回首页
+      if (router.currentRoute.path !== '/index' && router.currentRoute.path !== '/') {
+        router.push('/index');
       }
+
       return Promise.reject(new Error('LICENSE_EXPIRED'))
     }
     else if (code !== 200) {
@@ -88,15 +94,12 @@ service.interceptors.response.use(res => {
   error => {
     let { message } = error;
 
-    // 🚨 处理请求拦截器抛出的 LICENSE_EXPIRED 或者后端返回的 500 错误
-    if (message === "LICENSE_EXPIRED") {
-      message = "软件授权已过期，请重新激活";
-      if (router.currentRoute.path !== '/activation') {
-        router.push('/activation');
-      }
-    }
-
-    if (message == "Network Error") {
+    // 🚨 优化点：统一处理预校验拦截的错误
+    if (error.message === "LICENSE_EXPIRED") {
+      store.commit('license/SET_ACTIVATION_STATUS', false);
+      // 如果不在首页则跳转
+      if (router.currentRoute.path !== '/index') router.push('/index');
+    } else if (message == "Network Error") {
       message = "后端接口连接异常"
     } else if (message.includes("timeout")) {
       message = "系统接口请求超时"

@@ -110,7 +110,7 @@
           <!-- 复选框组 -->
           <div class="checkbox-group">
             <el-checkbox v-model="config.useIpRegistry">
-              使用ipregistryApi防红
+              使用API防红
             </el-checkbox>
 
             <el-checkbox v-model="config.blockComputer">
@@ -189,7 +189,6 @@ export default {
     domainData: {
       deep: true,
       handler(newVal) {
-        // console.log('接收到新的domainData:', newVal);
         this.config = {
           ...this.config,
           ...newVal

@@ -1,64 +1,16 @@
-// File: src/permission.js
 import router from './router'
 import store from './store'
 import { Message } from 'element-ui'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { getToken } from '@/utils/auth'
-import { isPathMatch } from '@/utils/validate'
-
-// 引入工具类
-import { getCorrectedDate, updateServerOffset, licenseTokenUtil } from '@/utils/fingerprint';
-import { licenseApi } from '@/api/licenseApi';
-
-const ACTIVATION_PATH = '/activation';
-const LOGIN_PATH = '/login';
 
 NProgress.configure({ showSpinner: false })
 
-const whiteList = ['/login', '/register', '/activation']
-const isWhiteList = (path) => whiteList.some(pattern => isPathMatch(pattern, path))
-
-/**
- * 校验本地 Token 是否有效（带校准时间）
- */
-function hasValidLicenseToken() {
-  const encryptedToken = localStorage.getItem('license_token');
-  if (!encryptedToken) return false;
-
-  try {
-    const payload = licenseTokenUtil.decryptToken(encryptedToken);
-    if (!payload) return false;
-
-    const expiry = new Date(payload.expiry);
-    const currentTime = getCorrectedDate();
-    // 调试日志：console.log('当前时间:', currentTime, '过期时间:', expiry);
-    return currentTime <= expiry;
-  } catch (e) {
-    return false;
-  }
-}
-
-/**
- * 核心验证逻辑
- */
-async function checkLicenseValid() {
-  // 1. 先看本地是否有效
-  if (hasValidLicenseToken()) return true;
-
-  // 2. 本地无效则尝试在线刷新（向后端确认）
-  try {
-    const result = await licenseApi.refreshToken();
-    if (result && result.code === 200) {
-      if (result.serverTime) updateServerOffset(result.serverTime);
-      // 刷新成功后，后端通常会给新的token或延长有效期，这里确认为true
-      return true;
-    }
-  } catch (e) {
-    return false;
-  }
-  return false;
-}
+// 白名单（登录、注册等）
+const whiteList = ['/login', '/register']
+// 授权访问白名单（未激活时允许访问的路径）
+const licenseWhiteList = ['/index', '/', '/login', '/register']
 
 router.beforeEach(async (to, from, next) => {
   NProgress.start()
@@ -68,34 +20,38 @@ router.beforeEach(async (to, from, next) => {
       next({ path: '/' })
       NProgress.done()
     } else {
-      // 🚨 第一步：许可证强制校验 (排除白名单和激活页自己)
-      if (to.path !== ACTIVATION_PATH) {
-        // 直接调用 Vuex 中的 action 统一获取状态
-        const stats = await store.dispatch('license/getActivationDetail')
+      try {
+        // 🚨 每次跳转前确保获取了最新的授权状态
+        // getActivationDetail 会设置 state.license.isActivated
+        await store.dispatch('license/getActivationDetail')
 
-        // 🚨 这里的判断逻辑必须严谨：
-        // 如果后端返回 code 错误，或者 remainingDownloads/expiryDate 不合法
-        if (!stats || stats.remainingDownloads === undefined) {
-          Message.error('系统未授权，请先激活')
-          next({ path: ACTIVATION_PATH, replace: true })
+        const isActivated = store.state.license.isActivated
+
+        // 🚨 核心逻辑：如果未激活，且访问的不是首页相关路径，强制回首页
+        if (!isActivated && !licenseWhiteList.includes(to.path)) {
+          Message.error('系统未激活，请在首页完成授权')
+          next({ path: '/index' })
           NProgress.done()
-          return // 必须 return，防止继续往下走
+          return
         }
-      }
 
-      // 第二步：处理原有的路由逻辑
-      if (store.getters.roles.length === 0) {
-        try {
-          await store.dispatch('GetInfo')
-          const accessRoutes = await store.dispatch('GenerateRoutes')
-          router.addRoutes(accessRoutes)
-          next({ ...to, replace: true })
-        } catch (error) {
-          await store.dispatch('LogOut')
-          next('/login')
+        // 以下为原有的路由加载逻辑
+        if (store.getters.roles.length === 0) {
+          try {
+            await store.dispatch('GetInfo')
+            const accessRoutes = await store.dispatch('GenerateRoutes')
+            router.addRoutes(accessRoutes)
+            next({ ...to, replace: true })
+          } catch (error) {
+            await store.dispatch('LogOut')
+            next('/login')
+          }
+        } else {
+          next()
         }
-      } else {
-        next()
+      } catch (e) {
+        console.error('授权校验流程异常', e)
+        next() // 发生异常时建议放行，由 request.js 拦截后续业务请求
       }
     }
   } else {

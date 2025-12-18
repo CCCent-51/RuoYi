@@ -34,9 +34,8 @@ const mutations = {
   },
   SET_STATS(state, stats) {
     state.stats = {
-      remainingDownloads: stats.remainingDownloads,
-      maxDownloads: stats.maxDownloads,
-      tokenExpiryDate: stats.tokenExpiryDate
+      ...state.stats, // 🚨 重要：先保留原有的所有数据（包含在线人数）
+      ...stats        // 🚨 然后只更新传入的新字段
     };
   },
   SET_LICENSE_INFO(state, info) {
@@ -48,6 +47,7 @@ const mutations = {
     state.licenseInfo = { token: null, expiryDate: null };
   }
 };
+let loadingPromise = null;
 
 const actions = {
   /**
@@ -55,18 +55,26 @@ const actions = {
    * SourceListContent 安装成功后调用此方法，index.vue 会自动更新
    */
   async getActivationDetail({ commit }) {
-    try {
-      const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
-      const res = await licenseApi.getActivationDetail({ hardwareHash });
-      console.log(res)
-      if (res && res.code === 200) {
-        commit('SET_STATS', res.data);
-        commit('SET_ACTIVATION_STATUS', true);
-        return res.data;
+    if (loadingPromise) return loadingPromise;
+    loadingPromise = (async () => {
+      try {
+        const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+        const res = await licenseApi.getActivationDetail({hardwareHash});
+        if (res && res.code === 200) {
+          commit('SET_STATS', res.data);
+          commit('SET_ACTIVATION_STATUS', true);
+          return res.data;
+        } else {
+          commit('SET_ACTIVATION_STATUS', false);
+        }
+      } catch (error) {
+        commit('SET_ACTIVATION_STATUS', false);
+        console.error("同步授权详情失败", error);
+      } finally {
+        loadingPromise = null; // 请求结束后释放锁
       }
-    } catch (error) {
-      console.error("同步授权详情失败", error);
-    }
+    }) ();
+    return loadingPromise;
   },
   /**
    * 激活许可证
@@ -89,6 +97,7 @@ const actions = {
           // 如果激活接口没给详情，强制拉取详情接口
           await dispatch('getActivationDetail');
         }
+        window.location.reload();
         return true;
       }
       return false;
@@ -152,19 +161,15 @@ const actions = {
   },
 
   /**
-   * 初始化许可证状态
+   * 🚨 修复 initializeLicense 的 commit 报错
    */
-  async initializeLicense({ dispatch }) {
-    // 先检查本地Token有效性
+  async initializeLicense({ dispatch, commit }) {
     if (licenseApi.isTokenValid()) {
-      // 本地Token有效，验证服务器状态
       const isValid = await dispatch('checkLicenseStatus');
       if (!isValid) {
-        // 服务器验证失败，尝试刷新Token
         await dispatch('refreshToken');
       }
     } else {
-      // 本地Token无效，清除状态
       commit('CLEAR_LICENSE');
     }
   },
@@ -226,5 +231,6 @@ export default {
   namespaced: true,
   state,
   mutations,
-  actions
+  actions,
+  getters
 };

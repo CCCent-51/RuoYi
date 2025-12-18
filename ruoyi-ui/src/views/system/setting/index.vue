@@ -311,7 +311,7 @@ export default {
   methods: {
     handleTabClick(tab) {
       // Tab切换处理
-      console.log('切换到:', tab.name);
+      // console.log('切换到:', tab.name);
     },
 
     // 复制API Key
@@ -354,7 +354,7 @@ export default {
           return;
       }
 
-      console.log(`保存 ${configName}:`, formData);
+      // console.log(`保存 ${configName}:`, formData);
       this.$message.success(`${configName} 保存成功！`);
 
       // 这里可以添加API调用

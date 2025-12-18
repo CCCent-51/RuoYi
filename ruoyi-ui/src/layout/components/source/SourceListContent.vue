@@ -89,7 +89,7 @@ export default {
         if (res.code === 200) {
           // 安装成功后
           this.$store.dispatch('license/getActivationDetail');
-          alert(`扣减成功`)
+          alert(`安装成功`)
         } else {
           this.$message.error(res.msg);
         }
