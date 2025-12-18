@@ -20,6 +20,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="updateBy"             column="update_by" />
         <result property="updateTime"           column="update_time" />
         <result property="remark"               column="remark" />
+        <result property="maxDownloads"         column="max_downloads" />
+        <result property="remainingDownloads"   column="remaining_downloads" />
     </resultMap>
 
     <insert id="save" parameterType="com.ruoyi.common.core.domain.SysLicense"
@@ -33,7 +35,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             is_active,
             remark,
             create_by,
-            create_time
+            create_time,
+            max_downloads,
+            remaining_downloads
         ) VALUES (
                      #{codeData},
                      #{codeSignature},
@@ -43,7 +47,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                      #{isActive},
                      #{remark},
                      #{createBy},
-                     sysdate()
+                     sysdate(),
+                  #{maxDownloads},
+                  #{remainingDownloads}
                  )
     </insert>
 
@@ -93,6 +99,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 `remark` = #{remark},
             </if>
 
+            <if test="maxDownloads != null">
+                `max_downloads` = #{maxDownloads},
+            </if>
+
+            <if test="remainingDownloads != null">
+                `remaining_downloads` = #{remainingDownloads},
+            </if>
+
             `update_time` = sysdate()
         </set>
         WHERE `id` = #{id}
@@ -121,7 +135,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SELECT
             id, code_data, code_signature, activation_expiry_date, duration_days,
             product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
-            create_by, create_time, update_by, update_time, remark
+            create_by, create_time, update_by, update_time, remark, max_downloads, remaining_downloads
         FROM sys_license
         WHERE
             bound_hardware_hash = #{hardwareHash}

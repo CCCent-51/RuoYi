@@ -27,19 +27,21 @@ public class SysLicenseServiceImpl {
     /** -------------------------- 激活码 K 管理 (管理侧) -------------------------- */
 
     /**
-     * 🚨 管理侧接口：生成一个激活码 K 并存储到数据库
-     * K = Data.Signature
+     * 生成带下载限制的激活码
      */
-    public SysLicense generateAndSaveLicense(Date expiryDate, int durationDays) throws Exception {
-        // 1. 构造 Data 元数据 (使用 UUID 或其他唯一标识作为序列号)
+    public SysLicense generateAndSaveLicense(Date expiryDate, int durationDays, int maxDownloads) throws Exception {
+        // 1. 构造 Data 元数据
         String uniqueId = java.util.UUID.randomUUID().toString();
         Map<String, Object> dataMap = new HashMap<>();
         dataMap.put("id", uniqueId);
         dataMap.put("expiry", expiryDate.getTime());
         dataMap.put("duration", durationDays);
+        // [新增] 将下载量写入元数据，确保被签名保护
+        dataMap.put("downloads", maxDownloads);
+
         String codeData = Base64.getEncoder().encodeToString(JSONObject.toJSONString(dataMap).getBytes(StandardCharsets.UTF_8));
 
-        // 2. 生成 Signature
+        // 2. 生成 Signature (K = Data.Signature)
         String codeSignature = SignatureUtil.signData(codeData);
 
         // 3. 存储到数据库
@@ -49,7 +51,11 @@ public class SysLicenseServiceImpl {
         license.setCodeSignature(codeSignature);
         license.setActivationExpiryDate(expiryDate);
         license.setDurationDays(durationDays);
-        license.setIsActive(0);
+        license.setIsActive(0); // 未激活
+
+        // [新增] 初始化下载次数
+        license.setMaxDownloads(maxDownloads);
+        license.setRemainingDownloads(maxDownloads); // 初始时，剩余 = 总量
 
         licenseMapper.save(license);
 
@@ -176,13 +182,45 @@ public class SysLicenseServiceImpl {
         }
     }
 
+    /**
+     * 尝试扣减下载次数
+     * @param hardwareHash 硬件指纹
+     * @return true=扣减成功(允许下载), false=次数不足或无权限
+     */
+    public synchronized boolean decrementDownloadCount(String hardwareHash) {
+        // 1. 找到当前硬件绑定的有效 License
+        SysLicense license = licenseMapper.findActiveByHardwareHash(hardwareHash, 1);
+
+        if (license == null) {
+            return false;
+        }
+
+        // 2. 检查是否过期
+        if (new Date().after(license.getTokenExpiryDate())) {
+            return false;
+        }
+
+        // 3. 检查剩余次数
+        int remaining = license.getRemainingDownloads() != null ? license.getRemainingDownloads() : 0;
+        if (remaining <= 0) {
+            return false;
+        }
+
+        // 4. 扣减并更新
+        license.setRemainingDownloads(remaining - 1);
+        licenseMapper.updateById(license);
+        return true;
+    }
+
     public R<ActivationResponse> getActivationDetail(ActivationRequest request) {
-        SysLicense license = licenseMapper.findActiveByHardwareHash(request.getHardwareHash(),1);
+        SysLicense license = licenseMapper.findActiveByHardwareHash(request.getHardwareHash(), 1);
         if (Objects.isNull(license)) {
             return R.fail();
         }
         ActivationResponse response = ActivationResponse.builder()
                 .tokenExpiryDate(license.getTokenExpiryDate())
+                .maxDownloads(license.getMaxDownloads())          // [新增]
+                .remainingDownloads(license.getRemainingDownloads()) // [新增]
                 .build();
         return R.ok(response);
     }

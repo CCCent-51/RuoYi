@@ -44,7 +44,7 @@
       <el-table-column prop="updateTime" label="更新时间" width="160" />
       <el-table-column label="操作" width="100" fixed="right" align="center">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" icon="el-icon-download">安装</el-button>
+          <el-button type="primary" size="mini" icon="el-icon-download" @click="handleDownload">安装</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -52,6 +52,10 @@
 </template>
 
 <script>
+import {fingerprintGenerator} from "@/utils/fingerprint";
+import license from "@/store/modules/license";
+import {licenseApi} from "@/api/licenseApi";
+
 export default {
   name: 'SourceListContent',
   data() {
@@ -78,6 +82,19 @@ export default {
     handleReset() {
       // ... 重置逻辑 ...
     },
+    handleDownload() {
+      const hardwareHash = fingerprintGenerator.generateStableFingerprint();
+      // 调用后端扣减接口
+      licenseApi.consumeDownload('/api/consume_download', { hardwareHash: hardwareHash }).then(res => {
+        if (res.code === 200) {
+          // 安装成功后
+          this.$store.dispatch('license/getActivationDetail');
+          alert(`扣减成功`)
+        } else {
+          this.$message.error(res.msg);
+        }
+      });
+    }
   },
 };
 </script>

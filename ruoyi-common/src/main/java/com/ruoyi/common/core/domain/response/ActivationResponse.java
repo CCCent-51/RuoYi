@@ -35,4 +35,10 @@ public class ActivationResponse implements Serializable {
     /** 备注 */
     private String remark;
 
+    /** 总下载配额 */
+    private Integer maxDownloads;
+
+    /** 剩余下载次数 */
+    private Integer remainingDownloads;
+
 }

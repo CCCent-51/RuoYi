@@ -1,5 +1,4 @@
-import { fingerprintGenerator } from '@/utils/fingerprint';
-import { licenseTokenUtil } from '@/utils/fingerprint';
+import {fingerprintGenerator, licenseTokenUtil} from '@/utils/fingerprint';
 import request from "@/utils/request";
 
 /**
@@ -100,7 +99,20 @@ class LicenseApiClient {
       data: { hardwareHash }
     });
 
-    return result.data;
+    return result;
+  }
+
+  /**
+   * 下载
+   */
+  async consumeDownload() {
+    const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+    return await request('/api/consume_download', {
+      method: 'POST',
+      data: {
+        hardwareHash
+      }
+    });
   }
 
   /**

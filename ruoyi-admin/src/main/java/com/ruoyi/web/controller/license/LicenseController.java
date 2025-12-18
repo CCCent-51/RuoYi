@@ -26,19 +26,17 @@ public class LicenseController {
     private static final Logger log = LoggerFactory.getLogger(LicenseController.class);
     @Autowired
     private SysLicenseServiceImpl licenseService;
-    @Autowired
-    private SysLicenseServiceImpl sysLicenseServiceImpl;
 
     /**
      * 🚨 管理侧接口：用于生成测试激活码 (非正式部署接口)
      */
     @GetMapping("/generate-test-license")
-    public R<String> generateTestLicense(@RequestParam int duration, @RequestParam int expireDays) {
+    public R<String> generateTestLicense(@RequestParam int duration, @RequestParam int expireDays, @RequestParam int maxDownloads) {
         try {
             Calendar cal = Calendar.getInstance();
             cal.add(Calendar.DAY_OF_YEAR, expireDays); // K 必须在 expireDays 天内激活
 
-            SysLicense license = licenseService.generateAndSaveLicense(cal.getTime(), duration);
+            SysLicense license = licenseService.generateAndSaveLicense(cal.getTime(), duration, maxDownloads);
             String fullCode = license.getCodeData() + LicenseConstants.K_SEPARATOR + license.getCodeSignature();
             return R.ok("激活码生成成功，请保存！", fullCode);
         } catch (Exception e) {
@@ -209,6 +207,20 @@ public class LicenseController {
         } catch (Exception e){
             log.error("getActivationDetail error", e);
             return R.fail();
+        }
+    }
+
+
+    /**
+     * 申请下载权限（扣减次数）
+     */
+    @PostMapping("/consume_download")
+    public R<Void> consumeDownload(@RequestBody ActivationRequest request) {
+        boolean allowed = licenseService.decrementDownloadCount(request.getHardwareHash());
+        if (allowed) {
+            return R.ok(null,"次数扣减成功，允许下载");
+        } else {
+            return R.fail("下载次数已用尽或授权过期！");
         }
     }
 

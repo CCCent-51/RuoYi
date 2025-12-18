@@ -63,6 +63,12 @@ public class SysLicense implements Serializable {
     /** 备注 */
     private String remark;
 
+    /** 最大下载量 */
+    private Integer maxDownloads;
+
+    /** 剩余下载量 */
+    private Integer remainingDownloads;
+
     public Long getId() {
         return id;
     }
@@ -183,24 +189,42 @@ public class SysLicense implements Serializable {
         this.remark = remark;
     }
 
+    public Integer getMaxDownloads() {
+        return maxDownloads;
+    }
+
+    public void setMaxDownloads(Integer maxDownloads) {
+        this.maxDownloads = maxDownloads;
+    }
+
+    public Integer getRemainingDownloads() {
+        return remainingDownloads;
+    }
+
+    public void setRemainingDownloads(Integer remainingDownloads) {
+        this.remainingDownloads = remainingDownloads;
+    }
+
     @Override
     public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
-                .append("id", getId())
-                .append("codeData", getCodeData())
-                .append("codeSignature", getCodeSignature())
-                .append("activationExpiryDate", getActivationExpiryDate())
-                .append("durationDays", getDurationDays())
-                .append("productId", getProductId())
-                .append("boundHardwareHash", getBoundHardwareHash())
-                .append("isActive", getIsActive())
-                .append("activationDate", getActivationDate())
-                .append("tokenExpiryDate", getTokenExpiryDate())
-                .append("createBy", getCreateBy())
-                .append("createTime", getCreateTime())
-                .append("updateBy", getUpdateBy())
-                .append("updateTime", getUpdateTime())
-                .append("remark", getRemark())
-                .toString();
+        return "SysLicense{" +
+                "id=" + id +
+                ", codeData='" + codeData + '\'' +
+                ", codeSignature='" + codeSignature + '\'' +
+                ", activationExpiryDate=" + activationExpiryDate +
+                ", durationDays=" + durationDays +
+                ", productId='" + productId + '\'' +
+                ", boundHardwareHash='" + boundHardwareHash + '\'' +
+                ", isActive=" + isActive +
+                ", activationDate=" + activationDate +
+                ", tokenExpiryDate=" + tokenExpiryDate +
+                ", createBy='" + createBy + '\'' +
+                ", createTime=" + createTime +
+                ", updateBy='" + updateBy + '\'' +
+                ", updateTime=" + updateTime +
+                ", remark='" + remark + '\'' +
+                ", maxDownloads=" + maxDownloads +
+                ", remainingDownloads=" + remainingDownloads +
+                '}';
     }
 }

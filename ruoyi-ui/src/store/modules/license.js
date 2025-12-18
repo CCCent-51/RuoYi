@@ -7,6 +7,14 @@ const state = {
   activationLoading: false,
   lastActivationError: null,
 
+  stats: {
+    remainingDownloads: 0,
+    maxDownloads: 0,
+    tokenExpiryDate: null,
+    backendOnline: 0,
+    frontOnline: 0
+  },
+
   // 许可证信息
   licenseInfo: {
     token: null,
@@ -24,65 +32,68 @@ const mutations = {
   SET_ACTIVATION_STATUS(state, status) {
     state.isActivated = status;
   },
-
-  SET_ACTIVATION_LOADING(state, loading) {
-    state.activationLoading = loading;
+  SET_STATS(state, stats) {
+    state.stats = {
+      remainingDownloads: stats.remainingDownloads,
+      maxDownloads: stats.maxDownloads,
+      tokenExpiryDate: stats.tokenExpiryDate
+    };
   },
-
-  SET_LAST_ERROR(state, error) {
-    state.lastActivationError = error;
-  },
-
   SET_LICENSE_INFO(state, info) {
     state.licenseInfo = { ...state.licenseInfo, ...info };
   },
-
-  SET_UI_STATE(state, { key, value }) {
-    state[key] = value;
-  },
-
   CLEAR_LICENSE(state) {
     state.isActivated = false;
-    state.licenseInfo = {
-      token: null,
-      expiryDate: null,
-      hardwareHash: null,
-      features: []
-    };
-    licenseApi.clearToken();
+    state.stats = { remainingDownloads: 0, maxDownloads: 0 };
+    state.licenseInfo = { token: null, expiryDate: null };
   }
 };
 
 const actions = {
   /**
+   * 🚨 关键：获取授权详情（含下载次数）
+   * SourceListContent 安装成功后调用此方法，index.vue 会自动更新
+   */
+  async getActivationDetail({ commit }) {
+    try {
+      const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+      const res = await licenseApi.getActivationDetail({ hardwareHash });
+      console.log(res)
+      if (res && res.code === 200) {
+        commit('SET_STATS', res.data);
+        commit('SET_ACTIVATION_STATUS', true);
+        return res.data;
+      }
+    } catch (error) {
+      console.error("同步授权详情失败", error);
+    }
+  },
+  /**
    * 激活许可证
    */
   async activateLicense({ commit, dispatch }, activationCode) {
-    commit('SET_ACTIVATION_LOADING', true);
-    commit('SET_LAST_ERROR', null);
-
     try {
       const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+      const res = await licenseApi.activateLicense(activationCode, hardwareHash);
 
-      const result = await licenseApi.activateLicense(activationCode,hardwareHash);
+      if (res && res.code === 200) {
+        // 1. 存储 Token
+        localStorage.setItem('license_token', res.token);
 
-      if (result.code === 200) {
-        commit('SET_ACTIVATION_STATUS', true);
-        commit('SET_UI_STATE', { key: 'activationStep', value: 2 });
-
-        // 获取详细的激活信息
-        await dispatch('fetchActivationDetail');
-
-        return { success: true, message: result.msg };
-      } else {
-        throw new Error(result.msg || '激活失败');
+        // 2. 🚨 立即通过 commit 更新状态，而不是等待刷新
+        // 假设接口返回了最新数据 res.data 或直接在 res 中
+        if (res.data) {
+          commit('SET_STATS', res.data);
+          commit('SET_ACTIVATION_STATUS', true);
+        } else {
+          // 如果激活接口没给详情，强制拉取详情接口
+          await dispatch('getActivationDetail');
+        }
+        return true;
       }
+      return false;
     } catch (error) {
-      commit('SET_LAST_ERROR', error.message);
-      commit('SET_ACTIVATION_STATUS', false);
-      return { success: false, message: error.message };
-    } finally {
-      commit('SET_ACTIVATION_LOADING', false);
+      return false;
     }
   },
 
@@ -215,6 +226,5 @@ export default {
   namespaced: true,
   state,
   mutations,
-  actions,
-  getters
+  actions
 };
