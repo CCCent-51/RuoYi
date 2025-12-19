@@ -10,7 +10,7 @@ import org.springframework.web.socket.config.annotation.EnableWebSocket;
  * 
  * @author ruoyi
  */
-@SpringBootApplication(exclude = { DataSourceAutoConfiguration.class },scanBasePackages = {"com.ruoyi","com.ruoyi.web.controller.endpoint"})
+@SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
 @EnableWebSocket
 public class RuoYiApplication
 {
