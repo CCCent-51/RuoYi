@@ -131,19 +131,14 @@
                     跳转<i class="el-icon-arrow-down el-icon--right"></i>
                   </el-button>
                   <el-dropdown-menu slot="dropdown">
-                    <el-dropdown-item command="登录页">登录页</el-dropdown-item>
-                    <el-dropdown-item command="账单页/信息页">账单页/信息页</el-dropdown-item>
-                    <el-dropdown-item command="填卡页">填卡页</el-dropdown-item>
-                    <el-dropdown-item command="验证码验证">验证码验证</el-dropdown-item>
-                    <el-dropdown-item command="登录验证码验证">登录验证码验证</el-dropdown-item>
-                    <el-dropdown-item command="APP验证">APP验证</el-dropdown-item>
-                    <el-dropdown-item command="PIN验证">PIN验证</el-dropdown-item>
-                    <el-dropdown-item command="运通CVV验证">运通CVV验证</el-dropdown-item>
-                    <el-dropdown-item command="拨号验证">拨号验证</el-dropdown-item>
-                    <el-dropdown-item command="3D Secure验证">3D Secure验证</el-dropdown-item>
-                    <el-dropdown-item command="解除使用限制页">解除使用限制页</el-dropdown-item>
-                    <el-dropdown-item divided command="跳转完成" style="color: green; font-weight: bold;">
-                      跳转完成
+                    <el-dropdown-item
+                      v-for="(item, index) in transferMenus.primary"
+                      :key="index"
+                      :command="item.command"
+                      :divided="item.divided"
+                      :style="item.style ? item.style : 'font-size: 15px;font-weight: bold;'"
+                    >
+                      {{ item.label }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </el-dropdown>
@@ -156,17 +151,15 @@
                     拒绝<i class="el-icon-arrow-down el-icon--right"></i>
                   </el-button>
                   <el-dropdown-menu slot="dropdown">
-                    <el-dropdown-item command="账号密码错误">账号密码错误</el-dropdown-item>
-                    <el-dropdown-item command="拒绝卡号">拒绝卡号</el-dropdown-item>
-                    <el-dropdown-item command="验证码错误">验证码错误</el-dropdown-item>
-                    <el-dropdown-item command="登录验证码错误">登录验证码错误</el-dropdown-item>
-                    <hr style="border-top: 1px solid #e0e0e0;">
-                    <el-dropdown-item command="APP认证失败">APP认证失败</el-dropdown-item>
-                    <el-dropdown-item command="PIN码错误">PIN码错误</el-dropdown-item>
-                    <el-dropdown-item command="运通AMEX码错误">运通AMEX码错误</el-dropdown-item>
-                    <el-dropdown-item command="拨号认证错误">拨号认证错误</el-dropdown-item>
-                    <el-dropdown-item command="3D Secure验证错误">3D Secure验证错误</el-dropdown-item>
-                    <el-dropdown-item command="解除使用限制错误">解除使用限制错误</el-dropdown-item>
+                    <el-dropdown-item
+                      v-for="(item, index) in transferMenus.warning"
+                      :key="'item-' + index"
+                      :command="item.command"
+                      :divided="item.divided"
+                      style="font-size: 15px;font-weight: bold;font-family: 'Courier New', Courier, monospace;"
+                    >
+                      {{ item.label }}
+                    </el-dropdown-item>
                   </el-dropdown-menu>
                 </el-dropdown>
                 <el-button
@@ -290,6 +283,36 @@ export default {
       stompSubscription: null,
 
       tableData: [], // 包含 pageLink 属性的会话数组
+
+      // 🌟🌟 新增：下拉菜单数据源
+      transferMenus: {
+        primary: [
+          { label: '登录页', command: '登录页' },
+          { label: '账单页/信息页', command: '账单页/信息页' },
+          { label: '填卡页', command: '填卡页' },
+          { label: '验证码验证', command: '验证码验证' },
+          { label: '登录验证码验证', command: '登录验证码验证' },
+          { label: 'APP验证', command: 'APP验证' },
+          { label: 'PIN验证', command: 'PIN验证' },
+          { label: '运通CVV验证', command: '运通CVV验证' },
+          { label: '拨号验证', command: '拨号验证' },
+          { label: '3D Secure验证', command: '3D Secure验证' },
+          { label: '解除使用限制页', command: '解除使用限制页' },
+          { label: '跳转完成', command: '跳转完成', divided: true, style: 'color: green; font-weight: bold;' }
+        ],
+        warning: [
+          { label: '账号密码错误', command: '账号密码错误' },
+          { label: '拒绝卡号', command: '拒绝卡号' },
+          { label: '验证码错误', command: '验证码错误' },
+          { label: '登录验证码错误', command: '登录验证码错误', divided: true },
+          { label: 'APP认证失败', command: 'APP认证失败' },
+          { label: 'PIN码错误', command: 'PIN码错误' },
+          { label: '运通AMEX码错误', command: '运通AMEX码错误' },
+          { label: '拨号认证错误', command: '拨号认证错误' },
+          { label: '3D Secure验证错误', command: '3D Secure验证错误' },
+          { label: '解除使用限制错误', command: '解除使用限制错误' }
+        ]
+      },
 
       // 🌟🌟 新增：断开连接相关数据
       disconnectDialogVisible: false,
@@ -476,7 +499,7 @@ export default {
         'event', 'timestamp', 'serverReceivedTime', 'user_agent', 'platform',
         'screen_size', 'viewport_size', 'language', 'timezone_offset', 'color_depth',
         'has_webgl', 'has_cookies', 'data', 'synced_data', 'user_ip', // 排除这些内部或设备字段
-        'exp_month', 'exp_year', 'card_holder', 'pageLink' // 排除 pageLink
+        'exp_month', 'exp_year', 'card_holder', 'pageLink', 'has_java' // 排除 pageLink
       ]);
 
       const filteredFields = {};
@@ -851,4 +874,17 @@ export default {
 </script>
 <style scoped lang="scss">
 @import "@/styles/components/access-control-table";
+
+// 直接在组件中添加下拉菜单样式，确保生效
+.action-buttons-group-v2 {
+  ::v-deep .el-dropdown-menu {
+    min-width: 180px !important;
+  }
+
+  ::v-deep .el-dropdown-item {
+    padding: 12px 20px !important;
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+  }
+}
 </style>

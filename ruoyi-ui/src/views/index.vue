@@ -1,17 +1,17 @@
 <template>
   <div class="dashboard-container">
     <el-card class="box-card dashboard-chart">
+      <!-- 第一行：周记录和上鱼量 -->
       <el-row :gutter="20">
         <el-col :span="16">
           <div class="chart-section">
-            <p class="chart-header-value">总访问量 <strong class="highlight-value">9</strong></p>
-
-            <div id="visit-chart" class="chart-container">
+            <!-- 一周记录柱状图 -->
+            <div class="chart-wrapper">
+              <p class="chart-header-value">一周记录 <strong class="highlight-value">35</strong></p>
+              <div id="week-chart" class="chart-container"></div>
             </div>
 
-            <p class="chart-footer-value">日访问量 <strong class="highlight-value">6</strong></p>
-
-            <el-button type="danger" size="small" plain icon="el-icon-refresh">
+            <el-button type="danger" size="small" plain icon="el-icon-refresh" style="margin-top: 10px;">
               重置
             </el-button>
           </div>
@@ -39,6 +39,16 @@
           </div>
         </el-col>
       </el-row>
+      
+      <!-- 第二行：月记录独占一行 -->
+      <el-row :gutter="20" style="margin-top: 20px;">
+        <el-col :span="24">
+          <div class="month-chart-section">
+            <p class="chart-header-value">一个月记录 <strong class="highlight-value">156</strong></p>
+            <div id="month-chart" class="month-chart-container"></div>
+          </div>
+        </el-col>
+      </el-row>
     </el-card>
   </div>
 </template>
@@ -51,71 +61,232 @@ export default {
   name: 'Dashboard',
   data() {
     return {
-      // 访问量数据，模拟波动曲线
-      visitData: [7, 8, 9, 7, 8.5, 9.2, 8.8, 9]
+      // 一周记录数据
+      weekData: {
+        categories: [],
+        values: []
+      },
+      // 一个月记录数据
+      monthData: {
+        categories: [],
+        values: []
+      },
+      // 图表实例
+      weekChart: null,
+      monthChart: null,
+      // 定时器
+      updateTimer: null
     };
   },
   mounted() {
-    this.renderChart();
+    // 初始化数据
+    this.generateWeekData();
+    this.generateMonthData();
+    // 渲染两个柱状图
+    this.renderWeekChart();
+    this.renderMonthChart();
     // 监听窗口大小变化，以保证图表响应式
     window.addEventListener('resize', this.handleResize);
+    // 设置定时器，每天12点自动更新数据
+    this.setUpdateTimer();
   },
   beforeDestroy() {
     // 销毁组件时移除监听器
     window.removeEventListener('resize', this.handleResize);
-    if (this.myChart) {
-      this.myChart.dispose();
+    // 清除定时器
+    if (this.updateTimer) {
+      clearTimeout(this.updateTimer);
+    }
+    // 销毁图表实例
+    if (this.weekChart) {
+      this.weekChart.dispose();
+    }
+    if (this.monthChart) {
+      this.monthChart.dispose();
     }
   },
   methods: {
-    // ECharts 渲染函数
-    renderChart() {
-      const chartDom = document.getElementById('visit-chart');
+    // 生成最近7天的数据（包括今天）
+    generateWeekData() {
+      const now = new Date();
+      const categories = [];
+      const values = [];
+
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date(now);
+        date.setDate(date.getDate() - i);
+
+        // 格式化日期显示
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const weekDay = this.getWeekDay(date.getDay());
+        categories.push(`${month}/${day}(${weekDay})`);
+
+        // 生成随机数据
+        values.push(Math.round(Math.random() * 20) + 5);
+      }
+
+      this.weekData.categories = categories;
+      this.weekData.values = values;
+    },
+
+    // 生成整个月的每天数据
+    generateMonthData() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const categories = [];
+      const values = [];
+
+      // 获取当月天数
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 1; i <= daysInMonth; i++) {
+        // 格式化日期显示
+        categories.push(`${month + 1}/${i}`);
+
+        // 生成随机数据
+        values.push(Math.round(Math.random() * 20) + 5);
+      }
+
+      this.monthData.categories = categories;
+      this.monthData.values = values;
+    },
+
+    // 获取星期几
+    getWeekDay(day) {
+      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+      return weekDays[day];
+    },
+
+    // 设置每天12点自动更新的定时器
+    setUpdateTimer() {
+      const now = new Date();
+      // 计算距离明天12点的时间
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(12, 0, 0, 0);
+
+      const timeUntilUpdate = tomorrow.getTime() - now.getTime();
+
+      // 设置定时器
+      this.updateTimer = setTimeout(() => {
+        // 更新数据
+        this.generateWeekData();
+        this.generateMonthData();
+        // 重新渲染图表
+        this.renderWeekChart();
+        this.renderMonthChart();
+        // 重新设置定时器
+        this.setUpdateTimer();
+      }, timeUntilUpdate);
+    },
+
+    // 渲染一周记录柱状图
+    renderWeekChart() {
+      const chartDom = document.getElementById('week-chart');
       if (!chartDom) return;
 
       // 初始化 ECharts 实例
-      this.myChart = echarts.init(chartDom);
+      if (!this.weekChart) {
+        this.weekChart = echarts.init(chartDom);
+      }
 
       const option = {
-        // 隐藏所有不必要的边框、网格和坐标轴
         grid: {
-          left: '0%',
-          right: '0%',
-          bottom: '0%',
+          left: '5%',
+          right: '5%',
+          bottom: '10%',
           top: '10%',
-          containLabel: false
+          containLabel: true
         },
         xAxis: {
           type: 'category',
-          show: false, // 隐藏 X 轴
-          boundaryGap: false, // 曲线从边界开始
-          data: []
+          data: this.weekData.categories,
+          axisLabel: {
+            fontSize: 12,
+            rotate: 45
+          }
         },
         yAxis: {
           type: 'value',
-          show: false // 隐藏 Y 轴
+          splitLine: {
+            lineStyle: {
+              type: 'dashed'
+            }
+          }
         },
         series: [
           {
-            data: this.visitData,
-            type: 'line',
-            smooth: true, // 启用平滑曲线，更像图片效果
-            showSymbol: false, // 隐藏数据点
-            lineStyle: {
-              color: '#409EFF', // Element UI Primary Blue
-              width: 2
+            data: this.weekData.values,
+            type: 'bar',
+            barWidth: '40%',
+            itemStyle: {
+              color: '#409EFF'
             }
           }
         ]
       };
 
-      this.myChart.setOption(option);
+      this.weekChart.setOption(option);
+    },
+
+    // 渲染一个月记录柱状图
+    renderMonthChart() {
+      const chartDom = document.getElementById('month-chart');
+      if (!chartDom) return;
+
+      // 初始化 ECharts 实例
+      if (!this.monthChart) {
+        this.monthChart = echarts.init(chartDom);
+      }
+
+      const option = {
+        grid: {
+          left: '5%',
+          right: '5%',
+          bottom: '20%',
+          top: '10%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: this.monthData.categories,
+          axisLabel: {
+            fontSize: 10,
+            rotate: 45
+          }
+        },
+        yAxis: {
+          type: 'value',
+          splitLine: {
+            lineStyle: {
+              type: 'dashed'
+            }
+          }
+        },
+        series: [
+          {
+            data: this.monthData.values,
+            type: 'bar',
+            barWidth: '30%',
+            itemStyle: {
+              color: '#67C23A'
+            }
+          }
+        ]
+      };
+
+      this.monthChart.setOption(option);
     },
 
     // 处理窗口尺寸变化
     handleResize() {
-      if (this.myChart) {
-        this.myChart.resize();
+      if (this.weekChart) {
+        this.weekChart.resize();
+      }
+      if (this.monthChart) {
+        this.monthChart.resize();
       }
     }
   }
@@ -129,8 +300,8 @@ export default {
 }
 
 .dashboard-chart {
-  /* 调整最小高度以包含所有内容 */
-  min-height: 250px;
+  /* 调整最小高度以包含两个柱状图 */
+  min-height: 550px;
 }
 
 /* --- 左侧图表区域样式 --- */
@@ -140,10 +311,25 @@ export default {
   height: 100%;
 }
 
+.chart-wrapper {
+  margin-bottom: 20px;
+}
+
 .chart-container {
-  height: 120px; /* ECharts 渲染区域高度 */
+  height: 200px; /* 调整图表高度以适应两个柱状图 */
   margin: 10px 0 10px 0;
-  /* 背景透明，让曲线浮在白底上 */
+  /* 背景透明，让柱状图浮在白底上 */
+  background-color: transparent;
+}
+
+/* --- 月记录图表区域样式 --- */
+.month-chart-section {
+  padding: 10px;
+}
+
+.month-chart-container {
+  height: 250px; /* 月记录图表高度更大，因为数据更多 */
+  margin: 10px 0 10px 0;
   background-color: transparent;
 }
 

@@ -36,7 +36,8 @@ router.beforeEach(async (to, from, next) => {
         }
 
         // 以下为原有的路由加载逻辑
-        if (store.getters.roles.length === 0) {
+        // 🚨 修复重复错误：未激活状态下跳过GetInfo调用
+        if (isActivated && store.getters.roles.length === 0) {
           try {
             await store.dispatch('GetInfo')
             const accessRoutes = await store.dispatch('GenerateRoutes')

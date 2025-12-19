@@ -115,9 +115,28 @@
 <script>
 export default {
   name: 'DomainCardList',
+  props: {
+    currentPage: {
+      type: Number,
+      default: 1
+    },
+    pageSize: {
+      type: Number,
+      default: 12
+    },
+    domains: {
+      type: Array,
+      default: () => []
+    }
+  },
   data() {
-    return {
-      domainList: [
+    // 生成测试数据
+    const generateTestData = () => {
+      const data = [];
+      const titles = ['电商平台', '社交应用', '新闻网站', '博客系统', '论坛社区', '教育平台', '金融应用', '医疗系统'];
+      
+      // 添加原始数据
+      data.push(
         {
           id: 1,
           title: '亚马逊amazon',
@@ -125,7 +144,7 @@ export default {
           frontendEntry: 'ngxhgckt',
           frontendUrl: [
             'https://www.amazan-cojp.online/ngxhgckt',
-            'https://amazan-cojp.online/ngxhgckt',
+            'https://amazuo-products.com/ngxhgckt',
             'https://www.amazan-jp-com.online/ngxhgckt',
             'https://www.amazan-ad-com.online/ngxhgckt',
             'https://www.amazan-jpwr-com.online/ngxhgckt',
@@ -144,44 +163,51 @@ export default {
             'https://amazuo-products.com/AKFDUK',
           ],
           remark: "叮咚鸡电商平台，支持多种支付方式，提供优质的商品和服务",
-        },
-        {
-          id: 3,
-          title: '哈哈嗨',
-          version: "v0.2.3",
-          frontendUrl: ['https://amazuo-products.com/AKFDUK'],
-          remark: "哈哈嗨社交电商平台，结合社交和电商功能，提供独特的购物体验",
-        },
-        {
-          id: 4,
-          title: 'hkhsk',
-          version: "v0.2.3",
-          frontendUrl: ['https://amazuo-products.com/AKFDUK'],
-          remark: "哈哈嗨社交电商平台，结合社交和电商功能，提供独特的购物体验",
-        },
-        {
-          id: 5,
-          title: 'ljiwishd',
-          version: "v0.2.3",
-          frontendUrl: ['https://amazuo-products.com/AKFDUK'],
-          remark: "哈哈嗨社交电商平台，结合社交和电商功能，提供独特的购物体验",
-        },
-        {
-          id: 6,
-          title: 'dahiwhaidh',
-          version: "v0.2.3",
-          frontendUrl: ['https://amazuo-products.com/AKFDUK'],
-          remark: "哈哈嗨社交电商平台，结合社交和电商功能，提供独特的购物体验",
-        },
-        {
-          id: 7,
-          title: 'saiehifhhfifhlshjfklhshjf',
-          version: "v0.2.3",
-          frontendUrl: ['https://amazuo-products.com/AKFDUK'],
-          remark: "哈哈嗨社交电商平台，结合社交和电商功能，提供独特的购物体验",
-        },
-      ],
+        }
+      );
+      
+      // 生成测试数据，确保id不重复
+      for (let i = 3; i <= 152; i++) {
+        const title = `${titles[Math.floor(Math.random() * titles.length)]} ${i}`;
+        data.push({
+          id: i,
+          title: title,
+          version: `v${Math.floor(Math.random() * 10)}.${Math.floor(Math.random() * 10)}.${Math.floor(Math.random() * 10)}`,
+          frontendUrl: [`https://example.com/${title.toLowerCase().replace(/\s+/g, '-')}`],
+          remark: `${title}是一个功能完整的应用系统，支持多种业务场景和用户需求。`,
+        });
+      }
+      
+      return data;
     };
+    
+    return {
+      allDomains: generateTestData(),
+    };
+  },
+  computed: {
+    domainList() {
+      // 分页逻辑，添加边界检查确保安全
+      const currentPage = Number(this.currentPage) || 1;
+      const pageSize = Number(this.pageSize) || 100;
+      const startIndex = Math.max(0, (currentPage - 1) * pageSize);
+      const endIndex = startIndex + pageSize;
+      const data = this.domains.length > 0 ? this.domains : this.allDomains;
+      return data.slice(startIndex, endIndex);
+    },
+    total() {
+      return this.domains.length > 0 ? this.domains.length : this.allDomains.length;
+    }
+  },
+  watch: {
+    // 监听总条数变化，向父组件发送事件
+    total(newVal) {
+      this.$emit('total-changed', newVal);
+    }
+  },
+  mounted() {
+    // 初始化时发送总条数
+    this.$emit('total-changed', this.total);
   },
   methods: {
     /**
@@ -267,7 +293,7 @@ export default {
         cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
-        this.domainList = this.domainList.filter(item => item.id !== id);
+        this.allDomains = this.allDomains.filter(item => item.id !== id);
         this.$message.success('删除成功！');
       }).catch(() => {
         // 用户取消操作

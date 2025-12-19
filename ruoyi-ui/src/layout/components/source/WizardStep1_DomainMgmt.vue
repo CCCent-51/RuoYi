@@ -168,6 +168,7 @@ export default {
       newDomainText: '',
       hideDeletePrompt: false,
       config: {
+        // 只有在完全没有配置的情况下才自动生成
         frontendEntry: this.domainData.frontendEntry || '',
         frontendUrl: this.domainData.frontendUrl || [],
         countryWhitelist: this.domainData.countryWhitelist || ['JP'],
@@ -185,6 +186,15 @@ export default {
       ],
     };
   },
+  mounted() {
+    // 组件挂载时，如果前台入口为空，生成随机字符串
+    if (!this.config.frontendEntry || this.config.frontendEntry.trim() === '') {
+      const randomEntry = this.generateRandomString(6);
+      this.config.frontendEntry = randomEntry;
+      // 通知父组件更新数据
+      this.$emit('update-data', 'frontendEntry', randomEntry);
+    }
+  },
   watch: {
     domainData: {
       deep: true,
@@ -194,9 +204,31 @@ export default {
           ...newVal
         };
       }
+    },
+    // 监听前台入口变化，通知父组件更新
+    'config.frontendEntry': {
+      handler(newVal) {
+        this.$emit('update-data', 'frontendEntry', newVal);
+      }
+    },
+    // 监听域名列表变化，通知父组件更新
+    'config.frontendUrl': {
+      handler(newVal) {
+        this.$emit('update-data', 'frontendUrl', newVal);
+      }
     }
   },
   methods: {
+    // 生成指定长度的随机大写字符串
+    generateRandomString(length = 6) {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let result = '';
+      for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    },
+
     addMultipleDomains() {
       if (!this.newDomainText.trim()) return;
 
@@ -205,8 +237,10 @@ export default {
         .filter(d => d && d.length > 0);
 
       domainLines.forEach(domain => {
-        if (!this.config.frontendUrl.includes(domain)) {
-          this.config.frontendUrl.push(domain);
+        // 拼接前台入口字符串到域名后面
+        const fullDomain = `${domain}/${this.config.frontendEntry}`;
+        if (!this.config.frontendUrl.includes(fullDomain)) {
+          this.config.frontendUrl.push(fullDomain);
         }
       });
 
