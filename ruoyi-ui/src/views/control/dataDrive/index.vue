@@ -57,6 +57,13 @@
             <template slot-scope="scope">
               <div class="source-cell">
                 <span class="domain-text">{{ scope.row.domain }}</span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="IP" width="180" align="left">
+            <template slot-scope="scope">
+              <div class="source-cell">
                 <span class="ip-badge">{{ scope.row.ip }}</span>
               </div>
             </template>
