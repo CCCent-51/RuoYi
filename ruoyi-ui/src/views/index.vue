@@ -1,51 +1,60 @@
 <template>
   <div class="dashboard-container">
     <el-card class="box-card dashboard-chart">
-      <!-- 第一行：周记录和上鱼量 -->
       <el-row :gutter="20">
         <el-col :span="16">
           <div class="chart-section">
-            <!-- 一周记录柱状图 -->
             <div class="chart-wrapper">
-              <p class="chart-header-value">一周记录 <strong class="highlight-value">35</strong></p>
-              <div id="week-chart" class="chart-container"></div>
+              <div class="chart-title-area">
+                <span class="title-label">最近 7 日趋势</span>
+                <span class="highlight-value">{{ currentDayValue }} <small>TODAY</small></span>
+              </div>
+              <div id="week-line-chart" class="chart-container"></div>
             </div>
-
-            <el-button type="danger" size="small" plain icon="el-icon-refresh" style="margin-top: 10px;">
-              重置
+            <el-button type="info" size="mini" plain icon="el-icon-refresh" @click="refreshAllData">
+              同步最新维度
             </el-button>
           </div>
         </el-col>
 
         <el-col :span="8">
           <div class="summary-section">
-            <p class="summary-title">总上鱼量</p>
-            <p class="summary-value">0</p>
-            <p class="summary-tip">每次提交卡片都算一次上鱼(主卡+填卡历史)</p>
+            <p class="summary-title">总上鱼量 (累计)</p>
+            <p class="summary-value">{{ totalStats.totalFish }}</p>
+            <p class="summary-tip">含主卡及历史填卡所有记录</p>
 
-            <el-row :gutter="10">
-              <el-col :span="12" class="conversion-rate-item">
-                <p>总转化率 <span class="rate-value">0.00%</span></p>
-                <el-progress :percentage="0" :stroke-width="6" :show-text="false" color="#45c55d"></el-progress>
-              </el-col>
-              <el-col :span="12" class="conversion-rate-item">
-                <p>日转化率 <span class="rate-value">0.00%</span></p>
-                <el-progress :percentage="0" :stroke-width="6" :show-text="false" color="#45c55d"></el-progress>
-              </el-col>
-            </el-row>
+            <div class="rate-card">
+              <div class="rate-item">
+                <div class="rate-header">
+                  <span>总转化率</span>
+                  <span class="rate-num">{{ totalConversionRate }}%</span>
+                </div>
+                <div class="custom-progress-bg">
+                  <div class="custom-progress-fill" :style="{width: totalConversionRate + '%', background: '#7c4dff'}"></div>
+                </div>
+              </div>
+              <div class="rate-item">
+                <div class="rate-header">
+                  <span>当日转化率</span>
+                  <span class="rate-num">{{ dailyConversionRate }}%</span>
+                </div>
+                <div class="custom-progress-bg">
+                  <div class="custom-progress-fill" :style="{width: dailyConversionRate + '%', background: '#00f2fe'}"></div>
+                </div>
+              </div>
+            </div>
 
-            <p class="summary-title" style="margin-top: 20px;">日上鱼量</p>
-            <p class="summary-value">0</p>
+            <p class="summary-title" style="margin-top: 35px;">当日上鱼量</p>
+            <p class="summary-value" style="color: #00f2fe; font-size: 32px;">{{ currentDayValue }}</p>
           </div>
         </el-col>
       </el-row>
-      
-      <!-- 第二行：月记录独占一行 -->
-      <el-row :gutter="20" style="margin-top: 20px;">
+
+      <el-row :gutter="20" style="margin-top: 30px;">
         <el-col :span="24">
           <div class="month-chart-section">
-            <p class="chart-header-value">一个月记录 <strong class="highlight-value">156</strong></p>
-            <div id="month-chart" class="month-chart-container"></div>
+            <p class="chart-header-label">一个月记录回顾 <strong class="month-num">{{ monthTotal }}</strong></p>
+            <div id="month-bar-chart" class="month-chart-container"></div>
           </div>
         </el-col>
       </el-row>
@@ -54,341 +63,279 @@
 </template>
 
 <script>
-// 在实际项目中，需要确保 ECharts 已经被正确安装并导入
 import * as echarts from 'echarts';
 
 export default {
   name: 'Dashboard',
   data() {
     return {
-      // 一周记录数据
-      weekData: {
-        categories: [],
-        values: []
-      },
-      // 一个月记录数据
-      monthData: {
-        categories: [],
-        values: []
-      },
-      // 图表实例
       weekChart: null,
       monthChart: null,
-      // 定时器
-      updateTimer: null
+      // 7天折线图数据
+      weekData: [
+        ["12-13", 85], ["12-14", 92], ["12-15", 130], ["12-16", 245],
+        ["12-17", 139], ["12-18", 115], ["12-19", 158] // 最后一天即为今日
+      ],
+      // 一个月柱状图数据 (模拟30天)
+      monthRawData: [],
+      totalStats: {
+        totalFish: 4528, // 演示总量
+        totalTarget: 6000, // 用于计算总转化率
+        dailyTarget: 200 // 用于计算当日转化率
+      }
     };
   },
-  mounted() {
-    // 初始化数据
-    this.generateWeekData();
+  computed: {
+    // 获取今日数据（折线图最后一位）
+    currentDayValue() {
+      return this.weekData[this.weekData.length - 1][1];
+    },
+    // 计算月总量
+    monthTotal() {
+      return this.monthRawData.reduce((acc, cur) => acc + cur[1], 0);
+    },
+    // 计算总转化率
+    totalConversionRate() {
+      return ((this.totalStats.totalFish / this.totalStats.totalTarget) * 100).toFixed(1);
+    },
+    // 计算当日转化率 (今日量 / 今日目标)
+    dailyConversionRate() {
+      return ((this.currentDayValue / this.totalStats.dailyTarget) * 100).toFixed(1);
+    }
+  },
+  created() {
     this.generateMonthData();
-    // 渲染两个柱状图
-    this.renderWeekChart();
-    this.renderMonthChart();
-    // 监听窗口大小变化，以保证图表响应式
+  },
+  mounted() {
+    this.$nextTick(() => {
+      this.initAllCharts();
+    });
     window.addEventListener('resize', this.handleResize);
-    // 设置定时器，每天12点自动更新数据
-    this.setUpdateTimer();
   },
   beforeDestroy() {
-    // 销毁组件时移除监听器
     window.removeEventListener('resize', this.handleResize);
-    // 清除定时器
-    if (this.updateTimer) {
-      clearTimeout(this.updateTimer);
-    }
-    // 销毁图表实例
-    if (this.weekChart) {
-      this.weekChart.dispose();
-    }
-    if (this.monthChart) {
-      this.monthChart.dispose();
-    }
+    if (this.weekChart) this.weekChart.dispose();
+    if (this.monthChart) this.monthChart.dispose();
   },
   methods: {
-    // 生成最近7天的数据（包括今天）
-    generateWeekData() {
-      const now = new Date();
-      const categories = [];
-      const values = [];
-
-      for (let i = 6; i >= 0; i--) {
-        const date = new Date(now);
-        date.setDate(date.getDate() - i);
-
-        // 格式化日期显示
-        const month = date.getMonth() + 1;
-        const day = date.getDate();
-        const weekDay = this.getWeekDay(date.getDay());
-        categories.push(`${month}/${day}(${weekDay})`);
-
-        // 生成随机数据
-        values.push(Math.round(Math.random() * 20) + 5);
-      }
-
-      this.weekData.categories = categories;
-      this.weekData.values = values;
-    },
-
-    // 生成整个月的每天数据
+    // 随机生成过去30天的数据用于展示
     generateMonthData() {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const categories = [];
-      const values = [];
-
-      // 获取当月天数
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-      for (let i = 1; i <= daysInMonth; i++) {
-        // 格式化日期显示
-        categories.push(`${month + 1}/${i}`);
-
-        // 生成随机数据
-        values.push(Math.round(Math.random() * 20) + 5);
+      const data = [];
+      for (let i = 29; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = `${date.getMonth() + 1}-${date.getDate()}`;
+        data.push([dateStr, Math.floor(Math.random() * 150) + 50]);
       }
-
-      this.monthData.categories = categories;
-      this.monthData.values = values;
+      this.monthRawData = data;
     },
-
-    // 获取星期几
-    getWeekDay(day) {
-      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
-      return weekDays[day];
+    initAllCharts() {
+      this.renderWeekLine();
+      this.renderMonthBar();
     },
-
-    // 设置每天12点自动更新的定时器
-    setUpdateTimer() {
-      const now = new Date();
-      // 计算距离明天12点的时间
-      const tomorrow = new Date(now);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(12, 0, 0, 0);
-
-      const timeUntilUpdate = tomorrow.getTime() - now.getTime();
-
-      // 设置定时器
-      this.updateTimer = setTimeout(() => {
-        // 更新数据
-        this.generateWeekData();
-        this.generateMonthData();
-        // 重新渲染图表
-        this.renderWeekChart();
-        this.renderMonthChart();
-        // 重新设置定时器
-        this.setUpdateTimer();
-      }, timeUntilUpdate);
-    },
-
-    // 渲染一周记录柱状图
-    renderWeekChart() {
-      const chartDom = document.getElementById('week-chart');
+    // 精致 7 天折线图
+    renderWeekLine() {
+      const chartDom = document.getElementById('week-line-chart');
       if (!chartDom) return;
-
-      // 初始化 ECharts 实例
-      if (!this.weekChart) {
-        this.weekChart = echarts.init(chartDom);
-      }
+      this.weekChart = echarts.init(chartDom);
 
       const option = {
-        grid: {
-          left: '5%',
-          right: '5%',
-          bottom: '10%',
-          top: '10%',
-          containLabel: true
+        visualMap: [{
+          show: false,
+          type: 'continuous',
+          min: 50,
+          max: 250,
+          inRange: { color: ['#00f2fe', '#7c4dff'] }
+        }],
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'line', lineStyle: { color: '#eee', type: 'dashed' } }
         },
+        grid: { left: '2%', right: '3%', bottom: '2%', top: '15%', containLabel: true },
         xAxis: {
           type: 'category',
-          data: this.weekData.categories,
-          axisLabel: {
-            fontSize: 12,
-            rotate: 45
-          }
+          data: this.weekData.map(i => i[0]),
+          boundaryGap: true,
+          axisLine: { lineStyle: { color: '#eee' } },
+          axisLabel: { color: '#999', fontSize: 11 }
         },
         yAxis: {
           type: 'value',
-          splitLine: {
-            lineStyle: {
-              type: 'dashed'
-            }
-          }
+          splitLine: { lineStyle: { color: '#f8f8f8' } },
+          axisLabel: { color: '#ccc' }
         },
-        series: [
-          {
-            data: this.weekData.values,
-            type: 'bar',
-            barWidth: '40%',
-            itemStyle: {
-              color: '#409EFF'
-            }
+        series: [{
+          type: 'line',
+          data: this.weekData.map(i => i[1]),
+          smooth: false,
+          symbol: 'circle',
+          symbolSize: 6,
+          lineStyle: { width: 2 },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(124, 77, 255, 0.15)' },
+              { offset: 1, color: 'rgba(124, 77, 255, 0)' }
+            ])
           }
-        ]
+        }]
       };
-
       this.weekChart.setOption(option);
     },
-
-    // 渲染一个月记录柱状图
-    renderMonthChart() {
-      const chartDom = document.getElementById('month-chart');
+    // 清晰月度柱状图
+    renderMonthBar() {
+      const chartDom = document.getElementById('month-bar-chart');
       if (!chartDom) return;
-
-      // 初始化 ECharts 实例
-      if (!this.monthChart) {
-        this.monthChart = echarts.init(chartDom);
-      }
+      this.monthChart = echarts.init(chartDom);
 
       const option = {
-        grid: {
-          left: '5%',
-          right: '5%',
-          bottom: '20%',
-          top: '10%',
-          containLabel: true
-        },
+        tooltip: { trigger: 'axis' },
+        grid: { left: '1%', right: '1%', bottom: '5%', top: '15%', containLabel: true },
         xAxis: {
           type: 'category',
-          data: this.monthData.categories,
-          axisLabel: {
-            fontSize: 10,
-            rotate: 45
-          }
+          data: this.monthRawData.map(i => i[0]),
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: '#eee' } },
+          axisLabel: { color: '#bbb', fontSize: 10, interval: 2 } // 每隔两个显示一个坐标，避免拥挤
         },
         yAxis: {
           type: 'value',
-          splitLine: {
-            lineStyle: {
-              type: 'dashed'
-            }
-          }
+          splitLine: { lineStyle: { color: '#f9f9f9' } },
+          axisLabel: { color: '#ddd' }
         },
-        series: [
-          {
-            data: this.monthData.values,
-            type: 'bar',
-            barWidth: '30%',
-            itemStyle: {
-              color: '#67C23A'
-            }
-          }
-        ]
+        series: [{
+          type: 'bar',
+          data: this.monthRawData.map(i => i[1]),
+          barWidth: '45%',
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: '#9face6' },
+              { offset: 1, color: '#74ebd5' }
+            ]),
+            borderRadius: [4, 4, 0, 0]
+          },
+          emphasis: { itemStyle: { color: '#7c4dff' } }
+        }]
       };
-
       this.monthChart.setOption(option);
     },
-
-    // 处理窗口尺寸变化
+    refreshAllData() {
+      this.generateMonthData();
+      this.initAllCharts();
+      this.$message.success('云端数据同步完成');
+    },
     handleResize() {
-      if (this.weekChart) {
-        this.weekChart.resize();
-      }
-      if (this.monthChart) {
-        this.monthChart.resize();
-      }
+      this.weekChart && this.weekChart.resize();
+      this.monthChart && this.monthChart.resize();
     }
   }
 };
 </script>
 
 <style scoped>
-/* --- 布局容器和卡片样式 --- */
 .dashboard-container {
   padding: 20px;
+  background-color: #fafbfc;
 }
 
 .dashboard-chart {
-  /* 调整最小高度以包含两个柱状图 */
-  min-height: 550px;
+  border-radius: 12px;
+  border: 1px solid #f0f1f2;
 }
 
-/* --- 左侧图表区域样式 --- */
-.chart-section {
-  padding: 10px;
-  /* 确保左侧内容在垂直方向上与右侧对齐 */
-  height: 100%;
+.chart-title-area {
+  margin-bottom: 15px;
 }
 
-.chart-wrapper {
-  margin-bottom: 20px;
+.title-label {
+  font-size: 13px;
+  color: #a0a0a0;
+  letter-spacing: 1px;
 }
 
-.chart-container {
-  height: 200px; /* 调整图表高度以适应两个柱状图 */
-  margin: 10px 0 10px 0;
-  /* 背景透明，让柱状图浮在白底上 */
-  background-color: transparent;
-}
-
-/* --- 月记录图表区域样式 --- */
-.month-chart-section {
-  padding: 10px;
-}
-
-.month-chart-container {
-  height: 250px; /* 月记录图表高度更大，因为数据更多 */
-  margin: 10px 0 10px 0;
-  background-color: transparent;
-}
-
-/* 访问量文本样式 */
-.chart-header-value,
-.chart-footer-value {
-  font-size: 14px;
-  color: #606266;
-}
-
-/* 访问量数字高亮样式 */
 .highlight-value {
-  font-size: 20px;
-  font-weight: 600;
-  color: #303133;
+  display: block;
+  font-size: 38px;
+  font-weight: 800;
+  color: #2c3e50;
+}
+
+.highlight-value small {
+  font-size: 12px;
+  color: #bfcbd9;
   margin-left: 5px;
 }
 
-/* --- 右侧汇总区域样式 --- */
+.chart-container {
+  height: 300px;
+}
+
+.month-chart-container {
+  height: 220px;
+}
+
+/* 右侧侧边栏 */
 .summary-section {
-  padding: 10px;
-  /* 模拟图片中的右侧灰色背景（如果需要的话，图片中是白色，所以这里保持默认） */
+  padding-left: 25px;
+  border-left: 1px solid #f2f3f5;
 }
 
 .summary-title {
-  font-size: 14px;
-  font-weight: normal;
-  color: #909399; /* 浅灰色文本 */
+  font-size: 12px;
+  color: #909399;
   margin-bottom: 5px;
 }
 
 .summary-value {
-  font-size: 30px;
-  font-weight: bold;
-  color: #303133; /* 深色数字，与图片接近 */
-  margin-top: 0;
-  margin-bottom: 10px;
+  font-size: 40px;
+  font-weight: 900;
+  color: #333;
+  margin: 0;
+  letter-spacing: -1px;
 }
 
 .summary-tip {
-  font-size: 12px;
-  color: #909399;
-  margin-bottom: 20px;
+  font-size: 11px;
+  color: #c0c4cc;
+  margin-bottom: 25px;
 }
 
-/* 转化率容器样式 */
-.conversion-rate-item p {
-  font-size: 12px;
-  color: #909399;
-  margin: 0 0 5px 0;
-  white-space: nowrap;
+.rate-item {
+  margin-bottom: 15px;
 }
 
-.rate-value {
-  color: #45c55d; /* 绿色，匹配图片中转化率的颜色 */
+.rate-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #606266;
+  margin-bottom: 5px;
+}
+
+.rate-num {
   font-weight: bold;
 }
 
-.el-progress {
-  margin-top: 0;
+.custom-progress-bg {
+  height: 6px;
+  background: #f0f2f5;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.custom-progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s ease-in-out;
+}
+
+.month-num {
+  color: #7c4dff;
+  font-size: 20px;
+  margin-left: 10px;
+}
+
+.chart-header-label {
+  font-size: 14px;
+  color: #606266;
+  margin-bottom: 10px;
 }
 </style>
