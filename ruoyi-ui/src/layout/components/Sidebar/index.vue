@@ -21,7 +21,14 @@
         <div class="card-body">
           <div class="online-status-bar" v-if="!isCollapse">
             <span class="dot"></span>
-            <span class="label">在线人数：</span>
+            <span class="label">前台在线：</span>
+            <span class="count">
+              {{ (licenseStats && licenseStats.backendOnline || 0) }}
+            </span>
+          </div>
+          <div class="online-status-bar" v-if="!isCollapse">
+            <span class="dot"></span>
+            <span class="label">总在线：</span>
             <span class="count">
               {{ (licenseStats && licenseStats.frontOnline || 0) + (licenseStats && licenseStats.backendOnline || 0) }}
             </span>
