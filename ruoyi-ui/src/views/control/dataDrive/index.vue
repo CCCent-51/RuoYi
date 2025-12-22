@@ -145,9 +145,9 @@
                   </div>
                   <div class="c-num">{{ formatCard(cardInfo.card) }}</div>
                   <div class="c-foot">
-                    <div class="f-u"><span>HOLDER</span><p>{{ cardInfo.holder }}</p></div>
-                    <div class="f-u"><span>CVV</span><p>{{ cardInfo.cvv }}</p></div>
-                    <div class="f-u"><span>EXP</span><p>{{ cardInfo.exp }}</p></div>
+                    <div class="f-u"><span>HOLDER</span><p style="color: white">{{ cardInfo.holder }}</p></div>
+                    <div class="f-u"><span>CVV</span><p style="color: white">{{ cardInfo.cvv }}</p></div>
+                    <div class="f-u"><span>EXP</span><p style="color: white">{{ cardInfo.exp }}</p></div>
                   </div>
                 </div>
 
