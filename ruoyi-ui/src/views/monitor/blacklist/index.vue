@@ -1,132 +1,131 @@
 <template>
-  <div class="art-page-container">
-    <div class="minimal-bg"></div>
+  <div class="blacklist-container">
+    <div class="action-bar">
+      <div class="bar-left">
+        <el-button size="small" @click="handleRefresh" :loading="loading">刷新</el-button>
+        <el-button type="primary" size="small" class="btn-blue" @click="handleAdd">新增</el-button>
+        <el-button
+          type="danger"
+          size="small"
+          class="btn-red-plain"
+          :disabled="!selectedRows.length"
+          @click="handleBatchDelete"
+        >删除</el-button>
 
-    <div class="layout-wrapper">
-      <div class="market-action-bar">
-        <div class="action-left">
-          <el-button class="art-btn-ghost" icon="el-icon-refresh" @click="handleRefresh">刷新</el-button>
-          <el-button class="art-btn-primary" icon="el-icon-plus" @click="handleAdd">新增黑名单</el-button>
-          <el-button type="danger" plain icon="el-icon-delete" @click="handleDeleteSelected">批量删除</el-button>
-
-          <div class="divider-v"></div>
-
-          <el-select v-model="searchForm.source" placeholder="IP 来源选择" class="art-select-mini" clearable>
-            <el-option label="手动添加" value="manual"></el-option>
-            <el-option label="系统采集" value="system"></el-option>
+        <div class="search-item">
+          <span class="label">类型</span>
+          <el-select v-model="searchForm.type" size="small" placeholder="选择搜索" style="width: 120px" clearable>
+            <el-option label="黑名单" value="black" />
           </el-select>
         </div>
 
-        <div class="action-right">
-          <el-input
-            v-model="searchForm.ipOrAdder"
-            placeholder="搜索 IP 地址、添加者..."
-            class="art-input"
-            clearable
-            style="width: 260px"
-          />
-          <el-button class="art-btn-special" icon="el-icon-search" @click="handleSearch">执行查询</el-button>
-
-          <div class="icon-tool-group">
-            <el-tooltip content="导出当前页" placement="top">
-              <el-button icon="el-icon-download" circle size="mini" @click="handleExport('current')"></el-button>
-            </el-tooltip>
-            <el-tooltip content="导出全部" placement="top">
-              <el-button icon="el-icon-document-copy" circle size="mini" @click="handleExport('all')"></el-button>
-            </el-tooltip>
-          </div>
+        <div class="search-item">
+          <span class="label">IP来源</span>
+          <el-select v-model="searchForm.source" size="small" placeholder="选择搜索" style="width: 120px" clearable>
+            <el-option label="手动添加" value="手动添加" />
+            <el-option label="系统采集" value="系统采集" />
+          </el-select>
         </div>
       </div>
 
-      <el-alert
-        title="黑名单拦截提醒：此处配置仅针对源站前端 IP 访问进行禁用。此操作不会影响管理员对后台系统的登录权限。"
-        type="warning"
-        :closable="false"
-        show-icon
-        class="art-alert"
-      />
-
-      <div class="viewport-container" v-loading="loading">
-        <el-table
-          :data="tableData"
-          class="art-table-clean"
-          border
-          @selection-change="handleSelectionChange"
-        >
-          <el-table-column type="selection" width="55" align="center"></el-table-column>
-
-          <el-table-column prop="ipAddress" label="黑名单 IP 地址" min-width="220">
-            <template slot-scope="scope">
-              <div class="ip-cell">
-                <i class="el-icon-warning-outline" style="color: #F56C6C; margin-right: 8px;"></i>
-                <span class="table-bold-text">{{ scope.row.ipAddress }}</span>
-              </div>
-            </template>
-          </el-table-column>
-
-          <el-table-column prop="ipSource" label="来源渠道" width="130" align="center">
-            <template slot-scope="scope">
-              <el-tag effect="plain" size="mini" :type="scope.row.ipSource === '系统采集' ? 'warning' : 'info'">
-                {{ scope.row.ipSource }}
-              </el-tag>
-            </template>
-          </el-table-column>
-
-          <el-table-column prop="adder" label="添加者" width="120" align="center">
-            <template slot-scope="scope">
-              <span class="user-info-tag"><i class="el-icon-user"></i> {{ scope.row.adder }}</span>
-            </template>
-          </el-table-column>
-
-          <el-table-column prop="description" label="拦截描述 / 备注" min-width="200" show-overflow-tooltip></el-table-column>
-
-          <el-table-column prop="createTime" label="加入时间" width="180" align="center">
-            <template slot-scope="scope">
-              <span class="time-text">{{ scope.row.createTime }}</span>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="操作" width="160" fixed="right" align="center">
-            <template slot-scope="scope">
-              <div class="table-ops">
-                <el-tooltip content="复制 IP" placement="top">
-                  <el-button type="text" icon="el-icon-copy-document" @click="copyIp(scope.row.ipAddress)"></el-button>
-                </el-tooltip>
-                <el-button class="table-action-btn mini" @click="handleEdit(scope.row)">编辑</el-button>
-                <el-button class="table-action-btn mini danger" @click="handleDelete(scope.row)">删除</el-button>
-              </div>
-            </template>
-          </el-table-column>
-        </el-table>
+      <div class="bar-center">
+        <span class="warn-text">只针对前端源码的IP访问，对后台登录没有影响</span>
       </div>
 
-      <div class="market-footer">
+      <div class="bar-right">
+        <el-input
+          v-model="searchForm.ipOrAdder"
+          placeholder="IP地址、添加者"
+          size="small"
+          style="width: 180px"
+          clearable
+          @keyup.enter.native="handleSearch"
+        />
+        <el-button type="primary" size="small" class="btn-blue" @click="handleSearch">搜索</el-button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <el-table
+        v-loading="loading"
+        :data="pagedData"
+        style="width: 100%"
+        @selection-change="handleSelectionChange"
+        class="custom-table"
+      >
+        <el-table-column type="selection" width="50" align="center" />
+
+        <el-table-column label="IP地址" align="center" min-width="180">
+          <template slot-scope="scope">
+            <span class="ip-tag" title="点击复制" @click="copyText(scope.row.ipAddress)">
+              {{ scope.row.ipAddress }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="类型" align="center" width="100">
+          <template>
+            <span class="tag-black">黑名单</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="IP来源" align="center" width="120">
+          <template slot-scope="scope">
+            <span class="tag-purple">{{ scope.row.ipSource }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="adder" label="添加者" align="center" width="120" />
+
+        <el-table-column prop="description" label="描述" align="center" min-width="150" show-overflow-tooltip />
+
+        <el-table-column label="创建时间" align="center" width="180">
+          <template slot-scope="scope">
+            <div class="time-cell">
+              {{ scope.row.createTime }}
+              <i class="el-icon-caret-bottom sort-icon"></i>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" align="center" width="150" fixed="right">
+          <template slot-scope="scope">
+            <el-button type="text" class="btn-edit" @click="handleEdit(scope.row)">编辑</el-button>
+            <el-button type="text" class="btn-delete" @click="handleDelete(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pagination-container">
         <el-pagination
           @size-change="handleSizeChange"
           @current-change="handleCurrentChange"
           :current-page="pagination.currentPage"
-          :page-sizes="[20, 50, 100]"
+          :page-sizes="[10, 20, 50, 100]"
           :page-size="pagination.pageSize"
           layout="total, sizes, prev, pager, next, jumper"
-          :total="pagination.total"
-          class="flat-pagination"
+          :total="filteredData.length"
         />
       </div>
     </div>
 
-    <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="460px" custom-class="art-dialog">
-      <el-form :model="form" ref="form" label-position="top">
-        <el-form-item label="待拦截 IP 地址" prop="ipAddress">
-          <el-input v-model="form.ipAddress" placeholder="例如: 192.168.1.1 或 240b:10ea..."></el-input>
-          <p class="form-tip">支持单个 IP 或 CIDR (192.168.1.0/24) 格式</p>
+    <el-dialog
+      :title="dialogMode === 'add' ? '新增黑名单' : '编辑黑名单'"
+      :visible.sync="dialogVisible"
+      width="450px"
+      append-to-body
+    >
+      <el-form :model="form" label-width="80px" size="small">
+        <el-form-item label="IP地址">
+          <el-input v-model="form.ipAddress" placeholder="支持单个IP或网段"></el-input>
         </el-form-item>
-        <el-form-item label="封禁原因备注">
-          <el-input type="textarea" :rows="3" v-model="form.description" placeholder="请输入此 IP 被加入黑名单的具体原因..."></el-input>
+        <el-form-item label="备注描述">
+          <el-input v-model="form.description" type="textarea" rows="3" placeholder="拦截原因"></el-input>
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button @click="dialogVisible = false" class="art-btn-ghost">取 消</el-button>
-        <el-button type="primary" @click="handleSubmit" class="art-btn-primary">确 定 执 行</el-button>
+      <div slot="footer">
+        <el-button size="small" @click="dialogVisible = false">取消</el-button>
+        <el-button size="small" type="primary" class="btn-blue" @click="submitForm">确定</el-button>
       </div>
     </el-dialog>
   </div>
@@ -138,53 +137,116 @@ export default {
   data() {
     return {
       loading: false,
-      searchForm: { ipOrAdder: '', source: '' },
-      tableData: [
-        { id: 1, ipAddress: '240b:10ea:a0:200:0:5f:5453:e4b2', ipSource: '手动添加', adder: 'admin', description: '检测到恶意爆破攻击', createTime: '2025-12-21 20:09:31' },
-        { id: 2, ipAddress: '131.200.163.161', ipSource: '系统采集', adder: 'system', description: '访问频率过高触发自动封禁', createTime: '2025-12-20 18:53:36' },
-        { id: 3, ipAddress: '153.171.136.86', ipSource: '手动添加', adder: 'admin', description: '已确认的恶意爬虫来源', createTime: '2025-12-15 14:12:05' }
-      ],
-      selectedRows: [],
-      pagination: { currentPage: 1, pageSize: 20, total: 3 },
       dialogVisible: false,
-      dialogTitle: '新增黑名单策略',
-      form: { id: null, ipAddress: '', description: '' }
+      dialogMode: 'add',
+      searchForm: {
+        type: 'black',
+        source: '',
+        ipOrAdder: ''
+      },
+      form: {
+        id: null,
+        ipAddress: '',
+        description: ''
+      },
+      selectedRows: [],
+      pagination: {
+        currentPage: 1,
+        pageSize: 20
+      },
+      // 模拟原始数据
+      allTableData: [
+        { id: 1, ipAddress: '153.171.136.86', ipSource: '手动添加', adder: 'admin', description: '恶意攻击IP', createTime: '2025-12-21 20:09:31' },
+        { id: 2, ipAddress: '240b:10ea:a0:200:0:5f:5453:e4b2', ipSource: '系统采集', adder: 'system', description: '高频访问封禁', createTime: '2025-12-20 18:53:36' }
+      ]
     };
   },
+  computed: {
+    // 搜索过滤逻辑
+    filteredData() {
+      return this.allTableData.filter(item => {
+        const matchSource = !this.searchForm.source || item.ipSource === this.searchForm.source;
+        const matchKeyword = !this.searchForm.ipOrAdder ||
+          item.ipAddress.includes(this.searchForm.ipOrAdder) ||
+          item.adder.includes(this.searchForm.ipOrAdder);
+        return matchSource && matchKeyword;
+      });
+    },
+    // 分页切片
+    pagedData() {
+      const start = (this.pagination.currentPage - 1) * this.pagination.pageSize;
+      return this.filteredData.slice(start, start + this.pagination.pageSize);
+    }
+  },
   methods: {
+    // 1. 刷新功能
     handleRefresh() {
       this.loading = true;
-      setTimeout(() => { this.loading = false; this.$message.success('同步最新策略成功'); }, 500);
+      setTimeout(() => {
+        this.loading = false;
+        this.$message.success('数据同步成功');
+      }, 500);
     },
-    handleSearch() { this.handleRefresh(); },
-    handleSelectionChange(val) { this.selectedRows = val; },
+    // 2. 搜索功能
+    handleSearch() {
+      this.pagination.currentPage = 1;
+      this.handleRefresh();
+    },
+    // 3. 复制功能
+    async copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        this.$message.success('IP已复制到剪贴板');
+      } catch (err) {
+        this.$message.error('复制失败');
+      }
+    },
+    // 4. 新增功能
     handleAdd() {
-      this.dialogTitle = '新增黑名单策略';
+      this.dialogMode = 'add';
       this.form = { id: null, ipAddress: '', description: '' };
       this.dialogVisible = true;
     },
+    // 5. 编辑功能
     handleEdit(row) {
-      this.dialogTitle = '编辑黑名单';
+      this.dialogMode = 'edit';
       this.form = { ...row };
       this.dialogVisible = true;
     },
-    handleDelete(row) {
-      this.$confirm(`确认解除对 IP [${row.ipAddress}] 的拦截吗？`, '安全警告', {
-        type: 'warning', confirmButtonClass: 'art-btn-primary', cancelButtonClass: 'art-btn-ghost'
-      }).then(() => { this.$message.success('拦截已解除'); });
+    // 6. 表单提交
+    submitForm() {
+      if (!this.form.ipAddress) return this.$message.warning('请填写IP地址');
+      this.dialogVisible = false;
+      this.$message.success(this.dialogMode === 'add' ? '新增成功' : '修改成功');
+      // 这里应当调用API，此处省略...
     },
-    handleDeleteSelected() {
-      if (!this.selectedRows.length) return this.$message.warning('请选择需要删除的记录');
-      this.$confirm(`确定批量解除选中的 ${this.selectedRows.length} 项拦截吗？`, '操作确认').then(() => {
-        this.$message.success('批量移除成功');
+    // 7. 单行删除
+    handleDelete(row) {
+      this.$confirm(`确认将 IP ${row.ipAddress} 移出黑名单吗？`, '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.allTableData = this.allTableData.filter(item => item.id !== row.id);
+        this.$message.success('已解除封禁');
+      }).catch(() => {});
+    },
+    // 8. 批量删除
+    handleBatchDelete() {
+      const count = this.selectedRows.length;
+      this.$confirm(`确认批量删除选中的 ${count} 条记录吗？`, '警告', {
+        type: 'error'
+      }).then(() => {
+        const ids = this.selectedRows.map(r => r.id);
+        this.allTableData = this.allTableData.filter(item => !ids.includes(item.id));
+        this.$message.success('批量删除成功');
       });
     },
-    handleExport(mode) { this.$message.info(`正在导出${mode === 'all' ? '全部' : '选中'}黑名单记录...`); },
-    copyIp(ip) {
-      navigator.clipboard.writeText(ip);
-      this.$message.success('IP 已成功复制');
+    // 多选回调
+    handleSelectionChange(val) {
+      this.selectedRows = val;
     },
-    handleSubmit() { this.dialogVisible = false; this.$message.success('安全策略已下发成功'); },
+    // 分页回调
     handleSizeChange(val) { this.pagination.pageSize = val; },
     handleCurrentChange(val) { this.pagination.currentPage = val; }
   }
@@ -192,78 +254,68 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 延续 SourceListContent.vue 的工业白设计语言 */
-.art-page-container {
-  background: #FFFFFF; min-height: 100vh; position: relative; padding: 25px;
-}
-.minimal-bg {
-  position: absolute; top: 0; left: 0; width: 100%; height: 280px;
-  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 100%); z-index: 0;
-}
-.layout-wrapper { position: relative; z-index: 1; }
-
-/* 顶部操作栏 */
-.market-action-bar {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;
-  .action-left, .action-right { display: flex; align-items: center; gap: 12px; }
-}
-.divider-v { width: 1px; height: 20px; background: #E2E8F0; margin: 0 8px; }
-
-/* 导出图标组 */
-.icon-tool-group {
-  display: flex; gap: 8px; margin-left: 10px;
-  ::v-deep .el-button--mini.is-circle { background: #F1F5F9; border: none; color: #64748B; &:hover { background: #E2E8F0; } }
+.blacklist-container {
+  padding: 10px;
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 50px);
 }
 
-/* 统一表单样式 */
-.art-select-mini ::v-deep .el-input__inner,
-.art-input ::v-deep .el-input__inner {
-  border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0;
-  &:focus { border-color: #3B82F6; background: #fff; }
-}
+/* 操作栏 */
+.action-bar {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  padding: 12px 15px;
+  border: 1px solid #ebeef5;
+  border-bottom: none;
+  gap: 15px;
 
-.art-btn-primary { background: #1E293B; border-color: #1E293B; color: #fff; font-weight: 700; border-radius: 10px; }
-.art-btn-ghost { border-radius: 10px; font-weight: 700; color: #64748B; border: 1px solid #E2E8F0; }
-.art-btn-special { background: #3B82F6; border-color: #3B82F6; color: #fff; font-weight: 700; border-radius: 10px; }
-
-/* 警告提示 */
-.art-alert { border-radius: 12px; margin-bottom: 25px; border: 1px solid #FEE2E2; background: #FEF2F2; color: #B91C1C; }
-
-/* 表格样式美化 */
-.art-table-clean {
-  border-radius: 16px; overflow: hidden; border: 1px solid #F1F5F9;
-  ::v-deep {
-    th { background: #F8FAFC !important; color: #64748B; font-weight: 800; font-size: 13px; height: 50px; }
-    .el-table__row { transition: 0.3s; &:hover td { background: #F9FBFF !important; } }
+  .bar-left { display: flex; align-items: center; gap: 8px; }
+  .search-item {
+    display: flex; align-items: center; gap: 8px;
+    .label { font-size: 13px; color: #333; white-space: nowrap; }
   }
-}
-.ip-cell { display: flex; align-items: center; font-family: 'Inter', monospace; }
-.table-bold-text { font-weight: 800; color: #1E293B; font-size: 14px; }
-.time-text { color: #94A3B8; font-size: 12px; }
-.user-info-tag { font-size: 12px; color: #64748B; display: flex; align-items: center; gap: 4px; }
-
-.table-ops { display: flex; align-items: center; gap: 8px; justify-content: center; }
-.table-action-btn {
-  background: #F1F5F9; border: none; padding: 6px 14px; border-radius: 8px;
-  color: #1E293B; font-weight: 700; font-size: 12px; cursor: pointer;
-  &.danger { color: #EF4444; &:hover { background: #EF4444; color: #fff; } }
-  &:hover:not(.danger) { background: #1E293B; color: #fff; }
+  .bar-center { flex: 1; text-align: center; .warn-text { color: #f39c12; font-size: 13px; font-weight: 500; } }
+  .bar-right { display: flex; gap: 5px; }
 }
 
-/* 分页器样式 */
-.market-footer { display: flex; justify-content: center; padding: 40px 0; }
-::v-deep .flat-pagination {
-  .el-pager li, button {
-    background: #F1F5F9 !important; border-radius: 8px !important; margin: 0 4px; font-weight: 700;
-    &.active { background: #1E293B !important; color: #fff !important; }
-  }
+/* 标签与按钮还原 */
+.btn-blue { background-color: #3f6ad8; border-color: #3f6ad8; }
+.btn-red-plain { background-color: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+
+.ip-tag {
+  background-color: #3f6ad8; color: #fff;
+  padding: 2px 10px; border-radius: 4px;
+  font-size: 12px; cursor: pointer;
+  &:hover { opacity: 0.9; }
+}
+.tag-black { background-color: #000; color: #fff; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
+.tag-purple { background-color: #d63384; color: #fff; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
+
+/* 表格内文字链接按钮 */
+.btn-edit {
+  color: #3f6ad8; background-color: #eef2ff;
+  padding: 5px 12px; border-radius: 4px; font-size: 12px;
+  &:hover { background-color: #dbeafe; }
+}
+.btn-delete {
+  color: #d92550; background-color: #fff1f1;
+  padding: 5px 12px; border-radius: 4px; font-size: 12px;
+  margin-left: 5px;
+  &:hover { background-color: #ffe4e4; }
 }
 
-/* 弹窗样式 */
-.form-tip { font-size: 11px; color: #94A3B8; margin-top: 5px; }
-::v-deep .art-dialog {
-  border-radius: 20px;
-  .el-dialog__header { padding: 25px 25px 10px; .el-dialog__title { font-weight: 900; color: #1E293B; } }
-  .el-form-item__label { font-weight: 800; color: #475569; padding-bottom: 4px; }
+.custom-table {
+  ::v-deep th { background-color: #f8f9fa !important; color: #333; height: 45px; }
+  ::v-deep .el-table__row { height: 50px; }
+}
+
+.time-cell { display: flex; align-items: center; justify-content: center; gap: 5px; color: #666; }
+.sort-icon { color: #ccc; font-size: 14px; }
+
+.pagination-container {
+  padding: 15px; background: #fff;
+  border: 1px solid #ebeef5;
+  display: flex; justify-content: flex-end;
 }
 </style>

@@ -10,9 +10,6 @@
             <el-tab-pane label="源码市场" name="second"></el-tab-pane>
           </el-tabs>
         </div>
-        <div class="nav-right">
-          <span class="system-status"><i class="el-icon-connection"></i> 节点已连接</span>
-        </div>
       </header>
 
       <main class="content-viewport">

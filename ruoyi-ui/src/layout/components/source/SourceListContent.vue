@@ -6,9 +6,8 @@
           v-model="selectedCountries"
           multiple
           collapse-tags
-          placeholder="选择国家"
+          placeholder="通过国家筛选"
           class="art-select"
-          style="width: 200px;"
         >
           <el-option
             v-for="item in countryOptions"
@@ -20,92 +19,87 @@
 
         <el-input
           v-model="searchQuery"
-          placeholder="搜索资产描述..."
+          placeholder="请输入关键字搜索描述..."
           class="art-input"
           clearable
-          style="width: 220px;"
         />
-        <el-button class="art-btn-primary" icon="el-icon-search" @click="handleSearch">执行查询</el-button>
-        <el-button class="art-btn-ghost" @click="handleReset">重置</el-button>
-      </div>
-
-      <div class="action-right">
-        <div class="view-switcher">
-          <div :class="['switch-icon', { active: viewMode === 'card' }]" @click="viewMode = 'card'">
-            <i class="el-icon-menu"></i>
-          </div>
-          <div :class="['switch-icon', { active: viewMode === 'table' }]" @click="viewMode = 'table'">
-            <i class="el-icon-s-operation"></i>
-          </div>
-        </div>
-
-        <el-input
-          v-model="searchCode"
-          placeholder="Search Code"
-          class="art-input-mini"
-        />
-        <el-button class="art-btn-special" icon="el-icon-setting">手动安装</el-button>
+        <el-button type="primary" class="query-btn" @click="handleSearch">执行查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
-    <el-alert
-      title="资源部署指南：安装后请验证业务链路。若有异常，请立即联系支持团队进行修复。"
-      type="info"
-      :closable="false"
-      show-icon
-      class="art-alert"
-    />
-
     <div class="viewport-container" v-loading="loading">
-      <transition name="fade-mode" mode="out-in">
-        <div v-if="viewMode === 'card'" class="card-matrix" key="card">
-          <div v-for="(item, index) in pagedData" :key="index" class="source-art-card">
-            <div class="card-preview-zone">
-              <img :src="item.previewImage" class="img-fit" alt="预览">
-              <div class="hover-mask">
-                <el-button type="primary" size="small" @click="handleDownload(item)">立即安装</el-button>
-              </div>
-            </div>
-            <div class="card-info-zone">
-              <div class="info-top">
-                <span class="country-tag">{{ item.country }}</span>
-                <span class="update-time">{{ item.updateTime.split(' ')[0] }}</span>
-              </div>
-              <h3 class="source-pure-title">{{ item.description || '未知源码资产' }}</h3>
-              <p class="source-url-text">{{ item.officialWebsite || '无对应官网' }}</p>
-            </div>
-          </div>
-        </div>
+      <el-table
+        :data="pagedData"
+        style="width: 100%"
+        height="calc(100vh - 280px)"
+        class="market-art-table"
+        stripe
+      >
+        <el-table-column
+          label="源码名称"
+          min-width="220"
+        >
+          <template slot-scope="scope">
+            {{ scope.row.title }}
+          </template>
+        </el-table-column>
 
-        <div v-else class="table-matrix" key="table">
-          <el-table :data="pagedData" class="art-table-clean" border>
-            <el-table-column label="标识" width="80" align="center">
-              <template>
-                <div class="icon-avatar"><i class="el-icon-sugar"></i></div>
-              </template>
-            </el-table-column>
-            <el-table-column prop="country" label="资产名称" width="150" sortable />
-            <el-table-column prop="officialWebsite" label="官方域" min-width="180" />
-            <el-table-column prop="description" label="技术描述" />
-            <el-table-column label="预览" width="100" align="center">
-              <template slot-scope="scope">
-                <el-popover placement="left" trigger="hover">
-                  <img :src="scope.row.previewImage" style="max-width: 300px">
-                  <div slot="reference" class="preview-mini-thumb">
-                    <img :src="scope.row.previewImage">
-                  </div>
-                </el-popover>
-              </template>
-            </el-table-column>
-            <el-table-column prop="updateTime" label="最后同步" width="160" />
-            <el-table-column label="操作" width="100" fixed="right" align="center">
-              <template slot-scope="scope">
-                <button class="table-action-btn" @click="handleDownload(scope.row)">安装</button>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
-      </transition>
+        <el-table-column
+          label="官方地址"
+          min-width="300"
+        >
+          <template slot-scope="scope">
+            <a :href="scope.row.officialWebsite" target="_blank" class="url-link">
+              {{ scope.row.officialWebsite }}
+            </a>
+          </template>
+        </el-table-column>
+
+        <el-table-column
+          prop="description"
+          label="技术描述"
+          min-width="250"
+          show-overflow-tooltip
+        >
+        </el-table-column>
+
+        <el-table-column
+          label="版本"
+          width="120"
+          align="center"
+        >
+          <template slot-scope="scope">
+            <span class="version-tag">{{ scope.row.version }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column
+          prop="updateTime"
+          label="最后同步"
+          width="180"
+          align="center"
+        >
+        </el-table-column>
+
+        <el-table-column
+          label="操作"
+          width="120"
+          fixed="right"
+          align="center"
+        >
+          <template slot-scope="scope">
+            <el-button
+              type="primary"
+              size="mini"
+              class="download-btn"
+              @click="handleDownload(scope.row)"
+            >
+              <i class="el-icon-download"></i> 安装
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
 
     <div class="market-footer">
@@ -113,181 +107,162 @@
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
         :current-page="currentPage"
-        :page-sizes="[12, 24, 48, 96]"
+        :page-sizes="[15, 30, 50, 100]"
         :page-size="pageSize"
         layout="total, sizes, prev, pager, next, jumper"
         :total="filteredData.length"
-        class="flat-pagination"
       />
     </div>
   </div>
 </template>
 
 <script>
-import { fingerprintGenerator } from "@/utils/fingerprint";
-import { licenseApi } from "@/api/licenseApi";
-
 export default {
-  name: 'SourceListContent',
+  name: 'SourceMarketTable',
   data() {
     return {
-      viewMode: 'card',
       loading: false,
       searchQuery: '',
-      searchCode: '',
       selectedCountries: [],
       currentPage: 1,
-      pageSize: 12,
-      // 模拟国家选项
+      pageSize: 15,
       countryOptions: [
-        { label: '美国 USA', value: 'USA' },
         { label: '日本 Japan', value: 'Japan' },
-        { label: '英国 UK', value: 'UK' },
-        { label: '德国 Germany', value: 'Germany' },
-        { label: '全球 Global', value: 'Global' }
+        { label: '美国 USA', value: 'USA' },
+        { label: '英国 UK', value: 'UK' }
       ],
-      allData: [], // 存储模拟生成的几百条数据
+      allData: [],
     };
   },
   computed: {
-    // 1. 先进行多条件搜索过滤
+    // 搜索过滤
     filteredData() {
       return this.allData.filter(item => {
-        const matchCountry = this.selectedCountries.length === 0 || this.selectedCountries.includes(item.countryCode);
-        const matchQuery = !this.searchQuery || item.description.toLowerCase().includes(this.searchQuery.toLowerCase());
-        return matchCountry && matchQuery;
+        const matchQuery = !this.searchQuery ||
+          item.title.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+          item.description.toLowerCase().includes(this.searchQuery.toLowerCase());
+        const matchCountry = this.selectedCountries.length === 0 ||
+          this.selectedCountries.includes(item.countryCode);
+        return matchQuery && matchCountry;
       });
     },
-    // 2. 对过滤后的结果进行分页切片
+    // 分页切片
     pagedData() {
       const start = (this.currentPage - 1) * this.pageSize;
-      const end = start + this.pageSize;
-      return this.filteredData.slice(start, end);
+      return this.filteredData.slice(start, start + this.pageSize);
     }
   },
   created() {
     this.generateMockData();
   },
   methods: {
-    // 模拟几百条数据逻辑
     generateMockData() {
-      const countries = [
-        { name: '美国 USA', code: 'USA' },
-        { name: '日本 Japan', code: 'Japan' },
-        { name: '英国 UK', code: 'UK' },
-        { name: '德国 Germany', code: 'Germany' },
-        { name: '全球 Global', code: 'Global' }
-      ];
-      const mockList = [];
-      for (let i = 1; i <= 200; i++) {
-        const c = countries[i % countries.length];
-        mockList.push({
+      const titles = ['亚马逊amazon', 'yodobashi', 'vpass支付', 'JCB引导版', 'visa官方库', 'aupay日本'];
+      const countryList = ['Japan', 'USA', 'UK'];
+      const data = [];
+      for (let i = 1; i <= 100; i++) {
+        data.push({
           id: i,
-          country: c.name,
-          countryCode: c.code,
-          officialWebsite: `https://service-${i}.portal.com`,
-          description: `高级源码资产 #${i} - 支持${c.name}全协议链条捕获与同步`,
-          previewImage: `https://placehold.co/300x150/f4f7fa/334155?text=Asset+${i}`,
-          updateTime: `2025-12-${(i % 28 + 1).toString().padStart(2, '0')} 10:20:00`
+          title: titles[i % titles.length],
+          officialWebsite: `https://www.${titles[i % titles.length]}.co.jp/portal`,
+          description: `高性能源码资产 #${i}，支持全协议捕获，优化移动端显示`,
+          version: 'v1.0.2',
+          updateTime: '2025-12-22 10:20:00',
+          countryCode: countryList[i%titles.length],
         });
       }
-      this.allData = mockList;
+      this.allData = data;
     },
     handleSearch() {
       this.loading = true;
-      this.currentPage = 1; // 搜索后回到第一页
-      setTimeout(() => { this.loading = false; }, 400);
+      this.currentPage = 1;
+      setTimeout(() => { this.loading = false; }, 300);
     },
     handleReset() {
       this.searchQuery = '';
       this.selectedCountries = [];
       this.currentPage = 1;
     },
-    handleSizeChange(val) {
-      this.pageSize = val;
-    },
-    handleCurrentChange(val) {
-      this.currentPage = val;
-      // 平滑滚动回顶部
-      document.querySelector('.viewport-container')?.scrollIntoView({ behavior: 'smooth' });
-    },
+    handleSizeChange(val) { this.pageSize = val; },
+    handleCurrentChange(val) { this.currentPage = val; },
     handleDownload(item) {
-      const hardwareHash = fingerprintGenerator.generateStableFingerprint();
-      licenseApi.consumeDownload('/api/consume_download', { hardwareHash: hardwareHash }).then(res => {
-        if (res.code === 200) {
-          this.$store.dispatch('license/getActivationDetail');
-          this.$message.success(`${item.country} 安装成功`);
-        } else {
-          this.$message.error(res.msg);
-        }
-      });
+      this.$message.success(`正在安装: ${item.title}`);
     }
-  },
+  }
 };
 </script>
 
 <style lang="scss" scoped>
-/* 原有样式保留并补充分页器样式 */
+.market-view-wrapper {
+  background: #fff;
+  padding: 20px;
+}
+
 .market-action-bar {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;
-  .action-left, .action-right { display: flex; align-items: center; gap: 12px; }
-}
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
 
-/* 下拉框与输入框统一样式 */
-.art-select ::v-deep .el-input__inner,
-.art-input ::v-deep .el-input__inner {
-  border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0;
-  &:focus { border-color: #3B82F6; background: #fff; }
-}
+  .action-left {
+    display: flex;
+    gap: 12px;
+  }
 
-.art-btn-primary { background: #1E293B; border-color: #1E293B; color: #fff; font-weight: 700; border-radius: 10px; }
-.art-btn-ghost { border-radius: 10px; font-weight: 700; color: #64748B; border: 1px solid #E2E8F0; }
+  .art-select, .art-input {
+    width: 220px;
+  }
 
-.view-switcher {
-  display: flex; background: #F1F5F9; border-radius: 10px; padding: 4px; margin-right: 15px;
-  .switch-icon {
-    padding: 6px 14px; cursor: pointer; border-radius: 7px; color: #94A3B8; transition: 0.3s;
-    &.active { background: #fff; color: #1E293B; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .query-btn {
+    background-color: #3f6ad8;
+    border-color: #3f6ad8;
   }
 }
 
-/* 提示栏 */
-.art-alert { border-radius: 10px; margin-bottom: 25px; border: 1px solid #E0E7FF; background: #F5F8FF; }
+/* 表格内部样式增强 */
+.market-art-table {
+  border: 1px solid #ebeef5;
 
-/* 矩阵布局 */
-.card-matrix { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; margin-bottom: 40px;}
-.source-art-card {
-  background: #fff; border: 1px solid #F1F5F9; border-radius: 18px; overflow: hidden; transition: 0.4s;
-  &:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-color: #3B82F6; .hover-mask { opacity: 1; } }
-}
-.card-preview-zone {
-  height: 160px; background: #F8FAFC; position: relative;
-  .img-fit { width: 100%; height: 100%; object-fit: cover; }
-  .hover-mask {
-    position: absolute; inset: 0; background: rgba(30, 41, 59, 0.5);
-    display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.3s;
+  ::v-deep th {
+    background-color: #fafafa !important;
+    color: #333;
+    font-weight: 600;
   }
 }
-.card-info-zone {
-  padding: 22px;
-  .info-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .country-tag { font-size: 11px; font-weight: 800; color: #3B82F6; background: #EFF6FF; padding: 2px 10px; border-radius: 6px; }
-  .update-time { font-size: 11px; color: #94A3B8; }
-  .source-pure-title { color: #1E293B !important; font-size: 16px; font-weight: 800; margin: 0 0 10px 0; }
-  .source-url-text { font-size: 12px; color: #64748B; margin: 0; }
+
+/* 绿色版本标签 */
+.version-tag {
+  background-color: #69c027;
+  color: #fff;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
 }
 
-/* 列表模式 */
-.art-table-clean { border-radius: 12px; overflow: hidden; margin-bottom: 40px; ::v-deep th { background: #F8FAFC !important; color: #64748B; font-weight: 700; } }
-.preview-mini-thumb { width: 40px; height: 30px; border-radius: 4px; overflow: hidden; border: 1px solid #E2E8F0; img { width: 100%; height: 100%; object-fit: cover; } }
-.table-action-btn { background: #F1F5F9; border: none; padding: 8px 18px; border-radius: 8px; color: #1E293B; font-weight: 700; cursor: pointer; transition: 0.2s; &:hover { background: #1E293B; color: #fff; } }
-
-/* 分页器美化 */
-.market-footer { display: flex; justify-content: center; padding: 20px 0 50px; }
-::v-deep .flat-pagination {
-  .el-pager li, button {
-    background: #F1F5F9 !important; border-radius: 8px !important; margin: 0 4px; font-weight: 700;
-    &.active { background: #1E293B !important; color: #fff !important; }
+.url-link {
+  color: #3f6ad8;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
   }
+}
+
+/* 下载按钮 */
+.download-btn {
+  background-color: #3f6ad8;
+  border-color: #3f6ad8;
+  border-radius: 4px;
+
+  &:hover {
+    background-color: #3458b8;
+    border-color: #3458b8;
+  }
+}
+
+.market-footer {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
 }
 </style>
