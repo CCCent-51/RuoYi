@@ -873,8 +873,634 @@ export default {
 };
 </script>
 <style scoped lang="scss">
-@import "@/styles/components/access-control-table";
+/* --- SCSS 变量定义 --- */
+$primary-color: #3f78e0;
+$success-color: #67C23A;
+$warning-color: #ff9900;
+$danger-color: #F56C6C;
+$info-color: #909399;
+$border-color: #EBEEF5;
+$bg-color-light: #f4f6f9;
+$card-bg: #ffffff;
+$text-light: #606266;
+$text-dark: #303133;
 
+/* --- 容器和页眉样式 --- */
+.nx-access-control-page.modern-flat-ui {
+  padding: 0;
+  background-color: $bg-color-light;
+  min-height: 100vh;
+}
+
+.page-header-v2 {
+  background-color: $card-bg;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  height: 60px;
+  padding: 0 20px;
+  border-bottom: 1px solid $border-color;
+
+  .header-content-wrapper {
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .header-left-group {
+    display: flex;
+    align-items: center;
+    flex-grow: 1;
+    gap: 15px;
+  }
+
+  .ws-status-pill {
+    display: flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+
+    &.is-connected {
+      background: #f0f9ff;
+      color: $success-color;
+      border: 1px solid #b3e0ff;
+    }
+
+    &.is-disconnected {
+      background: #fef0f0;
+      color: $danger-color;
+      border: 1px solid #fbc4c4;
+    }
+
+    i {
+      margin-right: 5px;
+      font-size: 16px;
+    }
+  }
+
+  .online-status-pill {
+    display: flex;
+    align-items: center;
+    background: #f0f9ff;
+    color: $primary-color;
+    border: 1px solid #b3e0ff;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+
+    .online-icon {
+      margin-right: 5px;
+      font-size: 16px;
+    }
+
+    .online-count-value {
+      font-weight: bold;
+      margin-left: 5px;
+      color: $success-color;
+    }
+  }
+
+  .notice-alert-bar {
+    display: flex;
+    align-items: center;
+    color: $warning-color;
+    padding: 5px 10px;
+    font-size: 13px;
+    border: 1px dashed #fcd34a;
+    border-radius: 4px;
+    flex-shrink: 0;
+
+    .notice-icon {
+      margin-right: 5px;
+      font-size: 16px;
+    }
+  }
+
+  .delete-offline-btn {
+    font-weight: 600;
+    color: $danger-color;
+    border-color: #fcebeb;
+  }
+
+  .header-actions-v2 {
+    display: flex;
+    align-items: center;
+
+    .action-icon {
+      font-size: 20px;
+      color: $text-light;
+      margin-left: 15px;
+      cursor: pointer;
+      transition: color 0.3s;
+
+      &:hover {
+        color: $primary-color;
+      }
+    }
+  }
+}
+
+.main-content-area-v2 {
+  padding: 20px;
+}
+
+.data-list-card {
+  background: $card-bg;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+/* --- 表格样式 --- */
+.access-control-table-v2 {
+  /* 确保表格头部不可见 */
+  ::v-deep .el-table__header-wrapper {
+    display: none;
+  }
+
+  /* 表格行基础清理 */
+  .modern-table-row-v2 {
+    cursor: default;
+    transition: all 0.3s ease;
+
+    td {
+      padding: 0 !important;
+      border-bottom: none !important;
+    }
+
+    // 在线状态 - 正常显示
+    &:not(.is-offline) {
+      background-color: #ffffff;
+      border-left: 4px solid $success-color;
+
+      .status-meta-container {
+        background: linear-gradient(135deg, #f15a96 0%, #6dd816 100%);
+
+        .record-id {
+          color: $primary-color;
+          font-weight: 700;
+        }
+
+        .time-ago {
+          color: $success-color;
+          background: #f0f9ff;
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-size: 12px;
+        }
+      }
+
+      .card-row-wrapper {
+        border: 1px solid #e4e7ed;
+        background: #ffffff;
+
+        .history-data-tags .dynamic-tag {
+          background: #f0f9ff;
+          border: 1px solid #b3e0ff;
+          color: $primary-color;
+
+          &:hover {
+            background: #e6f7ff;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(64, 158, 255, 0.2);
+          }
+        }
+
+        .page-link-history .link-item {
+          .page-name-tag {
+            background: $success-color;
+            color: white;
+            font-weight: bold;
+          }
+
+          .arrow-icon {
+            color: $success-color;
+          }
+        }
+      }
+    }
+
+    // 离线状态 - 灰色显示
+    &.is-offline {
+      background-color: #fafafa;
+      border-left: 4px solid $info-color;
+      opacity: 0.8;
+
+      .status-meta-container {
+        background: linear-gradient(135deg, #f5f7fa 0%, #f0f2f5 100%);
+
+        .record-id {
+          color: $info-color;
+          font-weight: normal;
+        }
+
+        .time-ago {
+          color: $info-color;
+          background: #f5f7fa;
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-size: 12px;
+        }
+      }
+
+      .card-row-wrapper {
+        border: 1px solid #dcdfe6;
+        background: #f5f7fa;
+
+        .history-data-tags .dynamic-tag {
+          background: #f5f7fa;
+          border: 1px solid #dcdfe6;
+          color: $info-color;
+          opacity: 0.8;
+
+          &:hover {
+            background: #ebeef5;
+            transform: none;
+            box-shadow: none;
+          }
+
+          strong {
+            color: #606266 !important;
+          }
+        }
+
+        .page-link-history .link-item {
+          .page-name-tag {
+            background: $info-color;
+            color: #f5f7fa;
+            font-weight: normal;
+            opacity: 0.8;
+          }
+
+          .arrow-icon {
+            color: #c0c4cc;
+          }
+        }
+      }
+
+      .action-buttons-group-v2 .el-button {
+        opacity: 0.6;
+
+        &:hover {
+          opacity: 0.8;
+        }
+      }
+    }
+  }
+
+  /* 单一列容器清理 */
+  .card-style-column {
+    ::v-deep .cell {
+      padding: 0 !important;
+    }
+  }
+
+  /* 卡片容器样式 */
+  .card-row-wrapper {
+    background-color: $card-bg;
+    border: 1px solid $border-color;
+    border-radius: 8px;
+    margin: 10px 15px;
+    padding: 20px;
+    box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.08);
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    &:hover {
+      border-color: lighten($primary-color, 20%);
+      background-color: #fcfdff;
+      box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.12);
+    }
+  }
+
+  /* 状态元数据样式 */
+  .status-meta-container {
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 4px 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+
+    .status-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .record-id {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .time-ago {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    // 状态指示器
+    &:not(.is-offline)::before {
+      content: "●";
+      color: $success-color;
+      font-size: 12px;
+      margin-right: 4px;
+    }
+
+    &.is-offline::before {
+      content: "●";
+      color: $info-color;
+      font-size: 12px;
+      margin-right: 4px;
+    }
+  }
+
+  /* 数据主区域 */
+  .card-data-main-section {
+    display: block;
+  }
+
+  /* 合并数据区域 */
+  .combined-data-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* 历史表单数据样式 */
+  .history-data-tags {
+    border: none;
+    padding: 0;
+  }
+
+  .data-tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+
+    .dynamic-tag {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+
+      i {
+        font-size: 14px;
+        color: $primary-color;
+      }
+
+      strong {
+        font-weight: 700;
+        margin-left: 3px;
+        color: $text-dark;
+      }
+
+      &:hover {
+        transform: translateY(-1px);
+      }
+    }
+
+    .no-data-hint {
+      color: $info-color;
+      font-size: 13px;
+      padding: 5px 0;
+      font-style: italic;
+    }
+  }
+
+  /* 页面链路样式 */
+  .page-link-history {
+    border: none;
+    padding: 0;
+    margin-top: 8px;
+    padding: 8px;
+    background: none;
+    border-radius: 6px;
+
+    .link-chain-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 0;
+
+      .link-item {
+        display: flex;
+        align-items: center;
+        line-height: 1;
+
+        .page-name-tag {
+          padding: 4px 10px;
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: 600;
+          white-space: nowrap;
+          transition: all 0.3s ease;
+          cursor: pointer;
+
+          &:hover {
+            transform: scale(1.05);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          }
+        }
+
+        .arrow-icon {
+          font-size: 11px;
+          margin: 0 4px;
+        }
+      }
+    }
+  }
+
+  /* 操作按钮区域 */
+  .action-buttons-group-v2 {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding-right: 20px;
+
+    .el-button--mini {
+      padding: 7px 12px;
+      border-radius: 5px;
+    }
+  }
+}
+
+/* --- CardDetailsDialog 样式 --- */
+.card-details-dialog-v2 {
+  .device-json-text {
+    font-family: monospace;
+    white-space: pre-wrap;
+    background-color: #f7f9fc;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    border: 1px solid #eee;
+    overflow-x: auto;
+  }
+}
+
+/* --- 按钮样式 --- */
+.credit-btn {
+  font-weight: bold;
+  transition: all 0.3s ease;
+
+  // 有卡片信息的样式
+  &.has-card {
+    background-color: #ff4d4f;
+    border-color: #ff4d4f;
+    color: #ffffff;
+
+    &:hover:not(.is-disabled) {
+      background-color: #ff7875;
+      border-color: #ff7875;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(255, 77, 79, 0.3);
+    }
+
+    &.is-disabled {
+      background-color: #ffccc7;
+      border-color: #ffccc7;
+      color: #ffffff;
+      opacity: 0.6;
+    }
+  }
+
+  // 无卡片信息的样式
+  &.no-card {
+    background-color: #f5f5f5;
+    border-color: #d9d9d9;
+    color: #666666;
+
+    &:hover:not(.is-disabled) {
+      background-color: #e8e8e8;
+      border-color: #bfbfbf;
+    }
+
+    &.is-disabled {
+      background-color: #fafafa;
+      border-color: #f0f0f0;
+      color: #bfbfbf;
+    }
+  }
+}
+
+/* --- 响应式调整 --- */
+@media (max-width: 1200px) {
+  .card-row-wrapper {
+    padding: 15px;
+    margin: 8px 10px;
+  }
+
+  .data-tags-container {
+    gap: 6px 8px;
+  }
+
+  .link-chain-container {
+    gap: 4px 6px;
+  }
+
+  .status-meta-container .status-meta-top {
+    gap: 10px;
+  }
+
+  .page-header-v2 .header-left-group {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-content-area-v2 {
+    padding: 10px;
+  }
+
+  .card-row-wrapper {
+    margin: 5px;
+    padding: 15px;
+  }
+
+  .status-meta-container {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .action-buttons-group-v2 {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .page-header-v2 {
+    height: auto;
+    padding: 10px;
+
+    .header-content-wrapper {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-left-group {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+}
+
+.icon-noLink {
+  border: none;
+  background: none;
+  color: #ec382c;
+}
+
+/* 🌟🌟 断开连接对话框样式 */
+.disconnect-dialog-content {
+  p {
+    margin-bottom: 15px;
+    color: $text-dark;
+
+    strong {
+      color: $primary-color;
+      background: $bg-color-light;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+  }
+
+  .reason-input {
+    margin-bottom: 15px;
+  }
+
+  .dialog-warning {
+    display: flex;
+    align-items: center;
+    background: #fdf6ec;
+    padding: 10px;
+    border-radius: 4px;
+    color: $warning-color;
+
+    i {
+      margin-right: 8px;
+      font-size: 16px;
+    }
+
+    span {
+      font-size: 13px;
+    }
+  }
+}
 // 直接在组件中添加下拉菜单样式，确保生效
 .action-buttons-group-v2 {
   ::v-deep .el-dropdown-menu {
