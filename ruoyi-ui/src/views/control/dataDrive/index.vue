@@ -1,119 +1,109 @@
 <template>
   <div class="art-data-center">
-    <div class="bg-glow"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
 
     <div class="main-content">
-      <section class="glass-card search-zone">
+      <section class="glass-panel search-zone">
         <div class="zone-header">
-          <div class="zone-title"><i class="el-icon-aim"></i> 核心数据链路监测</div>
-          <div class="action-bar-mini">
-            <el-button type="text" icon="el-icon-upload2" @click="handleExport">导出</el-button>
-            <el-button type="text" icon="el-icon-warning-outline">拉黑</el-button>
-            <el-button type="text" icon="el-icon-refresh-right" class="danger-link" @click="handleDeleteAll">清空缓存</el-button>
+          <div class="title-group">
+            <span class="logic-label">CORE NETWORK MONITOR</span>
+            <h1 class="main-title"><i class="el-icon-cpu"></i> 数据中心</h1>
+          </div>
+          <div class="action-cluster">
+            <div class="action-item" @click="handleExport"><i class="el-icon-share"></i> 导出</div>
+            <div class="action-item danger" @click="handleDeleteAll"><i class="el-icon-refresh"></i> 清空</div>
           </div>
         </div>
 
-        <el-form :model="searchForm" size="mini" class="art-compact-form">
-          <div class="search-grid">
-            <div class="grid-item">
-              <label class="item-label">域名查询</label>
-              <el-input v-model="searchForm.domain" placeholder="搜索域名/IP" class="art-input"></el-input>
+        <el-form :model="searchForm" class="art-grid-form">
+          <div class="flex-wrap-container">
+            <div class="form-unit">
+              <span class="unit-tag">DOMAIN / IP</span>
+              <el-input v-model="searchForm.domain" placeholder="查询目标" class="minimal-input"></el-input>
             </div>
-            <div class="grid-item">
-              <label class="item-label">卡头特征</label>
-              <el-input v-model="searchForm.cardFilter" placeholder="6位BIN" class="art-input"></el-input>
+            <div class="form-unit">
+              <span class="unit-tag">CARD BIN</span>
+              <el-input v-model="searchForm.cardFilter" placeholder="6位卡头" class="minimal-input"></el-input>
             </div>
-            <div class="grid-item">
-              <label class="item-label">详情搜索</label>
-              <el-input v-model="searchForm.dataDetail" placeholder="内容关键词" class="art-input"></el-input>
+            <div class="form-unit">
+              <span class="unit-tag">METADATA</span>
+              <el-input v-model="searchForm.dataDetail" placeholder="全局模糊搜索" class="minimal-input"></el-input>
             </div>
-            <div class="grid-item date-item">
-              <label class="item-label">时间跨度</label>
-              <el-date-picker v-model="searchForm.searchTime" type="datetimerange" range-separator="→" class="art-date-picker"></el-date-picker>
+            <div class="form-unit date-unit">
+              <span class="unit-tag">TIMELINE</span>
+              <el-date-picker
+                v-model="searchForm.searchTime"
+                type="datetimerange"
+                range-separator="-"
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                class="minimal-date-picker"
+              ></el-date-picker>
             </div>
           </div>
-          <div class="form-footer">
-            <div class="filter-pills">
-              <el-checkbox v-model="searchForm.onlyLogin">仅登陆页</el-checkbox>
-              <el-checkbox v-model="searchForm.onlyShowCard">仅填卡页</el-checkbox>
+
+          <div class="form-sub-row">
+            <div class="switch-group">
+              <el-checkbox v-model="searchForm.onlyLogin">仅登录</el-checkbox>
+              <el-checkbox v-model="searchForm.onlyShowCard">仅填卡</el-checkbox>
+              <el-checkbox v-model="searchForm.onlySMS">仅验证码</el-checkbox>
             </div>
-            <div class="btn-group">
-              <el-button @click="resetSearchForm" class="art-btn-reset">重置</el-button>
-              <el-button type="primary" @click="handleSearch" class="art-btn-submit glow">执行检索</el-button>
-            </div>
+            <button class="action-btn-main" @click.prevent="handleSearch">
+              <span class="btn-text">执行全局检索</span>
+              <i class="el-icon-right"></i>
+            </button>
           </div>
         </el-form>
       </section>
 
-      <section class="glass-card table-zone">
-        <el-table :data="tableData" style="width: 100%" row-class-name="art-row" v-loading="loading">
-          <el-table-column type="selection" width="50" align="center"></el-table-column>
+      <section class="table-container">
+        <el-table :data="tableData" v-loading="loading" row-class-name="art-row" class="minimal-table">
+          <el-table-column type="selection" width="55"></el-table-column>
 
-          <el-table-column label="编号" width="70" align="left">
-            <template slot-scope="scope"><span class="mono-id">#{{ scope.row.id }}</span></template>
+          <el-table-column label="编号" width="70">
+            <template slot-scope="scope"><span class="id-mono">#{{ scope.row.id }}</span></template>
           </el-table-column>
 
-          <el-table-column label="来源节点" width="180" align="left">
+          <el-table-column label="来源节点" width="180">
             <template slot-scope="scope">
-              <div class="source-cell">
-                <span class="domain-text">{{ scope.row.domain }}</span>
+              <div class="node-cell">
+                <span class="domain-main">{{ scope.row.domain }}</span>
+                <span class="ip-sub">{{ scope.row.ip }}</span>
               </div>
             </template>
           </el-table-column>
 
-          <el-table-column label="IP" width="180" align="left">
+          <el-table-column label="用户代理 (AGENT)" min-width="250">
             <template slot-scope="scope">
-              <div class="source-cell">
-                <span class="ip-badge">{{ scope.row.ip }}</span>
-              </div>
+              <div class="ua-box">{{ scope.row.ua }}</div>
             </template>
           </el-table-column>
 
-          <el-table-column label="用户代理 (UA)" min-width="320" align="left">
+          <el-table-column label="流程监控" width="240">
             <template slot-scope="scope">
-              <div class="ua-box-minimal">{{ scope.row.ua }}</div>
-            </template>
-          </el-table-column>
-
-          <el-table-column label="流程监控" width="220" align="left">
-            <template slot-scope="scope">
-              <div class="status-wrap">
-                <div class="tag-pair" v-if="scope.row.dataDetails.step1">
-                  <span class="pill-gray">在登录页</span>
-                  <el-popover placement="top" width="280" trigger="hover" popper-class="art-popover-main">
-                    <div class="pop-header">在登录页</div>
-                    <div class="pop-content">
-                      <div class="pop-item"><span class="pop-label">userId</span><span class="pop-val">{{ scope.row.dataDetails.step1.data.user }}</span></div>
-                      <div class="pop-item"><span class="pop-label">password</span><span class="pop-val">{{ scope.row.dataDetails.step1.data.pass }}</span></div>
-                    </div>
-                    <span slot="reference" class="pill-action">查看更多2</span>
-                  </el-popover>
+              <div class="step-line">
+                <div class="step-pill" v-if="scope.row.dataDetails.step1">
+                  在登录页 <span class="badge">2</span>
                 </div>
-                <div class="tag-pair" v-if="scope.row.dataDetails.step3">
-                  <span class="pill-green">在填卡页</span>
-                  <el-popover placement="top" width="320" trigger="hover" popper-class="art-popover-main">
-                    <div class="pop-header">在填卡页</div>
-                    <div class="pop-content">
-                      <div class="pop-item"><span class="pop-label">cardholder</span><span class="pop-val">{{ scope.row.dataDetails.step3.data.holder }}</span></div>
-                      <div class="pop-item"><span class="pop-label-green">cardNumber</span><span class="pop-val">{{ scope.row.dataDetails.step3.data.card }}</span></div>
-                      <div class="pop-item"><span class="pop-label">expire</span><span class="pop-val">{{ scope.row.dataDetails.step3.data.exp }}</span></div>
-                    </div>
-                    <span slot="reference" class="pill-action">查看更多4</span>
-                  </el-popover>
+                <div class="step-pill active" v-if="scope.row.dataDetails.step3">
+                  在填卡页 <span class="badge">4</span>
                 </div>
               </div>
             </template>
           </el-table-column>
 
           <el-table-column label="创建时间" width="180" align="center">
-            <template slot-scope="scope"><span class="time-col">{{ scope.row.createTime }}</span></template>
+            <template slot-scope="scope">
+              <span class="time-txt-mono">{{ scope.row.createTime }}</span>
+            </template>
           </el-table-column>
 
-          <el-table-column label="操作" width="120" align="center" fixed="right">
+          <el-table-column label="操作" width="100" align="right" fixed="right">
             <template slot-scope="scope">
-              <div class="op-btns">
-                <el-tooltip content="深度解析"><div class="icon-btn-art" @click="handleViewDetail(scope.row)"><i class="el-icon-monitor"></i></div></el-tooltip>
-                <el-tooltip content="删除"><div class="icon-btn-art danger" @click="handleSingleDelete"><i class="el-icon-delete"></i></div></el-tooltip>
+              <div class="action-btns">
+                <div class="btn-circle-ui" @click="handleViewDetail(scope.row)"><i class="el-icon-monitor"></i></div>
+                <div class="btn-circle-ui danger" @click="handleSingleDelete"><i class="el-icon-close"></i></div>
               </div>
             </template>
           </el-table-column>
@@ -121,69 +111,45 @@
       </section>
     </div>
 
-    <el-drawer :visible.sync="drawerVisible" :size="drawerWidth" custom-class="art-inspector-drawer">
-      <div v-if="currentRow" class="drawer-art-body">
-        <h3 class="drawer-main-title">预览</h3>
+    <el-dialog :visible.sync="dialogVisible" width="600px" custom-class="art-light-dialog" :append-to-body="true" center>
+      <div v-if="currentRow" class="inspector-wrap">
+        <header class="ins-header">
+          <span class="ins-badge">DEEP ANALYSIS</span>
+          <h2 class="ins-title">数据包深度解析</h2>
+        </header>
 
-        <div class="meta-grid">
-          <div class="meta-item"><label>编号</label><p>#{{ currentRow.id }}</p></div>
-          <div class="meta-item"><label>采集域名</label><p>{{ currentRow.domain }}</p></div>
-          <div class="meta-item full"><label>网络 IP</label><p class="blue-neon">{{ currentRow.ip }}</p></div>
-        </div>
-
-        <div class="code-section">
-          <label class="section-label">USER AGENT</label>
-          <div class="code-terminal">{{ currentRow.ua }}</div>
-        </div>
-
-        <div class="code-section">
-          <label class="section-label">设备详情 (DEVICE INFO)</label>
-          <div class="code-terminal device-mode">{{ currentRow.deviceInfo }}</div>
-        </div>
-
-        <div class="divider-title">数据详情</div>
-
-        <div class="detail-row">
-          <span class="status-pill gray">在登录页</span>
-          <el-popover placement="left" width="300" trigger="click" popper-class="art-popover-main">
-            <div class="pop-header">在登录页</div>
-            <div class="pop-content">
-              <div class="pop-item"><span class="pop-label">userId</span><span class="pop-val">{{ currentRow.dataDetails.step1.data.user }}</span></div>
-              <div class="pop-item"><span class="pop-label">password</span><span class="pop-val">{{ currentRow.dataDetails.step1.data.pass }}</span></div>
-            </div>
-            <span slot="reference" class="btn-more-ghost">查看更多2</span>
-          </el-popover>
-        </div>
-
-        <div class="financial-nexus" v-if="currentRow.dataDetails.step3">
-          <div class="glass-card-3d">
-            <div class="c-header">
-              <div class="c-chip"></div>
-              <div class="c-type">JCB</div>
-            </div>
-            <div class="c-number">{{ formatCard(currentRow.dataDetails.step3.data.card) }}</div>
-            <div class="c-bottom">
-              <div class="cb-item"><span>HOLDER</span><p>{{ currentRow.dataDetails.step3.data.holder }}</p></div>
-              <div class="cb-item"><span>CVV</span><p>{{ currentRow.dataDetails.step3.data.cvv }}</p></div>
-              <div class="cb-item"><span>EXP</span><p>{{ currentRow.dataDetails.step3.data.exp }}</p></div>
-            </div>
+        <div class="ins-grid">
+          <div class="grid-box">
+            <label>SOURCE HOST</label>
+            <p>{{ currentRow.domain }}</p>
+          </div>
+          <div class="grid-box">
+            <label>CLIENT IP</label>
+            <p class="highlight-text">{{ currentRow.ip }}</p>
           </div>
         </div>
 
-        <div class="detail-row" style="margin-top: 15px">
-          <span class="status-pill gray">在填卡页</span>
-          <el-popover placement="left" width="320" trigger="click" popper-class="art-popover-main">
-            <div class="pop-header">在填卡页</div>
-            <div class="pop-content">
-              <div class="pop-item"><span class="pop-label">cardholder</span><span class="pop-val">{{ currentRow.dataDetails.step3.data.holder }}</span></div>
-              <div class="pop-item"><span class="pop-label-green">cardNumber</span><span class="pop-val">{{ currentRow.dataDetails.step3.data.card }}</span></div>
-              <div class="pop-item"><span class="pop-label">expire</span><span class="pop-val">{{ currentRow.dataDetails.step3.data.exp }}</span></div>
+        <div class="terminal-container">
+          <div class="terminal-bar"><span>FINGERPRINT DATA</span></div>
+          <div class="terminal-content">{{ currentRow.ua }}</div>
+        </div>
+
+        <div class="asset-card-preview" v-if="currentRow.dataDetails.step3">
+          <div class="card-inner">
+            <div class="card-top">
+              <div class="chip"></div>
+              <span class="card-brand">CREDIT CARD</span>
             </div>
-            <span slot="reference" class="btn-more-ghost">查看更多4</span>
-          </el-popover>
+            <div class="card-mid">{{ formatCard(currentRow.dataDetails.step3.data.card) }}</div>
+            <div class="card-bot">
+              <div class="bot-unit"><span>HOLDER</span><p>{{ currentRow.dataDetails.step3.data.holder }}</p></div>
+              <div class="bot-unit"><span>EXPIRES</span><p>{{ currentRow.dataDetails.step3.data.exp }}</p></div>
+              <div class="bot-unit"><span>CVV</span><p>{{ currentRow.dataDetails.step3.data.cvv }}</p></div>
+            </div>
+          </div>
         </div>
       </div>
-    </el-drawer>
+    </el-dialog>
   </div>
 </template>
 
@@ -191,13 +157,12 @@
 export default {
   data() {
     return {
-      loading: false, drawerVisible: false, currentRow: null, drawerWidth: '520px',
-      searchForm: { domain: '', cardFilter: '', dataDetail: '', searchTime: [] },
+      loading: false, dialogVisible: false, currentRow: null,
+      searchForm: { domain: '', cardFilter: '', dataDetail: '', searchTime: [], onlyLogin: false, onlyShowCard: false, onlySMS: false },
       tableData: [
         {
           id: 60, domain: 'rvsuy.cyou', ip: '153.242.50.3', createTime: '2025-12-08 09:08:02',
           ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15',
-          deviceInfo: '{ "标签": "pc", "是否为PC": true, "平台": "macintel", "类型": "safari", "宽度": 760, "高度": 707, "是否为移动端": false, "内核": "webkit" }',
           dataDetails: {
             step1: { data: { user: 'boo1961@docomo.ne.jp', pass: 'goma1954b' } },
             step3: { data: { card: '3587510107500251', holder: 'フジモト ヒロシ', cvv: '0251', exp: '11/30' } }
@@ -207,97 +172,153 @@ export default {
     }
   },
   methods: {
-    handleViewDetail(row) { this.currentRow = row; this.drawerVisible = true; },
-    formatCard(n) { return n ? n.replace(/(\d{4})/g, '$1 ').trim() : '****'; },
-    handleSearch() { this.loading = true; setTimeout(() => this.loading = false, 500); },
-    resetSearchForm() { this.searchForm = { domain: '', cardFilter: '', dataDetail: '', searchTime: [] }; },
-    handleSingleDelete() { this.$message.success('已从矩阵中移除'); },
+    handleViewDetail(row) { this.currentRow = row; this.dialogVisible = true; },
+    formatCard(n) { return n ? n.replace(/(\d{4})/g, '$1 ').trim() : '**** **** **** ****'; },
+    handleSearch() { this.loading = true; setTimeout(() => this.loading = false, 600); },
+    resetSearchForm() { this.searchForm = { domain: '', cardFilter: '', dataDetail: '', searchTime: [], onlyLogin: false, onlyShowCard: false, onlySMS: false }; },
+    handleSingleDelete() { this.$message.success('记录已移除'); },
     handleExport() {}, handleDeleteAll() {}
   }
 }
 </script>
 
 <style lang="scss" scoped>
-/* 基础风格 */
-.art-data-center { background: #f4f7f9; min-height: 100vh; padding: 20px; position: relative; }
-.bg-glow { position: absolute; top: -5%; right: -5%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%); pointer-events: none; }
-.main-content { max-width: 1600px; margin: 0 auto; z-index: 10; position: relative; }
-
-/* 玻璃卡片 */
-.glass-card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #f1f5f9; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
-
-/* 搜索网格样式保持 */
-.search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;
-  .item-label { font-size: 11px; font-weight: 700; color: #94a3b8; margin-bottom: 5px; display: block; }
-  .art-input ::v-deep .el-input__inner { border: none; border-bottom: 2px solid #f1f5f9; border-radius: 0; padding: 0; font-weight: 600; }
-}
-.form-footer { margin-top: 15px; display: flex; justify-content: space-between; align-items: center;
-  .art-btn-submit { background: #0f172a; border: none; padding: 8px 24px; font-weight: 600; border-radius: 6px; }
+/* 全局背景 */
+.art-data-center {
+  background: #F8FAFD; min-height: 100vh; padding: 35px; position: relative; overflow: hidden;
+  color: #334155; font-family: 'Inter', system-ui, sans-serif;
 }
 
-/* 列表字段美化 */
-.mono-id { color: #cbd5e1; font-weight: 800; font-family: monospace; }
-.domain-text { font-weight: 700; color: #1e293b; }
-.ip-badge { background: #3b82f6; color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-top: 4px; display: inline-block; }
-.ua-box-minimal { font-size: 12px; color: #64748b; line-height: 1.6; padding: 10px 0; word-break: break-all; }
-
-.status-wrap { display: flex; flex-direction: column; gap: 8px; }
-.tag-pair { display: flex; gap: 8px; align-items: center;
-  .pill-gray { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
-  .pill-green { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
-  .pill-action { background: #fff; border: 1px solid #e2e8f0; color: #3b82f6; padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; &:hover { background: #3b82f6; color: #fff; } }
+.glow-orb {
+  position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.5; z-index: 0;
+  &.orb-1 { width: 600px; height: 600px; background: #E0E7FF; top: -150px; right: -100px; }
+  &.orb-2 { width: 500px; height: 500px; background: #F5F3FF; bottom: -100px; left: -100px; }
 }
-.time-col { color: #94a3b8; font-size: 12px; font-family: monospace; }
 
-.op-btns { display: flex; gap: 10px; justify-content: center;
-  .icon-btn-art { width: 34px; height: 34px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748b; transition: 0.3s;
-    &:hover { border-color: #3b82f6; color: #3b82f6; transform: translateY(-2px); }
-    &.danger:hover { border-color: #ef4444; color: #ef4444; }
+.main-content { max-width: 1440px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* 玻璃面板 */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px);
+  border: 1px solid #FFFFFF; border-radius: 24px;
+  padding: 30px; margin-bottom: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+}
+
+.zone-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;
+  .logic-label { font-size: 10px; font-weight: 900; color: #94A3B8; letter-spacing: 3px; }
+  .main-title { font-size: 24px; font-weight: 800; color: #1E293B; margin-top: 5px; }
+  .action-cluster {
+    display: flex; gap: 20px;
+    .action-item { font-size: 12px; font-weight: 700; color: #94A3B8; cursor: pointer; &:hover { color: #3B82F6; } &.danger:hover { color: #EF4444; } }
   }
 }
 
-/* 抽屉艺术布局 (重点修复) */
-.art-inspector-drawer ::v-deep .el-drawer__body { padding: 0; background: #fff; }
-.drawer-art-body { padding: 35px; }
-.drawer-main-title { font-size: 22px; font-weight: 900; color: #0f172a; margin-bottom: 30px; }
-
-.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;
-  .meta-item { label { font-size: 12px; font-weight: 800; color: #94a3b8; display: block; margin-bottom: 6px; } p { font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; } &.full { grid-column: span 2; } .blue-neon { color: #3b82f6; } }
-}
-
-.code-section { margin-bottom: 25px;
-  .section-label { font-size: 12px; font-weight: 900; color: #1e293b; display: block; margin-bottom: 10px; }
-  .code-terminal { background: #0f172a; color: #94a3b8; padding: 20px; border-radius: 12px; font-size: 12px; line-height: 1.6; font-family: 'SF Mono', monospace; word-break: break-all;
-    &.device-mode { color: #38bdf8; background: #1e293b; }
+/* 搜索表单布局 */
+.flex-wrap-container {
+  display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 25px;
+  .form-unit {
+    flex: 1; min-width: 200px;
+    &.date-unit { flex: 2; min-width: 400px; }
+    .unit-tag { font-size: 10px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; display: block; }
   }
 }
 
-.divider-title { font-size: 15px; font-weight: 900; color: #0f172a; margin: 40px 0 20px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
-
-/* 数据详情行对齐 */
-.detail-row { display: flex; justify-content: space-between; align-items: center;
-  .status-pill { background: #f1f5f9; color: #64748b; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; border: 1px solid #e2e8f0; }
-  .btn-more-ghost { border: 1px solid #e2e8f0; color: #64748b; padding: 4px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; transition: 0.3s; &:hover { background: #3b82f6; color: #fff; border-color: #3b82f6; } }
+.minimal-input ::v-deep .el-input__inner {
+  background: #F1F5F9 !important; border: 1px solid #E2E8F0 !important;
+  color: #1E293B; border-radius: 12px; height: 45px; font-weight: 600;
+  &:focus { border-color: #3B82F6 !important; background: #fff !important; }
 }
 
-/* 3D 资产卡片镜像 */
-.financial-nexus { margin: 25px 0; perspective: 1000px;
-  .glass-card-3d { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 18px; padding: 25px; color: #fff; box-shadow: 0 20px 40px rgba(0,0,0,0.1); transition: 0.5s;
-    &:hover { transform: translateY(-5px) rotateX(2deg); box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
-    .c-header { display: flex; justify-content: space-between; .c-chip { width: 45px; height: 35px; background: linear-gradient(135deg, #fde68a, #f59e0b); border-radius: 6px; } .c-type { font-size: 20px; font-weight: bold; font-style: italic; } }
-    .c-number { font-size: 24px; font-family: monospace; letter-spacing: 2px; text-align: center; margin: 30px 0; }
-    .c-bottom { display: flex; justify-content: space-between; .cb-item { span { font-size: 9px; opacity: 0.5; display: block; } p { font-size: 12px; font-weight: bold; margin-top: 2px; } } }
+.minimal-date-picker {
+  background: #F1F5F9 !important; border: 1px solid #E2E8F0 !important;
+  border-radius: 12px !important; width: 100% !important;
+  ::v-deep .el-range-input { background: transparent !important; color: #1E293B !important; font-weight: 600; }
+}
+
+.form-sub-row {
+  display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid #F1F5F9;
+  ::v-deep .el-checkbox__label { color: #64748B; font-weight: 600; }
+}
+
+.action-btn-main {
+  background: #1E293B; color: #fff; border: none; padding: 12px 30px; border-radius: 12px;
+  font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.3s;
+  &:hover { background: #3B82F6; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(59, 130, 246, 0.2); }
+}
+
+/* 表格样式 */
+.minimal-table {
+  background: transparent !important;
+  ::v-deep th { background: transparent !important; color: #94A3B8; font-size: 11px; font-weight: 800; border: none; padding: 15px 0; }
+  ::v-deep .art-row {
+    background: #FFFFFF !important; transition: 0.3s;
+    td { border-bottom: 10px solid #F8FAFD !important; padding: 15px 0; }
+    &:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0,0,0,0.06); td { background: #fff !important; } }
   }
 }
 
-/* 气泡美化 (通用) */
-::v-deep .art-popover-main { border-radius: 12px !important; border: none !important; box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important; padding: 20px !important;
-  .pop-header { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 15px; }
-  .pop-content { display: flex; flex-direction: column; gap: 10px; }
-  .pop-item { display: flex; align-items: center; gap: 12px;
-    .pop-label { background: #f1f5f9; color: #64748b; padding: 2px 8px; border-radius: 4px; font-size: 11px; min-width: 75px; text-align: center; }
-    .pop-label-green { background: #22c55e; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; min-width: 75px; text-align: center; }
-    .pop-val { color: #0f172a; font-family: monospace; font-size: 14px; font-weight: 600; }
+.id-mono { font-family: 'JetBrains Mono', monospace; color: #CBD5E1; font-weight: 700; }
+.domain-main { display: block; font-weight: 800; color: #1E293B; }
+.ip-sub { font-size: 11px; color: #3B82F6; font-family: monospace; font-weight: 700; }
+.ua-box { font-size: 12px; color: #94A3B8; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 流程监控 */
+.step-line {
+  display: flex; gap: 8px;
+  .step-pill {
+    background: #F1F5F9; padding: 4px 12px; border-radius: 20px; font-size: 11px; color: #64748B; font-weight: 700;
+    .badge { margin-left: 5px; opacity: 0.5; }
+    &.active { background: #E0F2FE; color: #0284C7; .badge { opacity: 1; } }
+  }
+}
+
+/* 创建时间字体美化 */
+.time-txt-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #64748B; font-weight: 500; }
+
+.action-btns {
+  display: flex; gap: 10px; justify-content: flex-end;
+  .btn-circle-ui {
+    width: 34px; height: 34px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748B; transition: 0.3s;
+    &:hover { background: #1E293B; color: #fff; border-color: #1E293B; }
+    &.danger:hover { background: #EF4444; border-color: #EF4444; }
+  }
+}
+
+/* 弹窗样式 */
+::v-deep .art-light-dialog {
+  border-radius: 28px !important; box-shadow: 0 40px 80px rgba(0,0,0,0.1) !important;
+  .el-dialog__header { display: none; }
+}
+
+.ins-badge { font-size: 10px; font-weight: 900; color: #3B82F6; letter-spacing: 2px; }
+.ins-title { color: #1E293B; margin: 10px 0 30px; font-size: 22px; font-weight: 800; }
+
+.ins-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;
+  .grid-box {
+    background: #F8FAFC; padding: 18px; border-radius: 16px;
+    label { font-size: 10px; color: #94A3B8; font-weight: 800; display: block; margin-bottom: 6px; }
+    p { font-weight: 700; color: #1E293B; margin: 0; }
+    .highlight-text { color: #3B82F6; }
+  }
+}
+
+.terminal-container {
+  background: #1E293B; border-radius: 16px; overflow: hidden; margin-bottom: 25px;
+  .terminal-bar { background: rgba(255,255,255,0.05); padding: 10px 20px; font-size: 10px; color: #94A3B8; font-weight: 800; }
+  .terminal-content { padding: 20px; font-family: 'JetBrains Mono'; font-size: 12px; color: #E2E8F0; line-height: 1.6; }
+}
+
+/* 卡片预览 */
+.asset-card-preview {
+  .card-inner {
+    background: linear-gradient(135deg, #1E293B 0%, #334155 100%);
+    padding: 30px; border-radius: 20px; color: #fff; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    .card-top { display: flex; justify-content: space-between; .chip { width: 45px; height: 32px; background: #FBBF24; border-radius: 6px; } .card-brand { font-size: 10px; font-weight: 900; opacity: 0.5; } }
+    .card-mid { font-size: 24px; font-family: 'JetBrains Mono'; letter-spacing: 4px; text-align: center; margin: 35px 0; }
+    .card-bot { display: flex; justify-content: space-between; .bot-unit { span { font-size: 9px; opacity: 0.4; } p { font-size: 12px; font-weight: 800; margin-top: 3px; } } }
   }
 }
 </style>

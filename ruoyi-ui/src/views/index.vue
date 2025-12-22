@@ -1,64 +1,78 @@
 <template>
-  <div class="dashboard-container">
-    <el-card class="box-card dashboard-chart">
+  <div class="dashboard-wrapper">
+    <div class="main-content-panel">
       <el-row :gutter="20">
-        <el-col :span="16">
-          <div class="chart-section">
-            <div class="chart-wrapper">
-              <div class="chart-title-area">
-                <span class="title-label">最近 7 日趋势</span>
-                <span class="highlight-value">{{ currentDayValue }} <small>TODAY</small></span>
+        <el-col :span="17">
+          <div class="art-style-card trend-section">
+            <div class="card-header-actions">
+              <div class="title-group-enhanced">
+                <div class="info-item">
+                  <span class="sub-label">总上鱼量 (累计)</span>
+                  <div class="giant-value">{{ totalStats.totalFish.toLocaleString() }}</div>
+                </div>
+                <div class="divider-v-large"></div>
+                <div class="info-item">
+                  <span class="sub-label">当日访问量</span>
+                  <div class="giant-value">{{ currentDayValue * 3 }} <small>VISITS</small></div>
+                </div>
               </div>
-              <div id="week-line-chart" class="chart-container"></div>
+              <div class="action-buttons">
+                <div class="art-mini-btn" @click="refreshAllData">
+                  <i class="el-icon-refresh-right"></i>
+                  <span>同步数据</span>
+                </div>
+              </div>
             </div>
-            <el-button type="info" size="mini" plain icon="el-icon-refresh" @click="refreshAllData">
-              同步最新维度
-            </el-button>
+
+            <div id="week-line-chart" class="chart-box"></div>
           </div>
         </el-col>
 
-        <el-col :span="8">
-          <div class="summary-section">
-            <p class="summary-title">总上鱼量 (累计)</p>
-            <p class="summary-value">{{ totalStats.totalFish }}</p>
-            <p class="summary-tip">含主卡及历史填卡所有记录</p>
+        <el-col :span="7">
+          <div class="art-style-card summary-side">
+            <div class="fluid-bg-mini"></div>
+            <div class="card-content-inner">
+              <div class="data-block">
+                <span class="label">数据实时监控</span>
+                <p class="tip">实时更新自云端维度</p>
+              </div>
 
-            <div class="rate-card">
-              <div class="rate-item">
-                <div class="rate-header">
-                  <span>总转化率</span>
-                  <span class="rate-num">{{ totalConversionRate }}%</span>
+              <div class="nested-data-panel plain-row">
+                <div class="rate-box">
+                  <span class="n-label">总转化率</span>
+                  <span class="n-value-big">{{ totalConversionRate }}%</span>
                 </div>
-                <div class="custom-progress-bg">
-                  <div class="custom-progress-fill" :style="{width: totalConversionRate + '%', background: '#7c4dff'}"></div>
+                <div class="divider-v-mini"></div>
+                <div class="rate-box">
+                  <span class="n-label">当日转化</span>
+                  <span class="n-value-big">{{ dailyConversionRate }}%</span>
                 </div>
               </div>
-              <div class="rate-item">
-                <div class="rate-header">
-                  <span>当日转化率</span>
-                  <span class="rate-num">{{ dailyConversionRate }}%</span>
+
+              <div class="art-trigger-style">
+                <div class="status-wrap">
+                  <span class="dot active"></span>
+                  <span class="status-text">当日上鱼量</span>
                 </div>
-                <div class="custom-progress-bg">
-                  <div class="custom-progress-fill" :style="{width: dailyConversionRate + '%', background: '#00f2fe'}"></div>
-                </div>
+                <span class="val-tag">{{ currentDayValue }}</span>
               </div>
             </div>
-
-            <p class="summary-title" style="margin-top: 35px;">当日上鱼量</p>
-            <p class="summary-value" style="color: #00f2fe; font-size: 32px;">{{ currentDayValue }}</p>
           </div>
         </el-col>
       </el-row>
 
-      <el-row :gutter="20" style="margin-top: 30px;">
+      <el-row :gutter="20" style="margin-top: 20px;">
         <el-col :span="24">
-          <div class="month-chart-section">
-            <p class="chart-header-label">一个月记录回顾 <strong class="month-num">{{ monthTotal }}</strong></p>
-            <div id="month-bar-chart" class="month-chart-container"></div>
+          <div class="art-style-card footer-chart-card">
+            <div class="card-header-simple">
+              <span class="label">一个月记录回顾</span>
+              <strong class="count-highlight">{{ monthTotal }}</strong>
+            </div>
+            <div id="month-bar-chart" class="month-chart-box"></div>
           </div>
         </el-col>
       </el-row>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -66,276 +80,189 @@
 import * as echarts from 'echarts';
 
 export default {
-  name: 'Dashboard',
+  name: 'ArtDashboardV2',
   data() {
     return {
       weekChart: null,
       monthChart: null,
-      // 7天折线图数据
-      weekData: [
-        ["12-13", 85], ["12-14", 92], ["12-15", 130], ["12-16", 245],
-        ["12-17", 139], ["12-18", 115], ["12-19", 158] // 最后一天即为今日
-      ],
-      // 一个月柱状图数据 (模拟30天)
+      weekData: [["12-13", 85], ["12-14", 92], ["12-15", 130], ["12-16", 245], ["12-17", 139], ["12-18", 115], ["12-19", 158]],
       monthRawData: [],
-      totalStats: {
-        totalFish: 4528, // 演示总量
-        totalTarget: 6000, // 用于计算总转化率
-        dailyTarget: 200 // 用于计算当日转化率
-      }
+      totalStats: { totalFish: 4528, totalTarget: 6000, dailyTarget: 200 }
     };
   },
   computed: {
-    // 获取今日数据（折线图最后一位）
-    currentDayValue() {
-      return this.weekData[this.weekData.length - 1][1];
-    },
-    // 计算月总量
-    monthTotal() {
-      return this.monthRawData.reduce((acc, cur) => acc + cur[1], 0);
-    },
-    // 计算总转化率
-    totalConversionRate() {
-      return ((this.totalStats.totalFish / this.totalStats.totalTarget) * 100).toFixed(1);
-    },
-    // 计算当日转化率 (今日量 / 今日目标)
-    dailyConversionRate() {
-      return ((this.currentDayValue / this.totalStats.dailyTarget) * 100).toFixed(1);
-    }
+    currentDayValue() { return this.weekData[this.weekData.length - 1][1]; },
+    monthTotal() { return this.monthRawData.reduce((acc, cur) => acc + cur[1], 0); },
+    totalConversionRate() { return ((this.totalStats.totalFish / this.totalStats.totalTarget) * 100).toFixed(1); },
+    dailyConversionRate() { return ((this.currentDayValue / this.totalStats.dailyTarget) * 100).toFixed(1); }
   },
-  created() {
-    this.generateMonthData();
-  },
+  created() { this.generateMonthData(); },
   mounted() {
-    this.$nextTick(() => {
-      this.initAllCharts();
-    });
+    this.$nextTick(() => this.initCharts());
     window.addEventListener('resize', this.handleResize);
   },
-  beforeDestroy() {
-    window.removeEventListener('resize', this.handleResize);
-    if (this.weekChart) this.weekChart.dispose();
-    if (this.monthChart) this.monthChart.dispose();
-  },
   methods: {
-    // 随机生成过去30天的数据用于展示
     generateMonthData() {
       const data = [];
       for (let i = 29; i >= 0; i--) {
         const date = new Date();
         date.setDate(date.getDate() - i);
-        const dateStr = `${date.getMonth() + 1}-${date.getDate()}`;
-        data.push([dateStr, Math.floor(Math.random() * 150) + 50]);
+        data.push([`${date.getMonth() + 1}-${date.getDate()}`, Math.floor(Math.random() * 150) + 50]);
       }
       this.monthRawData = data;
     },
-    initAllCharts() {
-      this.renderWeekLine();
-      this.renderMonthBar();
-    },
-    // 精致 7 天折线图
-    renderWeekLine() {
-      const chartDom = document.getElementById('week-line-chart');
-      if (!chartDom) return;
-      this.weekChart = echarts.init(chartDom);
+    initCharts() {
+      const primaryColor = '#4facfe';
+      // 通用 Tooltip 样式配置（匹配激活卡片风格）
+      const commonTooltip = {
+        trigger: 'axis',
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderColor: '#e4e7ed',
+        borderWidth: 1,
+        textStyle: { color: '#303133', fontSize: 12 },
+        extraCssText: 'box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px;'
+      };
 
-      const option = {
-        visualMap: [{
-          show: false,
-          type: 'continuous',
-          min: 50,
-          max: 250,
-          inRange: { color: ['#00f2fe', '#7c4dff'] }
-        }],
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'line', lineStyle: { color: '#eee', type: 'dashed' } }
-        },
-        grid: { left: '2%', right: '3%', bottom: '2%', top: '15%', containLabel: true },
+      // 1. 折线图
+      this.weekChart = echarts.init(document.getElementById('week-line-chart'));
+      this.weekChart.setOption({
+        tooltip: commonTooltip,
+        grid: { left: '2%', right: '2%', bottom: '5%', top: '10%', containLabel: true },
         xAxis: {
           type: 'category',
           data: this.weekData.map(i => i[0]),
-          boundaryGap: true,
-          axisLine: { lineStyle: { color: '#eee' } },
-          axisLabel: { color: '#999', fontSize: 11 }
+          axisLine: { lineStyle: { color: '#e4e7ed' } },
+          axisLabel: { color: '#909399' }
         },
         yAxis: {
           type: 'value',
-          splitLine: { lineStyle: { color: '#f8f8f8' } },
-          axisLabel: { color: '#ccc' }
+          splitLine: { lineStyle: { color: '#f0f2f5', type: 'dashed' } },
+          axisLabel: { color: '#b1b3b8' }
         },
         series: [{
+          name: '上鱼量',
           type: 'line',
           data: this.weekData.map(i => i[1]),
           smooth: false,
           symbol: 'circle',
-          symbolSize: 6,
-          lineStyle: { width: 2 },
+          symbolSize: 8,
+          lineStyle: { width: 3, color: primaryColor },
+          itemStyle: { color: primaryColor, borderColor: '#fff', borderWidth: 2 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(124, 77, 255, 0.15)' },
-              { offset: 1, color: 'rgba(124, 77, 255, 0)' }
+              { offset: 0, color: 'rgba(79, 172, 254, 0.08)' },
+              { offset: 1, color: 'rgba(79, 172, 254, 0)' }
             ])
           }
         }]
-      };
-      this.weekChart.setOption(option);
-    },
-    // 清晰月度柱状图
-    renderMonthBar() {
-      const chartDom = document.getElementById('month-bar-chart');
-      if (!chartDom) return;
-      this.monthChart = echarts.init(chartDom);
+      });
 
-      const option = {
-        tooltip: { trigger: 'axis' },
-        grid: { left: '1%', right: '1%', bottom: '5%', top: '15%', containLabel: true },
+      // 2. 柱状图
+      this.monthChart = echarts.init(document.getElementById('month-bar-chart'));
+      this.monthChart.setOption({
+        tooltip: commonTooltip,
+        grid: { left: '1%', right: '1%', bottom: '0%', top: '15%', containLabel: true },
         xAxis: {
           type: 'category',
           data: this.monthRawData.map(i => i[0]),
-          axisTick: { show: false },
-          axisLine: { lineStyle: { color: '#eee' } },
-          axisLabel: { color: '#bbb', fontSize: 10, interval: 2 } // 每隔两个显示一个坐标，避免拥挤
+          axisLine: { show: false },
+          axisLabel: { color: '#b1b3b8', interval: 4 }
         },
-        yAxis: {
-          type: 'value',
-          splitLine: { lineStyle: { color: '#f9f9f9' } },
-          axisLabel: { color: '#ddd' }
-        },
+        yAxis: { show: false },
         series: [{
+          name: '每日记录',
           type: 'bar',
           data: this.monthRawData.map(i => i[1]),
-          barWidth: '45%',
-          itemStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: '#9face6' },
-              { offset: 1, color: '#74ebd5' }
-            ]),
-            borderRadius: [4, 4, 0, 0]
-          },
-          emphasis: { itemStyle: { color: '#7c4dff' } }
+          barWidth: '50%',
+          itemStyle: { color: '#f0f2f5', borderRadius: [4, 4, 0, 0] },
+          emphasis: { itemStyle: { color: primaryColor } }
         }]
-      };
-      this.monthChart.setOption(option);
+      });
     },
-    refreshAllData() {
-      this.generateMonthData();
-      this.initAllCharts();
-      this.$message.success('云端数据同步完成');
-    },
-    handleResize() {
-      this.weekChart && this.weekChart.resize();
-      this.monthChart && this.monthChart.resize();
-    }
+    refreshAllData() { this.initCharts(); this.$message.success('数据已更新'); },
+    handleResize() { this.weekChart?.resize(); this.monthChart?.resize(); }
   }
 };
 </script>
 
-<style scoped>
-.dashboard-container {
-  padding: 20px;
-  background-color: #fafbfc;
+<style lang="scss" scoped>
+.dashboard-wrapper {
+  padding: 24px;
+  background-color: #f4f7f9;
+  min-height: 100vh;
 }
 
-.dashboard-chart {
+.art-style-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 12px;
-  border: 1px solid #f0f1f2;
-}
-
-.chart-title-area {
-  margin-bottom: 15px;
-}
-
-.title-label {
-  font-size: 13px;
-  color: #a0a0a0;
-  letter-spacing: 1px;
-}
-
-.highlight-value {
-  display: block;
-  font-size: 38px;
-  font-weight: 800;
-  color: #2c3e50;
-}
-
-.highlight-value small {
-  font-size: 12px;
-  color: #bfcbd9;
-  margin-left: 5px;
-}
-
-.chart-container {
-  height: 300px;
-}
-
-.month-chart-container {
-  height: 220px;
-}
-
-/* 右侧侧边栏 */
-.summary-section {
-  padding-left: 25px;
-  border-left: 1px solid #f2f3f5;
-}
-
-.summary-title {
-  font-size: 12px;
-  color: #909399;
-  margin-bottom: 5px;
-}
-
-.summary-value {
-  font-size: 40px;
-  font-weight: 900;
-  color: #333;
-  margin: 0;
-  letter-spacing: -1px;
-}
-
-.summary-tip {
-  font-size: 11px;
-  color: #c0c4cc;
-  margin-bottom: 25px;
-}
-
-.rate-item {
-  margin-bottom: 15px;
-}
-
-.rate-header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #606266;
-  margin-bottom: 5px;
-}
-
-.rate-num {
-  font-weight: bold;
-}
-
-.custom-progress-bg {
-  height: 6px;
-  background: #f0f2f5;
-  border-radius: 3px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
   overflow: hidden;
-}
-.custom-progress-fill {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 0.8s ease-in-out;
+  padding: 24px;
 }
 
-.month-num {
-  color: #7c4dff;
-  font-size: 20px;
-  margin-left: 10px;
+/* 顶部标题组增强 */
+.title-group-enhanced {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+
+  .info-item {
+    .sub-label { font-size: 11px; color: #909399; font-weight: bold; letter-spacing: 1px; display: block; margin-bottom: 4px; }
+    .giant-value {
+      font-size: 32px; font-weight: 700; color: #1d1d1f; line-height: 1;
+      small { font-size: 12px; color: #b1b3b8; margin-left: 5px; font-weight: normal; }
+    }
+  }
+
+  .divider-v-large { width: 1px; height: 35px; background: #e4e7ed; }
 }
 
-.chart-header-label {
-  font-size: 14px;
-  color: #606266;
-  margin-bottom: 10px;
+.card-header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+
+/* 转化率并排展示 */
+.nested-data-panel.plain-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: #f8f9fb;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  padding: 20px 10px;
+  margin-bottom: 25px;
+
+  .rate-box {
+    text-align: center;
+    .n-label { font-size: 11px; color: #909399; display: block; margin-bottom: 5px; }
+    .n-value-big { font-size: 22px; font-weight: 800; color: #303133; }
+  }
+
+  .divider-v-mini { width: 1px; height: 25px; background: #e4e7ed; }
 }
+
+/* 激活卡片触发器风格 */
+.art-trigger-style {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 18px; background: #fff; border: 1px solid #e4e7ed; border-radius: 8px;
+  .status-wrap {
+    display: flex; align-items: center; gap: 8px;
+    .dot.active { width: 8px; height: 8px; border-radius: 50%; background: #67c23a; box-shadow: 0 0 8px rgba(103, 194, 58, 0.4); }
+    .status-text { font-size: 13px; color: #303133; font-weight: 600; }
+  }
+  .val-tag { font-size: 20px; font-weight: 800; color: #4facfe; }
+}
+
+/* 基础通用 */
+.art-mini-btn {
+  padding: 6px 14px; background: #f0f2f5; border: 1px solid #dcdfe6; border-radius: 6px;
+  color: #303133; font-size: 12px; cursor: pointer; transition: 0.2s;
+  &:hover { border-color: #409eff; color: #409eff; }
+}
+
+.chart-box { height: 320px; }
+.month-chart-box { height: 180px; }
+.fluid-bg-mini { position: absolute; top: -10%; right: -10%; width: 50%; height: 50%; background: radial-gradient(circle, rgba(79,172,254,0.1) 0%, transparent 70%); filter: blur(30px); }
+.card-header-simple { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; .label { font-size: 13px; color: #909399; } .count-highlight { color: #4facfe; font-size: 18px; } }
 </style>
