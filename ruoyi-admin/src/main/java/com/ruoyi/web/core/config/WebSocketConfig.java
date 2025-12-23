@@ -10,17 +10,15 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 
 @Configuration
-@EnableWebSocketMessageBroker // 启用 STOMP 消息代理
+@EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Autowired
-    private TrackerHandshakeInterceptor trackerHandshakeInterceptor; // 注入拦截器
+    private TrackerHandshakeInterceptor trackerHandshakeInterceptor; // 确保拦截器已定义为 @Component
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
-        // 配置应用发送前缀（客户端发送到服务器）
         config.setApplicationDestinationPrefixes("/app");
-        // 配置消息代理前缀（服务器广播给客户端）
         config.enableSimpleBroker("/topic");
     }
 
@@ -28,7 +26,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws/tracker")
                 .setAllowedOriginPatterns("*")
-                .addInterceptors(trackerHandshakeInterceptor) // 🚨 关键：添加拦截器
+                .addInterceptors(trackerHandshakeInterceptor) // 🚨 拦截器必须在这里生效
                 .withSockJS();
     }
 }

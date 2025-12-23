@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.Date; // 用于生成时间戳
 
-import static com.ruoyi.web.core.config.interceptor.TrackerHandshakeInterceptor.SESSION_ID_KEY;
+import static com.ruoyi.common.constant.WebSocketConstants.SESSION_ID_KEY;
 
 @Component
 public class WebSocketEventListener {
@@ -37,31 +37,30 @@ public class WebSocketEventListener {
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
         String businessSessionId = (String) headerAccessor.getSessionAttributes().get(SESSION_ID_KEY);
 
-        // 使用 Spring WebSocket 内部的 Session ID
-        String wsSessionId = headerAccessor.getSessionId();
-
-        if (businessSessionId != null) {
-            // 1. 🚨 核心修改：从 Redis 中读取该 Session 的最新 Page 信息
-            String stateJson = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + businessSessionId);
-            String lastKnownPage = "N/A";
-
-            if (stateJson != null) {
-                try {
-                    JSONObject payload = JSONObject.parseObject(stateJson, JSONObject.class);
-                    lastKnownPage = payload.containsKey("page") ? payload.getString("page") : "N/A";
-                } catch (Exception e) {
-                    log.error("解析 Redis 状态失败:", e);
-                }
-            }
-            // 1. 核心清理操作：使用业务 ID 进行 Redis 清理
-            redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, businessSessionId);
-
-            // 2. 🚨 核心优化：发送 Offline 事件通知前端
-            sendOfflineNotification(businessSessionId, lastKnownPage);
-
-        } else {
-            log.warn("未知业务会话断开连接。WS Session ID: {}", wsSessionId);
+        // 🚨 过滤掉监控台和空 ID
+        if (businessSessionId == null || "MONITOR_CONSOLE".equals(businessSessionId) || businessSessionId.startsWith("ADMIN-")) {
+            log.debug("监控台连接正常关闭");
+            return;
         }
+
+        // 1. 🚨 核心修改：从 Redis 中读取该 Session 的最新 Page 信息
+        String stateJson = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + businessSessionId);
+        String lastKnownPage = "N/A";
+
+        if (stateJson != null) {
+            try {
+                JSONObject payload = JSONObject.parseObject(stateJson, JSONObject.class);
+                lastKnownPage = payload.containsKey("page") ? payload.getString("page") : "N/A";
+            } catch (Exception e) {
+                log.error("解析 Redis 状态失败:", e);
+            }
+        }
+        // 1. 核心清理操作：使用业务 ID 进行 Redis 清理
+        redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, businessSessionId);
+
+        // 2. 🚨 核心优化：发送 Offline 事件通知前端
+        sendOfflineNotification(businessSessionId, lastKnownPage);
+
     }
 
     /**
