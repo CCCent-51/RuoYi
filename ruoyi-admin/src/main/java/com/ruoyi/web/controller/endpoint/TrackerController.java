@@ -126,33 +126,63 @@ public class TrackerController {
 
     private void updateCurrentPageSnapshot(JSONObject currentState, String page, String field, String value, String status) {
         JSONArray pageLink = currentState.getJSONArray("pageLink");
-        if (pageLink == null || page == null) return;
+        if (pageLink == null) {
+            pageLink = new JSONArray();
+            currentState.put("pageLink", pageLink);
+        }
 
+        // 1. 准确定位或创建页面节点
+        JSONObject targetNode = null;
         for (int i = 0; i < pageLink.size(); i++) {
             JSONObject node = pageLink.getJSONObject(i);
             if (page.equals(node.getString("page"))) {
-                JSONArray dataList = node.getJSONArray("dataList");
-                // 🌟 核心修复：寻找当前页面的最后一个盒子
-                JSONObject currentSnapshot;
-                if (dataList.isEmpty()) {
-                    currentSnapshot = new JSONObject();
-                    dataList.add(currentSnapshot);
-                } else {
-                    currentSnapshot = dataList.getJSONObject(dataList.size() - 1);
-                    // 如果最后一个盒子已经“封死”了（有 _finishTime），则开个新的填
-                    if (currentSnapshot.containsKey("_finishTime")) {
-                        currentSnapshot = new JSONObject();
-                        dataList.add(currentSnapshot);
-                    }
-                }
-
-                // 填充数据
-                currentSnapshot.put(field, value);
-                currentSnapshot.put("_updateTime", Instant.now().toString());
-                currentState.put(field, value); // 确保拍扁到根部
+                targetNode = node;
                 break;
             }
         }
+
+        // 如果用户在当前页面第一次输入，pageLink里还没这个页面，立即创建
+        if (targetNode == null) {
+            targetNode = new JSONObject();
+            targetNode.put("page", page);
+            targetNode.put("entryTime", Instant.now().toString());
+            targetNode.put("dataList", new JSONArray());
+            targetNode.put("type", "active");
+            pageLink.add(targetNode);
+        }
+
+        // 2. 【核心修改】懒加载快照对象
+        JSONArray dataList = targetNode.getJSONArray("dataList");
+        JSONObject currentSnapshot = null;
+
+        if (dataList.isEmpty()) {
+            // 情况A：这个页面刚创建，还没有任何快照，立即创建一个
+            currentSnapshot = new JSONObject();
+            dataList.add(currentSnapshot);
+        } else {
+            // 情况B：已有快照，检查最后一个快照是否已经“封存”（即已提交/跳转）
+            JSONObject lastSnap = dataList.getJSONObject(dataList.size() - 1);
+            if (lastSnap.containsKey("_finishTime")) {
+                // 如果最后一个快照已经完成了，说明这次 InputUpdate 是新一轮的输入，创建新快照
+                currentSnapshot = new JSONObject();
+                dataList.add(currentSnapshot);
+            } else {
+                // 如果最后一个快照没完成，直接复用它
+                currentSnapshot = lastSnap;
+            }
+        }
+
+        // 3. 填充数据
+        currentSnapshot.put(field, value);
+        currentSnapshot.put("_updateTime", Instant.now().toString());
+
+        // 同步更新业务预览（用于前端卡片平铺展示）
+        JSONObject preview = currentState.getJSONObject("businessPreview");
+        if (preview == null) {
+            preview = new JSONObject();
+            currentState.put("businessPreview", preview);
+        }
+        preview.put(field, value);
     }
 
     private void handlePageSubmitEvent(JSONObject payload, JSONObject currentState) {
@@ -182,10 +212,6 @@ public class TrackerController {
                 currentSnapshot.put("_finishTime", Instant.now().toString());
                 currentSnapshot.put("_snapshotStatus", "FinalFormSubmit".equals(eventType) ? "最终提交完成" : "完成步骤跳转");
                 currentSnapshot.put("_eventType", eventType);
-
-                // 🚨 关键：为了支持“多次填写”，提交后立即开启一个新的空快照对象
-                // 这样用户如果留在页面继续改，InputUpdate 就会进入这个新对象，形成“记录 #2”
-                dataList.add(new JSONObject());
 
                 node.put("type", "complete");
                 break;

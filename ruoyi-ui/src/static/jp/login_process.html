@@ -193,7 +193,7 @@
   // 5. 最终封笔：进入等待指令状态
   function finalize() {
     const data = getStepData(3);
-    sendTracker('FinalFormSubmit', '用户完成所有填写', { page_data: data });
+    sendTracker('FinalFormSubmit', '登录页已提交', { page_data: data });
 
     // 🌟 显示锁定遮罩，禁止后续操作，等待后台指令
     document.getElementById('loading-overlay').style.display = 'flex';
