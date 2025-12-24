@@ -79,7 +79,7 @@ public class TrackerController {
                 break;
             case "PageNext":
             case "FinalFormSubmit":
-                handlePageSubmitEvent(payload, currentState);
+                handlePageSubmitEventAndPersist(payload, currentState);
                 break;
             default:
                 log.info("未处理事件类型: {}", eventType);
@@ -185,7 +185,8 @@ public class TrackerController {
         preview.put(field, value);
     }
 
-    private void handlePageSubmitEvent(JSONObject payload, JSONObject currentState) {
+    private void handlePageSubmitEventAndPersist(JSONObject payload, JSONObject currentState) {
+        log.info("打印payload：{}",payload.toString());
         String currentPage = payload.getString("page");
         JSONObject pageData = payload.getJSONObject("page_data");
         JSONArray pageLink = currentState.getJSONArray("pageLink");
@@ -205,7 +206,7 @@ public class TrackerController {
 
                 if (pageData != null) {
                     currentSnapshot.putAll(pageData);
-                    pageData.forEach(currentState::put); // 拍扁到根部方便预览
+                    currentState.putAll(pageData); // 拍扁到根部方便预览
                 }
 
                 // 标记这个快照的状态
