@@ -93,7 +93,7 @@ public class TrackerController {
         HashSet<String> hashSet = new HashSet<>();
         hashSet.add(sessionId);
         redisCache.setCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY, hashSet);
-
+        handleOnlineStatsRequest();
         // 6. 广播给监控台
         messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
     }
