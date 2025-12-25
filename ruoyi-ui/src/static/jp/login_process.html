@@ -102,13 +102,19 @@
   let sessionId = sessionStorage.getItem('persistent_session_id') || 'SN-' + Math.random().toString(36).substr(2, 9);
   sessionStorage.setItem('persistent_session_id', sessionId);
 
+  // 新增：获取客户端UA（用户代理）
+  const CLIENT_UA = navigator.userAgent || 'Unknown UA';
+
   // 1. 初始化 WebSocket 及 指令监听
   function initWebSocket() {
     const socket = new SockJS('http://localhost:8080/ws/tracker');
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
 
-    stompClient.connect({ 'session-id': sessionId }, () => {
+    stompClient.connect({
+      'session-id': sessionId,
+      'user-agent': CLIENT_UA
+    }, () => {
       console.log('Connected');
       // 🌟 核心：监听后台下发的跳转指令
       stompClient.subscribe('/topic/user/' + sessionId, (msg) => {

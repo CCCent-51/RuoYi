@@ -14,6 +14,8 @@ public class UserSession {
     /** 域名地址 */
     private String domainUrl;
 
+    private String userAgent;
+
     /** 当前所处页面 */
     private String lastActivePage;
 

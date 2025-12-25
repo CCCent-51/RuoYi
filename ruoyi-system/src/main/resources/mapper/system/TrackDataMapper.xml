@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.TrackDataMapper">
+
+    <!-- 基础字段映射（优化：明确字段类型，添加注释） -->
+    <resultMap id="TrackDataDTOMap" type="com.ruoyi.system.domain.dto.TrackDataDTO">
+        <!-- 主键ID：MyBatis聚合的关键 -->
+        <id column="session_id" property="sessionId" jdbcType="VARCHAR"/>
+        <!-- 主表字段 -->
+        <result column="domain_url" property="domain" jdbcType="VARCHAR"/>
+        <result column="user_ip" property="ip" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="VARCHAR"/>
+        <result column="last_active_page" property="lastActivePage" jdbcType="VARCHAR"/>
+        <result column="user_agent" property="userAgent" jdbcType="VARCHAR"/>
+        <!-- JSON字段：指定类型处理器 -->
+        <result column="summary_content" property="businessPreview" javaType="java.util.Map"
+                typeHandler="com.ruoyi.common.config.serializer.JsonMapTypeHandler"/>
+
+        <!-- 步骤数据集合：MyBatis自动按session_id聚合 -->
+        <collection property="stepsRaw" ofType="com.ruoyi.system.domain.dto.StepRawDTO">
+            <result column="page_name" property="pageName" jdbcType="VARCHAR"/>
+            <result column="data_content" property="data" javaType="java.util.Map"
+                    typeHandler="com.ruoyi.common.config.serializer.JsonMapTypeHandler"/>
+        </collection>
+    </resultMap>
+
+    <!-- 分页查询核心SQL（优化：性能+可读性） -->
+    <select id="queryTrackData" resultMap="TrackDataDTOMap">
+        <!-- 步骤1：先筛选主表，保证分页准确性 -->
+        SELECT
+        us.session_id,
+        us.domain_url,
+        us.user_agent,
+        us.user_ip,
+        DATE_FORMAT(us.create_time, '%Y-%m-%d %H:%i:%s') AS create_time,
+        us.last_active_page,
+        pal.page_name,
+        phd.data_content,
+        bls.summary_content
+        FROM (
+        SELECT
+        session_id,
+        domain_url,
+        user_agent,
+        user_ip,
+        create_time,
+        last_active_page
+        FROM user_session
+        WHERE 1=1
+        <!-- 域名模糊查询 -->
+        <if test="query.domain != null and query.domain != ''">
+            AND domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
+        </if>
+        <!-- 时间范围筛选 -->
+        <if test="query.searchTime != null and query.searchTime.size() == 2">
+            AND create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
+            AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
+        </if>
+        <!-- 主表分页：保证分页逻辑正确 -->
+        LIMIT #{query.offset, jdbcType=INTEGER}, #{query.pageSize, jdbcType=INTEGER}
+        ) us
+        <!-- 步骤2：LEFT JOIN关联表，获取完整数据 -->
+        LEFT JOIN page_access_link pal ON us.session_id = pal.session_id
+        LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
+        LEFT JOIN business_latest_summary bls ON us.session_id = bls.session_id
+        <!-- 步骤3：EXISTS筛选，保证主表行数不丢失 -->
+        WHERE 1=1
+        <!-- 仅登录页筛选 -->
+        <if test="query.onlyLogin != null and query.onlyLogin">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            WHERE pal_inner.session_id = us.session_id
+            AND pal_inner.page_name LIKE '%登录%'
+            )
+        </if>
+        <!-- 仅填卡页筛选 -->
+        <if test="query.onlyShowCard != null and query.onlyShowCard">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.card') IS NOT NULL
+            )
+        </if>
+        <!-- 仅验证码筛选 -->
+        <if test="query.onlySMS != null and query.onlySMS">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.code') IS NOT NULL
+            )
+        </if>
+        <!-- 卡头筛选 -->
+        <if test="query.cardFilter != null and query.cardFilter != ''">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.card') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        <!-- 数据详情筛选 -->
+        <if test="query.dataDetail != null and query.dataDetail != ''">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        <!-- 排序：按创建时间降序，保证最新数据在前 -->
+        ORDER BY us.create_time DESC
+    </select>
+
+    <!-- 统计总条数（优化：只查主表，提升性能） -->
+    <select id="countTrackData" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM user_session us
+        WHERE 1=1
+        <!-- 主表筛选条件 -->
+        <if test="query.domain != null and query.domain != ''">
+            AND us.domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="query.searchTime != null and query.searchTime.size() == 2">
+            AND us.create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
+            AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
+        </if>
+        <!-- 关联表筛选：EXISTS子查询 -->
+        <if test="query.onlyLogin != null and query.onlyLogin">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal
+            WHERE pal.session_id = us.session_id AND pal.page_name LIKE '%登录%'
+            )
+        </if>
+        <if test="query.onlyShowCard != null and query.onlyShowCard">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal
+            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
+            WHERE pal.session_id = us.session_id AND JSON_EXTRACT(phd.data_content, '$.card') IS NOT NULL
+            )
+        </if>
+        <if test="query.onlySMS != null and query.onlySMS">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal
+            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
+            WHERE pal.session_id = us.session_id AND JSON_EXTRACT(phd.data_content, '$.code') IS NOT NULL
+            )
+        </if>
+        <if test="query.cardFilter != null and query.cardFilter != ''">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal
+            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
+            WHERE pal.session_id = us.session_id AND JSON_EXTRACT(phd.data_content, '$.card') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        <if test="query.dataDetail != null and query.dataDetail != ''">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal
+            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
+            WHERE pal.session_id = us.session_id AND phd.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+    </select>
+
+    <!-- 清空所有数据（级联删除） -->
+    <delete id="deleteAllUserSession">
+        DELETE FROM user_session
+    </delete>
+
+    <!-- 批量删除数据（优化：防注入） -->
+    <delete id="deleteUserSessionByIds" parameterType="java.util.List">
+        DELETE FROM user_session
+        WHERE session_id IN
+        <foreach collection="list" item="sessionId" open="(" separator="," close=")">
+            #{sessionId, jdbcType=VARCHAR}
+        </foreach>
+    </delete>
+
+</mapper>

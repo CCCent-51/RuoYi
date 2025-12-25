@@ -11,6 +11,8 @@ public class BusinessLatestSummary {
     /** 关联会话ID */
     private String sessionId;
 
+    private String userAgent;
+
     /** 最新业务汇总数据（JSON字符串，完整存储businessPreview字段） */
     private String summaryContent;
 

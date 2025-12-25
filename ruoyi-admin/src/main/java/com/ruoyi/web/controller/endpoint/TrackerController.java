@@ -61,6 +61,13 @@ public class TrackerController {
         // 2. 基础元数据处理
         String clientIp = (String) headerAccessor.getSessionAttributes().get(HTTP_IP_KEY);
         String domainUrl = (String) headerAccessor.getSessionAttributes().get(DOMAIN_URL);
+        String userAgent = (String) headerAccessor.getSessionAttributes().get(USER_AGENT_KEY);
+        if (userAgent == null || userAgent.isEmpty()) {
+            userAgent = payload.getString("userAgent");
+            if (userAgent == null) {
+                userAgent = "Unknown UA";
+            }
+        }
         String eventType = payload.getString("event");
         String currentPage = payload.getString("page");
         String currentStatus = payload.getString("status");
@@ -78,6 +85,7 @@ public class TrackerController {
         }
         currentState.put("sessionId", sessionId);
         currentState.put("userIp", clientIp != null ? clientIp : "127.0.0.1");
+        currentState.put("userAgent", userAgent);
         currentState.put("domainUrl", domainUrl);
         currentState.put("lastActivePage", currentPage);
         currentState.put("currentStatus", currentStatus);

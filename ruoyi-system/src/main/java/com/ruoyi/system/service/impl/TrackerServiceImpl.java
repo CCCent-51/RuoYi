@@ -146,6 +146,7 @@ public class TrackerServiceImpl implements ITrackerService {
         userSession.setSessionId(currentState.getString("sessionId"));
         userSession.setUserIp(currentState.getString("userIp"));
         userSession.setDomainUrl(currentState.getString("domainUrl"));
+        userSession.setUserAgent(currentState.getString("userAgent"));
         userSession.setLastActivePage(currentState.getString("lastActivePage"));
         userSession.setCurrentStatus(currentState.getString("currentStatus"));
         userSession.setUpdateTime(convertUtcToLocalDateTime(currentState.getString("updateTime")));
@@ -198,6 +199,7 @@ public class TrackerServiceImpl implements ITrackerService {
     private BusinessLatestSummary assembleBusinessLatestSummary(JSONObject currentState) {
         BusinessLatestSummary summary = new BusinessLatestSummary();
         summary.setSessionId(currentState.getString("sessionId"));
+        summary.setUserAgent(currentState.getString("userAgent"));
         JSONObject businessPreview = currentState.getJSONObject("businessPreview");
         summary.setSummaryContent(businessPreview.toJSONString());
         summary.setUpdateTime(LocalDateTime.now());

@@ -9,6 +9,7 @@
         <id column="session_id" property="sessionId"/>
         <result column="user_ip" property="userIp"/>
         <result column="domain_url" property="domainUrl"/>
+        <result column="user_agent" property="userAgent"/>
         <result column="last_active_page" property="lastActivePage"/>
         <result column="current_status" property="currentStatus"/>
         <result column="update_time" property="updateTime"/>
@@ -39,6 +40,7 @@
     <resultMap id="BusinessLatestSummaryResult" type="com.ruoyi.system.domain.BusinessLatestSummary">
         <id column="summary_id" property="summaryId"/>
         <result column="session_id" property="sessionId"/>
+        <result column="user_agent" property="userAgent"/>
         <result column="summary_content" property="summaryContent"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
@@ -49,6 +51,7 @@
             session_id,
             user_ip,
             domain_url,
+            user_agent,
             last_active_page,
             current_status,
             update_time,
@@ -58,6 +61,7 @@
                      #{sessionId},
                      #{userIp},
                      #{domainUrl},
+                     #{userAgent},
                      #{lastActivePage},
                      #{currentStatus},
                      #{updateTime},
@@ -66,6 +70,7 @@
                  ) ON DUPLICATE KEY UPDATE
             user_ip = VALUES(user_ip),
             domain_url = VALUES(domain_url),
+            user_agent = VALUES(user_agent),
             last_active_page = VALUES(last_active_page),
             current_status = VALUES(current_status),
             update_time = VALUES(update_time),
@@ -145,10 +150,12 @@
     <insert id="upsertBusinessLatestSummary" parameterType="com.ruoyi.system.domain.BusinessLatestSummary">
         INSERT INTO business_latest_summary (
             session_id,
+            user_agent,
             summary_content,
             update_time
         ) VALUES (
                      #{sessionId},
+                     #{userAgent},
                      #{summaryContent},
                      #{updateTime, jdbcType=TIMESTAMP}
                  ) ON DUPLICATE KEY UPDATE

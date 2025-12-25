@@ -35,13 +35,15 @@ public class TrackerHandshakeInterceptor extends HttpSessionHandshakeInterceptor
 
             attributes.put(DOMAIN_URL, getDomainUrl(httpServletRequest));
 
+            String userAgent = UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams().getFirst(USER_AGENT_KEY);
+            if (userAgent == null || userAgent.isEmpty()) {
+                userAgent = httpServletRequest.getHeader("user-agent");
+            }
+            attributes.put(USER_AGENT_KEY, userAgent);
+
             // 2. 🚨 多维度获取 Session ID
-            // 途径 A: URL 参数 (标准做法)
+            // URL 参数 (标准做法)
             String sessionId = UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams().getFirst(SESSION_ID_KEY);
-
-            // 途径 B: 如果 URL 没拿到，从 Header 拿 (SockJS 兼容)
-
-            // 途径 C: 从自定义 Header 拿
             if (sessionId == null || sessionId.isEmpty()) {
                 sessionId = httpServletRequest.getHeader("X-Session-Id");
             }
