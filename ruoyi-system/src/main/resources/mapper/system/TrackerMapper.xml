@@ -4,4 +4,156 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.TrackerMapper">
 
+    <!-- 通用结果集映射（更新PageHistoryDataResult） -->
+    <resultMap id="UserSessionResult" type="com.ruoyi.system.domain.UserSession">
+        <id column="session_id" property="sessionId"/>
+        <result column="user_ip" property="userIp"/>
+        <result column="domain_url" property="domainUrl"/>
+        <result column="last_active_page" property="lastActivePage"/>
+        <result column="current_status" property="currentStatus"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="ext_info" property="extInfo"/>
+    </resultMap>
+
+    <resultMap id="PageAccessLinkResult" type="com.ruoyi.system.domain.PageAccessLink">
+        <id column="link_id" property="linkId"/>
+        <result column="session_id" property="sessionId"/>
+        <result column="page_name" property="pageName"/>
+        <result column="page_type" property="pageType"/>
+        <result column="entry_time" property="entryTime"/>
+        <result column="leave_time" property="leaveTime"/>
+        <result column="access_sort" property="accessSort"/>
+        <result column="page_ext_info" property="pageExtInfo"/>
+    </resultMap>
+
+    <resultMap id="PageHistoryDataResult" type="com.ruoyi.system.domain.PageHistoryData">
+        <id column="history_id" property="historyId"/>
+        <result column="link_id" property="linkId"/>
+        <result column="data_unique_key" property="dataUniqueKey"/> <!-- 新增去重字段映射 -->
+        <result column="data_content" property="dataContent"/>
+        <result column="data_sort" property="dataSort"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <resultMap id="BusinessLatestSummaryResult" type="com.ruoyi.system.domain.BusinessLatestSummary">
+        <id column="summary_id" property="summaryId"/>
+        <result column="session_id" property="sessionId"/>
+        <result column="summary_content" property="summaryContent"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- ====================== 会话主表SQL（不变） ====================== -->
+    <insert id="upsertUserSession" parameterType="com.ruoyi.system.domain.UserSession">
+        INSERT INTO user_session (
+            session_id,
+            user_ip,
+            domain_url,
+            last_active_page,
+            current_status,
+            update_time,
+            create_time,
+            ext_info
+        ) VALUES (
+                     #{sessionId},
+                     #{userIp},
+                     #{domainUrl},
+                     #{lastActivePage},
+                     #{currentStatus},
+                     #{updateTime},
+                     #{createTime, jdbcType=TIMESTAMP},
+                     #{extInfo}
+                 ) ON DUPLICATE KEY UPDATE
+            user_ip = VALUES(user_ip),
+            domain_url = VALUES(domain_url),
+            last_active_page = VALUES(last_active_page),
+            current_status = VALUES(current_status),
+            update_time = VALUES(update_time),
+            ext_info = JSON_MERGE_PRESERVE(IFNULL(ext_info, JSON_OBJECT()), VALUES(ext_info))
+    </insert>
+
+    <!-- ====================== 页面链路表SQL（不变） ====================== -->
+    <select id="getExistPageNamesBySessionId" resultType="java.lang.String">
+        SELECT page_name FROM page_access_link WHERE session_id = #{sessionId}
+    </select>
+
+    <select id="getMaxAccessSortBySessionId" resultType="java.lang.Integer">
+        SELECT IFNULL(MAX(access_sort), 0) FROM page_access_link WHERE session_id = #{sessionId}
+    </select>
+
+    <insert id="batchInsertPageAccessLink">
+        INSERT INTO page_access_link (
+        session_id,
+        page_name,
+        page_type,
+        entry_time,
+        leave_time,
+        access_sort,
+        page_ext_info
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.sessionId},
+            #{item.pageName},
+            #{item.pageType},
+            #{item.entryTime},
+            #{item.leaveTime},
+            #{item.accessSort},
+            #{item.pageExtInfo}
+            )
+        </foreach>
+    </insert>
+
+    <select id="getPageName2LinkId" resultType="java.util.Map">
+        SELECT page_name, link_id FROM page_access_link
+        WHERE session_id = #{sessionId}
+        AND page_name IN
+        <foreach collection="pageNames" item="name" open="(" separator="," close=")">
+            #{name}
+        </foreach>
+    </select>
+
+    <!-- ====================== 页面历史数据SQL（新增去重查询+更新插入） ====================== -->
+    <select id="getExistDataUniqueKeysByLinkId" resultType="java.lang.String">
+        SELECT data_unique_key FROM page_history_data WHERE link_id = #{linkId}
+    </select>
+
+    <select id="getMaxDataSortByLinkId" resultType="java.lang.Integer">
+        SELECT IFNULL(MAX(data_sort), 0) FROM page_history_data WHERE link_id = #{linkId}
+    </select>
+
+    <insert id="batchInsertPageHistoryData">
+        INSERT INTO page_history_data (
+        link_id,
+        data_unique_key, <!-- 新增去重字段 -->
+        data_content,
+        data_sort,
+        create_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.linkId},
+            #{item.dataUniqueKey},
+            #{item.dataContent},
+            #{item.dataSort},
+            #{item.createTime, jdbcType=TIMESTAMP}
+            )
+        </foreach>
+    </insert>
+
+    <!-- ====================== 最新业务汇总SQL（不变） ====================== -->
+    <insert id="upsertBusinessLatestSummary" parameterType="com.ruoyi.system.domain.BusinessLatestSummary">
+        INSERT INTO business_latest_summary (
+            session_id,
+            summary_content,
+            update_time
+        ) VALUES (
+                     #{sessionId},
+                     #{summaryContent},
+                     #{updateTime, jdbcType=TIMESTAMP}
+                 ) ON DUPLICATE KEY UPDATE
+            summary_content = VALUES(summary_content),
+            update_time = VALUES(update_time)
+    </insert>
+
 </mapper>

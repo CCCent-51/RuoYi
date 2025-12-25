@@ -322,7 +322,7 @@ export default {
         });
       } else if (cmd === 'disconnect') {
         this.$confirm('确定切断该会话连接吗?', '警告', { type: 'error' }).then(() => {
-          this.sendRemoteCommand(user.sessionId, 'disconnect');
+          this.stompClient.send("/app/disconnect",{}, user.sessionId);
         });
       } else {
         this.sendRemoteCommand(user.sessionId, cmd);

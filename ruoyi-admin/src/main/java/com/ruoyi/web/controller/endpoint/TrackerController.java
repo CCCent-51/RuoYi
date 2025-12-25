@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.system.service.IOnlineUserService;
+import com.ruoyi.system.service.ITrackerService;
 import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,8 +20,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 import java.time.Instant;
 import java.util.*;
 
-import static com.ruoyi.common.constant.WebSocketConstants.HTTP_IP_KEY;
-import static com.ruoyi.common.constant.WebSocketConstants.SESSION_ID_KEY;
+import static com.ruoyi.common.constant.WebSocketConstants.*;
 
 @Controller
 public class TrackerController {
@@ -35,6 +35,9 @@ public class TrackerController {
 
     @Autowired
     private RedisCache redisCache;
+
+    @Autowired
+    private ITrackerService trackerService;
 
     @MessageMapping("/receive_data")
     public void handleUserMessage(String message, SimpMessageHeaderAccessor headerAccessor) {
@@ -57,14 +60,25 @@ public class TrackerController {
 
         // 2. 基础元数据处理
         String clientIp = (String) headerAccessor.getSessionAttributes().get(HTTP_IP_KEY);
+        String domainUrl = (String) headerAccessor.getSessionAttributes().get(DOMAIN_URL);
         String eventType = payload.getString("event");
         String currentPage = payload.getString("page");
         String currentStatus = payload.getString("status");
 
         // 3. 获取/初始化 Redis 状态对象
         JSONObject currentState = getOrCreateCurrentState(sessionId);
+        JSONArray pageLink = currentState.getJSONArray("pageLink");
+        if (pageLink != null && !pageLink.isEmpty()) {
+            for (int i = 0; i < pageLink.size(); i++) {
+                JSONObject node = pageLink.getJSONObject(i);
+                if (!node.containsKey("type") || node.getString("type") == null || node.getString("type").trim().isEmpty()) {
+                    node.put("type", "active"); // 默认为active
+                }
+            }
+        }
         currentState.put("sessionId", sessionId);
         currentState.put("userIp", clientIp != null ? clientIp : "127.0.0.1");
+        currentState.put("domainUrl", domainUrl);
         currentState.put("lastActivePage", currentPage);
         currentState.put("currentStatus", currentStatus);
         currentState.put("updateTime", Instant.now().toString());
@@ -120,6 +134,7 @@ public class TrackerController {
             targetNode.put("entryTime", Instant.now().toString());
             targetNode.put("dataList", new JSONArray());
             targetNode.getJSONArray("dataList").add(new JSONObject()); // 开启首个快照
+            targetNode.put("type", "active");
             pageLink.add(targetNode);
         }
     }
@@ -176,56 +191,88 @@ public class TrackerController {
         currentSnapshot.put(field, value);
         currentSnapshot.put("_updateTime", Instant.now().toString());
 
-        // 同步更新业务预览（用于前端卡片平铺展示）
         JSONObject preview = currentState.getJSONObject("businessPreview");
         if (preview == null) {
             preview = new JSONObject();
-            currentState.put("businessPreview", preview);
+            currentState.put("businessPreview", preview); // 确保写入currentState
         }
-        preview.put(field, value);
+        // 2. 仅当value非空时更新（避免空值覆盖）
+        if (value != null && !value.trim().isEmpty()) {
+            preview.put(field, value);
+            // 额外：同步更新currentState的根字段（和PageNext逻辑对齐）
+            currentState.put(field, value);
+        }
+        // 3. 强制回写currentState（防止引用丢失）
+        currentState.put("businessPreview", preview);
     }
 
     private void handlePageSubmitEventAndPersist(JSONObject payload, JSONObject currentState) {
-        log.info("打印payload：{}",payload.toString());
         String currentPage = payload.getString("page");
+        if (currentPage == null || currentPage.trim().isEmpty()) {
+            log.warn("提交事件缺少当前页面信息，无法更新页面类型");
+            return;
+        }
         JSONObject pageData = payload.getJSONObject("page_data");
         JSONArray pageLink = currentState.getJSONArray("pageLink");
-        String eventType = payload.getString("event"); // 获取事件类型
+        String eventType = payload.getString("event");
 
-        if (pageLink == null) return;
+        if (pageLink == null || pageLink.isEmpty()) {
+            log.warn("当前会话无页面链路数据，无法更新页面类型");
+            return;
+        }
 
+        boolean pageFound = false; // 标记是否找到匹配页面
         for (int i = 0; i < pageLink.size(); i++) {
             JSONObject node = pageLink.getJSONObject(i);
             if (currentPage.equals(node.getString("page"))) {
                 JSONArray dataList = node.getJSONArray("dataList");
                 if (dataList == null) dataList = new JSONArray();
 
-                // 🚨 逻辑优化：填充当前正在填写的快照
                 if (dataList.isEmpty()) dataList.add(new JSONObject());
                 JSONObject currentSnapshot = dataList.getJSONObject(dataList.size() - 1);
 
-                if (pageData != null) {
+                if (pageData != null && !pageData.isEmpty()) {
                     currentSnapshot.putAll(pageData);
-                    currentState.putAll(pageData); // 拍扁到根部方便预览
+                    // 1. 根字段赋值（原有逻辑）
+                    currentState.putAll(pageData);
+                    // 2. 合并到businessPreview（关键：避免覆盖已有数据）
+                    JSONObject preview = currentState.getJSONObject("businessPreview");
+                    if (preview == null) preview = new JSONObject();
+                    preview.putAll(pageData); // 合并pageData到preview
+                    currentState.put("businessPreview", preview); // 强制回写
                 }
 
-                // 标记这个快照的状态
                 currentSnapshot.put("_finishTime", Instant.now().toString());
                 currentSnapshot.put("_snapshotStatus", "FinalFormSubmit".equals(eventType) ? "最终提交完成" : "完成步骤跳转");
                 currentSnapshot.put("_eventType", eventType);
 
+                // 强制更新为complete，确保类型无误
                 node.put("type", "complete");
+                pageFound = true;
                 break;
             }
         }
+
+        if (!pageFound) {
+            log.warn("未找到当前提交的页面[{}]，无法更新页面类型", currentPage);
+        }
+
+        trackerService.asyncPersistToDb(currentState);
     }
 
     private JSONObject getOrCreateCurrentState(String sessionId) {
         Object state = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId);
+        JSONObject currentState;
         if (state != null) {
-            return JSONObject.parseObject(state.toString());
+            currentState = JSONObject.parseObject(state.toString());
+        } else {
+            currentState = new JSONObject();
         }
-        return new JSONObject();
+        // ========== 强制初始化businessPreview ==========
+        if (currentState.getJSONObject("businessPreview") == null) {
+            currentState.put("businessPreview", new JSONObject());
+        }
+        return currentState;
     }
 
     @EventListener

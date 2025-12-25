@@ -14,8 +14,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.List;
 
-import static com.ruoyi.common.constant.WebSocketConstants.HTTP_IP_KEY;
-import static com.ruoyi.common.constant.WebSocketConstants.SESSION_ID_KEY;
+import static com.ruoyi.common.constant.WebSocketConstants.*;
 
 @Component
 public class TrackerHandshakeInterceptor extends HttpSessionHandshakeInterceptor {
@@ -33,6 +32,8 @@ public class TrackerHandshakeInterceptor extends HttpSessionHandshakeInterceptor
 
             // 1. 获取 IP
             attributes.put(HTTP_IP_KEY, getClientIp(httpServletRequest));
+
+            attributes.put(DOMAIN_URL, getDomainUrl(httpServletRequest));
 
             // 2. 🚨 多维度获取 Session ID
             // 途径 A: URL 参数 (标准做法)
@@ -62,6 +63,37 @@ public class TrackerHandshakeInterceptor extends HttpSessionHandshakeInterceptor
             return true; // 始终允许握手，不要拦截
         }
         return true;
+    }
+
+    private String getDomainUrl(HttpServletRequest httpServletRequest) {
+        // 优先从反向代理头信息中获取（更可靠）
+        String domain = httpServletRequest.getHeader("X-Forwarded-Host");
+
+        if (domain == null || domain.isEmpty()) {
+            domain = httpServletRequest.getHeader("X-Original-Host");
+        }
+
+        if (domain == null || domain.isEmpty()) {
+            domain = httpServletRequest.getHeader("Host");
+        }
+
+        if (domain == null || domain.isEmpty()) {
+            domain = httpServletRequest.getServerName();
+        }
+
+        // 清理域名：去除端口和多余内容
+        if (domain != null) {
+            // 处理多个域名的情况（如负载均衡）
+            if (domain.contains(",")) {
+                domain = domain.split(",")[0].trim();
+            }
+            // 去除端口号
+//            if (domain.contains(":")) {
+//                domain = domain.split(":")[0];
+//            }
+        }
+
+        return (domain != null && !domain.isEmpty()) ? domain : "unknown-domain";
     }
 
     private String getClientIp(HttpServletRequest request) {
