@@ -2,12 +2,12 @@
  * 价格模式枚举与下拉选项
  */
 export const PriceModeEnum = {
-  'M': '托管(低价)',
+  'M': '托管(底价)',
   'B': 'bidding',
 } as const;
 
 export const PriceModeOptions = [
-  { label: '托管(低价)', value: 'M' },
+  { label: '托管(底价)', value: 'M' },
   { label: 'bidding', value: 'B' },
 ];
 

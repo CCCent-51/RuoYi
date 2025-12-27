@@ -82,7 +82,7 @@ const AdSlotList: React.FC = () => {
       ),
     },
     {
-      title: '广告位低价(元)',
+      title: '广告位底价(元)',
       dataIndex: 'floorPrice',
       valueType: 'money',
       hideInSearch: true,

@@ -10,8 +10,8 @@ declare namespace API {
     slotName?: string; // 广告位名称
     adType?: string; // B:Banner，N:信息流广告，S:开屏广告，R:激励视频广告，I:插屏广告，M:互推盒子广告
     status?: string; // 0=启用，1=未启用
-    priceMode?: string; // M=托管(低价), B=bidding
-    floorPrice?: number; // 广告位低价（元，保留2位小数）
+    priceMode?: string; // M=托管(底价), B=bidding
+    floorPrice?: number; // 广告位底价（元，保留2位小数）
     remark?: string; // 备注
     delFlag?: string; // 删除标志
     createBy?: string; // 创建人（列表显示，编辑页面不展示）

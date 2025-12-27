@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * 价格模式枚举
  * 
- * M = 托管(低价)
+ * M = 托管(底价)
  * B = bidding
  * 
  * @author ruoyi
@@ -14,7 +14,7 @@ import java.util.Map;
  */
 public enum PriceMode
 {
-    MANAGED("M", "托管(低价)"),
+    MANAGED("M", "托管(底价)"),
     BIDDING("B", "bidding");
 
     private final String code;

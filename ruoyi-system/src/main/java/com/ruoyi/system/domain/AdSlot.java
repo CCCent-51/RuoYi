@@ -32,12 +32,12 @@ public class AdSlot extends BaseEntity
     @Excel(name = "广告类型", readConverterExp = "B=Banner,N=信息流广告,S=开屏广告,R=激励视频广告,I=插屏广告,M=互推盒子广告")
     private String adType;
 
-    /** 价格模式（M=托管(低价), B=bidding） */
-    @Excel(name = "价格模式", readConverterExp = "M=托管(低价),B=bidding")
+    /** 价格模式（M=托管(底价), B=bidding） */
+    @Excel(name = "价格模式", readConverterExp = "M=托管(底价),B=bidding")
     private String priceMode;
 
-    /** 广告位低价（元，保留2位小数） */
-    @Excel(name = "广告位低价(元)", scale = 2, cellType = ColumnType.NUMERIC)
+    /** 广告位底价（元，保留2位小数） */
+    @Excel(name = "广告位底价(元)", scale = 2, cellType = ColumnType.NUMERIC)
     private BigDecimal floorPrice;
 
     /** 状态（0启用 1未启用） */

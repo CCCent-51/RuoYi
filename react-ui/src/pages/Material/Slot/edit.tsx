@@ -93,12 +93,12 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         />
         <ProFormDigit
           name="floorPrice"
-          label="广告位低价(元)"
+          label="广告位底价(元)"
           rules={[
-            { required: true, message: '请输入广告位低价' },
-            { type: 'number', min: 0, message: '广告位低价必须大于等于0' },
+            { required: true, message: '请输入广告位底价' },
+            { type: 'number', min: 0, message: '广告位底价必须大于等于0' },
           ]}
-          placeholder="请输入广告位低价（元）"
+          placeholder="请输入广告位底价（元）"
           fieldProps={{
             min: 0,
             precision: 2,
