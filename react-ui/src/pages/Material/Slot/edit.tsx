@@ -3,6 +3,7 @@ import { Modal } from 'antd';
 import { ProForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { AdTypeOptions } from '@/enums/adType';
 import { AdSlotStatusOptions } from '@/enums/adSlotStatus';
+import { PriceModeOptions } from '@/enums/priceMode';
 
 export type UpdateFormProps = {
   onSubmit: (values: API.AdSlot) => Promise<void>;
@@ -82,6 +83,27 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           options={AdTypeOptions}
           rules={[{ required: true, message: '请选择广告类型' }]}
           placeholder="请选择广告类型"
+        />
+        <ProFormSelect
+          name="priceMode"
+          label="价格模式"
+          options={PriceModeOptions}
+          rules={[{ required: true, message: '请选择价格模式' }]}
+          placeholder="请选择价格模式"
+        />
+        <ProFormDigit
+          name="floorPrice"
+          label="广告位低价(元)"
+          rules={[
+            { required: true, message: '请输入广告位低价' },
+            { type: 'number', min: 0, message: '广告位低价必须大于等于0' },
+          ]}
+          placeholder="请输入广告位低价（元）"
+          fieldProps={{
+            min: 0,
+            precision: 2,
+            step: 0.01,
+          }}
         />
         <ProFormSelect
           name="status"

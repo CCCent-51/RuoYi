@@ -5,6 +5,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
+import java.math.BigDecimal;
 
 /**
  * 广告位对象 ad_slot
@@ -30,6 +31,14 @@ public class AdSlot extends BaseEntity
     /** 广告类型（B:Banner，N:信息流广告，S:开屏广告，R:激励视频广告，I:插屏广告，M:互推盒子广告） */
     @Excel(name = "广告类型", readConverterExp = "B=Banner,N=信息流广告,S=开屏广告,R=激励视频广告,I=插屏广告,M=互推盒子广告")
     private String adType;
+
+    /** 价格模式（M=托管(低价), B=bidding） */
+    @Excel(name = "价格模式", readConverterExp = "M=托管(低价),B=bidding")
+    private String priceMode;
+
+    /** 广告位低价（元，保留2位小数） */
+    @Excel(name = "广告位低价(元)", scale = 2, cellType = ColumnType.NUMERIC)
+    private BigDecimal floorPrice;
 
     /** 状态（0启用 1未启用） */
     @Excel(name = "状态", readConverterExp = "0=启用,1=未启用")
@@ -78,6 +87,26 @@ public class AdSlot extends BaseEntity
         return adType;
     }
 
+    public void setPriceMode(String priceMode)
+    {
+        this.priceMode = priceMode;
+    }
+
+    public String getPriceMode()
+    {
+        return priceMode;
+    }
+
+    public void setFloorPrice(BigDecimal floorPrice)
+    {
+        this.floorPrice = floorPrice;
+    }
+
+    public BigDecimal getFloorPrice()
+    {
+        return floorPrice;
+    }
+
     public void setStatus(String status) 
     {
         this.status = status;
@@ -105,6 +134,8 @@ public class AdSlot extends BaseEntity
             .append("slotId", getSlotId())
             .append("slotName", getSlotName())
             .append("adType", getAdType())
+            .append("priceMode", getPriceMode())
+            .append("floorPrice", getFloorPrice())
             .append("status", getStatus())
             .append("delFlag", getDelFlag())
             .append("createBy", getCreateBy())

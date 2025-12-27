@@ -11,6 +11,7 @@ import {
 } from '@/services/adslot';
 import { AdTypeEnum, AdTypeOptions, getAdTypeName } from '@/enums/adType';
 import { AdSlotStatusEnum, getAdSlotStatusName } from '@/enums/adSlotStatus';
+import { PriceModeOptions, getPriceModeName } from '@/enums/priceMode';
 import UpdateForm from './edit';
 
 const AdSlotList: React.FC = () => {
@@ -63,6 +64,32 @@ const AdSlotList: React.FC = () => {
         const statusName = getAdSlotStatusName(record.status);
         const color = record.status === '0' ? 'green' : 'default';
         return <Tag color={color}>{statusName}</Tag>;
+      },
+    },
+    {
+      title: '价格模式',
+      dataIndex: 'priceMode',
+      valueType: 'select',
+      render: (_, record) => <span>{getPriceModeName(record.priceMode)}</span>,
+      renderFormItem: () => (
+        <Select placeholder="请选择价格模式" allowClear>
+          {PriceModeOptions.map(option => (
+            <Select.Option key={option.value} value={option.value}>
+              {option.label}
+            </Select.Option>
+          ))}
+        </Select>
+      ),
+    },
+    {
+      title: '广告位低价(元)',
+      dataIndex: 'floorPrice',
+      valueType: 'money',
+      hideInSearch: true,
+      render: (_, record) => {
+        if (record.floorPrice === null || record.floorPrice === undefined) return '-';
+        const num = Number(record.floorPrice);
+        return num.toFixed(2);
       },
     },
     {

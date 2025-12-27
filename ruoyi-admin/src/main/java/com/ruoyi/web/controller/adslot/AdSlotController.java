@@ -64,6 +64,7 @@ public class AdSlotController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody AdSlot adSlot)
     {
+        logger.debug("AdSlotController.add received AdSlot: {}", adSlot);
         // 验证广告位ID是否已存在
         if (adSlotService.checkSlotIdExists(adSlot.getSlotId(), null))
         {
@@ -82,6 +83,7 @@ public class AdSlotController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody AdSlot adSlot)
     {
+        logger.debug("AdSlotController.edit received AdSlot: {}", adSlot);
         // 验证广告位ID是否已存在（排除自身）
         if (adSlotService.checkSlotIdExists(adSlot.getSlotId(), adSlot.getId()))
         {
