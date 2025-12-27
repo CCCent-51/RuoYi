@@ -55,6 +55,13 @@
             <artifactId>ruoyi-quartz</artifactId>
         </dependency>
 
+        <!-- ** aop切面日志 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+            <version>2.5.15</version>
+        </dependency>
+
         <!-- 代码生成-->
         <dependency>
             <groupId>com.ruoyi</groupId>
