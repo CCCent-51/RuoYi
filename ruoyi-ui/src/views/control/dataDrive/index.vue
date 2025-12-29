@@ -184,7 +184,6 @@
     >
       <div class="m-head">
         <span>预览</span>
-        <i class="el-icon-close" @click="dialogVisible = false"></i>
       </div>
 
       <div class="m-body" v-if="currentRow">

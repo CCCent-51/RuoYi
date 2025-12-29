@@ -44,7 +44,8 @@ public class WebSocketEventListener {
         }
 
         // 1. 🚨 核心修改：从 Redis 中读取该 Session 的最新 Page 信息
-        String stateJson = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + businessSessionId);
+        Object cacheObject = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + businessSessionId);
+        String stateJson = JSONObject.parseObject(JSONObject.toJSONString(cacheObject), String.class);
         String lastKnownPage = "N/A";
 
         if (stateJson != null) {

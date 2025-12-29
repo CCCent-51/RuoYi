@@ -50,7 +50,7 @@ public class IpCountryUtil {
             if (!response.isSuccessful()) {
                 throw new IOException("API请求失败，状态码：" + response.code());
             }
-            String responseBody = response.body().string();
+            String responseBody = response.body() != null ? response.body().string() : null;
             JsonNode jsonNode = OBJECT_MAPPER.readTree(responseBody);
 
             // 4. 提取国家字段（country_name为国家全称，country为缩写如CN）

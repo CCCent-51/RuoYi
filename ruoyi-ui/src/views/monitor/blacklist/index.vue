@@ -1,46 +1,42 @@
 <template>
-  <div class="blacklist-container">
+  <div class="access-config-container">
     <div class="action-bar">
       <div class="bar-left">
         <el-button size="small" @click="handleRefresh" :loading="loading">刷新</el-button>
-        <el-button type="primary" size="small" class="btn-blue" @click="handleAdd">新增</el-button>
+        <el-button type="primary" size="small" class="btn-blue" @click="handleAdd">新增配置</el-button>
         <el-button
           type="danger"
           size="small"
           class="btn-red-plain"
           :disabled="!selectedRows.length"
           @click="handleBatchDelete"
-        >删除</el-button>
+        >批量删除</el-button>
 
         <div class="search-item">
-          <span class="label">类型</span>
-          <el-select v-model="searchForm.type" size="small" placeholder="选择搜索" style="width: 120px" clearable>
-            <el-option label="黑名单" value="black" />
-          </el-select>
+          <span class="label">域名</span>
+          <el-input
+            v-model="searchForm.domainName"
+            placeholder="请输入域名查询"
+            size="small"
+            style="width: 200px"
+            clearable
+          />
         </div>
 
         <div class="search-item">
-          <span class="label">IP来源</span>
-          <el-select v-model="searchForm.source" size="small" placeholder="选择搜索" style="width: 120px" clearable>
-            <el-option label="手动添加" value="手动添加" />
-            <el-option label="系统采集" value="系统采集" />
+          <span class="label">配置状态</span>
+          <el-select v-model="searchForm.status" size="small" placeholder="全部状态" style="width: 120px" clearable>
+            <el-option label="启用" value="1" />
+            <el-option label="禁用" value="0" />
           </el-select>
         </div>
       </div>
 
       <div class="bar-center">
-        <span class="warn-text">只针对前端源码的IP访问，对后台登录没有影响</span>
+        <span class="warn-text">域名访问配置管理（含国家黑名单/设备拦截/IP类型拦截）</span>
       </div>
 
       <div class="bar-right">
-        <el-input
-          v-model="searchForm.ipOrAdder"
-          placeholder="IP地址、添加者"
-          size="small"
-          style="width: 180px"
-          clearable
-          @keyup.enter.native="handleSearch"
-        />
         <el-button type="primary" size="small" class="btn-blue" @click="handleSearch">搜索</el-button>
       </div>
     </div>
@@ -55,43 +51,104 @@
       >
         <el-table-column type="selection" width="50" align="center" />
 
-        <el-table-column label="IP地址" align="center" min-width="180">
+        <el-table-column prop="configName" label="配置名称" align="center" min-width="150" show-overflow-tooltip />
+
+        <el-table-column prop="domainName" label="域名" align="center" min-width="200" show-overflow-tooltip>
           <template slot-scope="scope">
-            <span class="ip-tag" title="点击复制" @click="copyText(scope.row.ipAddress)">
-              {{ scope.row.ipAddress }}
+            <span class="domain-tag" title="点击复制域名" @click="copyText(scope.row.domainName)">
+              {{ scope.row.domainName }}
             </span>
           </template>
         </el-table-column>
 
-        <el-table-column label="类型" align="center" width="100">
-          <template>
-            <span class="tag-black">黑名单</span>
+        <el-table-column label="配置状态" align="center" width="100">
+          <template slot-scope="scope">
+            <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
+              {{ scope.row.status === 1 ? '启用' : '禁用' }}
+            </el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column label="IP来源" align="center" width="120">
+        <el-table-column label="国家黑名单" align="center" min-width="180" show-overflow-tooltip>
           <template slot-scope="scope">
-            <span class="tag-purple">{{ scope.row.ipSource }}</span>
-          </template>
-        </el-table-column>
-
-        <el-table-column prop="adder" label="添加者" align="center" width="120" />
-
-        <el-table-column prop="description" label="描述" align="center" min-width="150" show-overflow-tooltip />
-
-        <el-table-column label="创建时间" align="center" width="180">
-          <template slot-scope="scope">
-            <div class="time-cell">
-              {{ scope.row.createTime }}
-              <i class="el-icon-caret-bottom sort-icon"></i>
+            <div v-if="scope.row.countryBlackList && scope.row.countryBlackList.length > 0">
+              <el-tag
+                v-for="(country, index) in scope.row.countryBlackList"
+                :key="index"
+                size="mini"
+                class="country-tag"
+              >
+                {{ country }}
+              </el-tag>
             </div>
+            <span v-else class="empty-text">无配置</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" align="center" width="150" fixed="right">
+        <el-table-column label="设备拦截" align="center" min-width="180" show-overflow-tooltip>
           <template slot-scope="scope">
-            <el-button type="text" class="btn-edit" @click="handleEdit(scope.row)">编辑</el-button>
-            <el-button type="text" class="btn-delete" @click="handleDelete(scope.row)">删除</el-button>
+            <div v-if="scope.row.clientInterceptList && scope.row.clientInterceptList.length > 0">
+              <el-tag
+                v-for="(client, index) in scope.row.clientInterceptList"
+                :key="index"
+                size="mini"
+                class="client-tag"
+              >
+                {{ client }}
+              </el-tag>
+            </div>
+            <span v-else class="empty-text">无配置</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="IP类型拦截" align="center" min-width="180" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <div v-if="scope.row.ipTypeInterceptList && scope.row.ipTypeInterceptList.length > 0">
+              <el-tag
+                v-for="(ipType, index) in scope.row.ipTypeInterceptList"
+                :key="index"
+                size="mini"
+                class="ip-type-tag"
+              >
+                {{ ipType }}
+              </el-tag>
+            </div>
+            <span v-else class="empty-text">无配置</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="createBy" label="创建人" align="center" width="120" />
+
+        <el-table-column prop="createTime" label="创建时间" align="center" width="180">
+          <template slot-scope="scope">
+            {{ scope.row.createTime ? formatDate(scope.row.createTime) : '-' }}
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" align="center" width="180" fixed="right">
+          <template slot-scope="scope">
+            <el-button
+              type="text"
+              class="btn-edit"
+              @click="handleEdit(scope.row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              type="text"
+              class="btn-toggle"
+              :style="{color: scope.row.status === 1 ? '#d92550' : '#28a745'}"
+              @click="handleToggleStatus(scope.row)"
+            >
+              {{ scope.row.status === 1 ? '禁用' : '启用' }}
+            </el-button>
+            <el-button
+              type="text"
+              class="btn-delete"
+              @click="handleDelete(scope.row)"
+            >
+              删除
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -104,163 +161,561 @@
           :page-sizes="[10, 20, 50, 100]"
           :page-size="pagination.pageSize"
           layout="total, sizes, prev, pager, next, jumper"
-          :total="filteredData.length"
+          :total="totalCount"
         />
       </div>
     </div>
 
+    <!-- 新增/编辑配置弹窗 -->
     <el-dialog
-      :title="dialogMode === 'add' ? '新增黑名单' : '编辑黑名单'"
+      :title="dialogMode === 'add' ? '新增域名访问配置' : '编辑域名访问配置'"
       :visible.sync="dialogVisible"
-      width="450px"
+      width="650px"
       append-to-body
+      :close-on-click-modal="false"
     >
-      <el-form :model="form" label-width="80px" size="small">
-        <el-form-item label="IP地址">
-          <el-input v-model="form.ipAddress" placeholder="支持单个IP或网段"></el-input>
+      <el-form :model="form" label-width="100px" size="small" ref="configForm">
+        <el-form-item label="配置名称" prop="configName" :rules="[{required: true, message: '请输入配置名称', trigger: 'blur'}]">
+          <el-input v-model="form.configName" placeholder="请输入配置名称（如：百度域名配置）"></el-input>
         </el-form-item>
-        <el-form-item label="备注描述">
-          <el-input v-model="form.description" type="textarea" rows="3" placeholder="拦截原因"></el-input>
+        <el-form-item label="域名" prop="domainName" :rules="[{required: true, message: '请输入域名', trigger: 'blur'}]">
+          <el-input v-model="form.domainName" placeholder="请输入完整域名（如：www.baidu.com）"></el-input>
+        </el-form-item>
+        <el-form-item label="办公网站地址" prop="officeWebAddress">
+          <el-input v-model="form.officeWebAddress" placeholder="可选，输入办公网站地址"></el-input>
+        </el-form-item>
+        <el-form-item label="IP类型检查开关">
+          <el-switch
+            v-model="form.checkIpType"
+            active-value="1"
+            inactive-value="0"
+            active-text="开启"
+            inactive-text="关闭"
+          />
+        </el-form-item>
+        <el-form-item label="IPregistry API开关">
+          <el-switch
+            v-model="form.openIpregistry"
+            active-value="1"
+            inactive-value="0"
+            active-text="开启"
+            inactive-text="关闭"
+          />
+        </el-form-item>
+
+        <!-- 国家黑名单配置 -->
+        <el-form-item label="国家黑名单">
+          <div class="tag-input-wrapper">
+            <el-input
+              v-model="tempCountry"
+              placeholder="输入国家名称（如：China、USA），回车添加"
+              size="small"
+              @keyup.enter.native="addTag('country')"
+              clearable
+            />
+            <div class="tag-list">
+              <el-tag
+                v-for="(item, index) in form.countryBlackList"
+                :key="index"
+                closable
+                size="mini"
+                class="country-tag"
+                @close="removeTag('country', index)"
+              >
+                {{ item }}
+              </el-tag>
+            </div>
+          </div>
+          <div class="tip-text">提示：输入国家名称后按回车添加，点击标签关闭按钮删除</div>
+        </el-form-item>
+
+        <!-- 设备拦截配置 -->
+        <el-form-item label="设备拦截列表">
+          <div class="tag-input-wrapper">
+            <el-input
+              v-model="tempClient"
+              placeholder="输入设备类型（如：Win、Ios、Android），回车添加"
+              size="small"
+              @keyup.enter.native="addTag('client')"
+              clearable
+            />
+            <div class="tag-list">
+              <el-tag
+                v-for="(item, index) in form.clientInterceptList"
+                :key="index"
+                closable
+                size="mini"
+                class="client-tag"
+                @close="removeTag('client', index)"
+              >
+                {{ item }}
+              </el-tag>
+            </div>
+          </div>
+          <div class="tip-text">提示：输入设备类型后按回车添加，点击标签关闭按钮删除</div>
+        </el-form-item>
+
+        <!-- IP类型拦截配置 -->
+        <el-form-item label="IP类型拦截列表">
+          <div class="tag-input-wrapper">
+            <el-input
+              v-model="tempIpType"
+              placeholder="输入IP类型（如：proxy、vpn、内网IP），回车添加"
+              size="small"
+              @keyup.enter.native="addTag('ipType')"
+              clearable
+            />
+            <div class="tag-list">
+              <el-tag
+                v-for="(item, index) in form.ipTypeInterceptList"
+                :key="index"
+                closable
+                size="mini"
+                class="ip-type-tag"
+                @close="removeTag('ipType', index)"
+              >
+                {{ item }}
+              </el-tag>
+            </div>
+          </div>
+          <div class="tip-text">提示：输入IP类型后按回车添加，点击标签关闭按钮删除</div>
         </el-form-item>
       </el-form>
       <div slot="footer">
-        <el-button size="small" @click="dialogVisible = false">取消</el-button>
-        <el-button size="small" type="primary" class="btn-blue" @click="submitForm">确定</el-button>
+        <el-button size="small" @click="handleDialogCancel">取消</el-button>
+        <el-button size="small" type="primary" class="btn-blue" @click="submitForm" :loading="submitLoading">确定</el-button>
       </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
+import request from "@/utils/request";
+import { formatDate } from "@/utils/dateUtil";
+
 export default {
-  name: 'BlacklistManager',
+  name: 'AccessConfigManager',
   data() {
     return {
       loading: false,
+      submitLoading: false,
       dialogVisible: false,
-      dialogMode: 'add',
+      dialogMode: 'add', // add:新增，edit:编辑
       searchForm: {
-        type: 'black',
-        source: '',
-        ipOrAdder: ''
+        domainName: '',
+        status: ''
       },
+      // 临时输入框值
+      tempCountry: '',
+      tempClient: '',
+      tempIpType: '',
+      // 表单数据
       form: {
         id: null,
-        ipAddress: '',
-        description: ''
+        configName: '',
+        domainName: '',
+        officeWebAddress: '',
+        checkIpType: '0',
+        openIpregistry: '0',
+        status: '1',
+        countryBlackList: [],
+        clientInterceptList: [],
+        ipTypeInterceptList: []
       },
       selectedRows: [],
       pagination: {
         currentPage: 1,
         pageSize: 20
       },
-      // 模拟原始数据
-      allTableData: [
-        { id: 1, ipAddress: '153.171.136.86', ipSource: '手动添加', adder: 'admin', description: '恶意攻击IP', createTime: '2025-12-21 20:09:31' },
-        { id: 2, ipAddress: '240b:10ea:a0:200:0:5f:5453:e4b2', ipSource: '系统采集', adder: 'system', description: '高频访问封禁', createTime: '2025-12-20 18:53:36' }
-      ]
+      allTableData: [], // 后端返回的分页数据对应的全量记录（实际由后端分页，前端仅存储当前页数据）
+      totalCount: 0,
     };
   },
   computed: {
-    // 搜索过滤逻辑
-    filteredData() {
-      return this.allTableData.filter(item => {
-        const matchSource = !this.searchForm.source || item.ipSource === this.searchForm.source;
-        const matchKeyword = !this.searchForm.ipOrAdder ||
-          item.ipAddress.includes(this.searchForm.ipOrAdder) ||
-          item.adder.includes(this.searchForm.ipOrAdder);
-        return matchSource && matchKeyword;
-      });
-    },
-    // 分页切片
+    // 适配后端分页：无需前端本地过滤，直接使用后端返回的当前页数据
     pagedData() {
-      const start = (this.pagination.currentPage - 1) * this.pagination.pageSize;
-      return this.filteredData.slice(start, start + this.pagination.pageSize);
+      return this.allTableData;
     }
   },
+  mounted() {
+    this.handleRefresh();
+  },
   methods: {
-    // 1. 刷新功能
-    handleRefresh() {
+    formatDate,
+    // 1. 刷新/查询数据：适配后端分页查询接口
+    async handleRefresh() {
       this.loading = true;
-      setTimeout(() => {
+      try {
+        // 构造查询参数，适配后端AccessConfigQueryDTO
+        const queryParams = {
+          pageNum: this.pagination.currentPage,
+          pageSize: this.pagination.pageSize,
+          domainName: this.searchForm.domainName.trim() || null,
+          status: this.searchForm.status ? Number(this.searchForm.status) : null
+        };
+
+        const response = await request({
+          url: '/domain/listConfig',
+          method: "get",
+          params: queryParams
+        });
+
+        // 适配后端Result返回格式
+        if (response.code === 200) {
+          var result = response.result;
+          this.allTableData = result.records || [];
+          this.totalCount = result.total || 0;
+        } else {
+          this.$message.error('配置数据查询失败：' + (response.msg || '未知错误'));
+          this.allTableData = [];
+          this.totalCount = 0;
+        }
+      } catch (error) {
+        console.error('查询配置数据异常：', error);
+        this.$message.error('配置数据查询失败：网络异常');
+        this.allTableData = [];
+        this.totalCount = 0;
+      } finally {
         this.loading = false;
-        this.$message.success('数据同步成功');
-      }, 500);
+      }
     },
-    // 2. 搜索功能
+
+    // 2. 搜索功能：重置页码后查询
     handleSearch() {
       this.pagination.currentPage = 1;
       this.handleRefresh();
     },
-    // 3. 复制功能
+
+    // 3. 复制域名
     async copyText(text) {
       try {
         await navigator.clipboard.writeText(text);
-        this.$message.success('IP已复制到剪贴板');
+        this.$message.success(`域名${text}已复制到剪贴板`);
       } catch (err) {
-        this.$message.error('复制失败');
+        console.error('复制失败：', err);
+        this.$message.error('复制失败，请手动复制');
       }
     },
-    // 4. 新增功能
+
+    // 4. 新增配置
     handleAdd() {
       this.dialogMode = 'add';
-      this.form = { id: null, ipAddress: '', description: '' };
+      this.resetTempInput();
+      this.resetForm();
       this.dialogVisible = true;
-    },
-    // 5. 编辑功能
-    handleEdit(row) {
-      this.dialogMode = 'edit';
-      this.form = { ...row };
-      this.dialogVisible = true;
-    },
-    // 6. 表单提交
-    submitForm() {
-      if (!this.form.ipAddress) return this.$message.warning('请填写IP地址');
-      this.dialogVisible = false;
-      this.$message.success(this.dialogMode === 'add' ? '新增成功' : '修改成功');
-      // 这里应当调用API，此处省略...
-    },
-    // 7. 单行删除
-    handleDelete(row) {
-      this.$confirm(`确认将 IP ${row.ipAddress} 移出黑名单吗？`, '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }).then(() => {
-        this.allTableData = this.allTableData.filter(item => item.id !== row.id);
-        this.$message.success('已解除封禁');
-      }).catch(() => {});
-    },
-    // 8. 批量删除
-    handleBatchDelete() {
-      const count = this.selectedRows.length;
-      this.$confirm(`确认批量删除选中的 ${count} 条记录吗？`, '警告', {
-        type: 'error'
-      }).then(() => {
-        const ids = this.selectedRows.map(r => r.id);
-        this.allTableData = this.allTableData.filter(item => !ids.includes(item.id));
-        this.$message.success('批量删除成功');
+      this.$nextTick(() => {
+        this.$refs.configForm?.clearValidate();
       });
     },
-    // 多选回调
+
+    // 5. 编辑配置：回显数据（适配后端AccessConfigVO）
+    handleEdit(row) {
+      this.dialogMode = 'edit';
+      this.resetTempInput();
+      // 深拷贝行数据，避免修改原数据
+      const formData = JSON.parse(JSON.stringify(row));
+      this.form = {
+        id: formData.id,
+        configName: formData.configName || '',
+        domainName: formData.domainName || '',
+        officeWebAddress: formData.officeWebAddress || '',
+        // 转换为字符串，适配el-switch
+        checkIpType: formData.checkIpType ? String(formData.checkIpType) : '0',
+        openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '0',
+        status: formData.status ? String(formData.status) : '1',
+        // 确保列表字段不为null
+        countryBlackList: formData.countryBlackList || [],
+        clientInterceptList: formData.clientInterceptList || [],
+        ipTypeInterceptList: formData.ipTypeInterceptList || []
+      };
+      this.dialogVisible = true;
+      this.$nextTick(() => {
+        this.$refs.configForm?.clearValidate();
+      });
+    },
+
+    // 6. 切换配置状态：适配后端AccessConfigStatusDTO
+    async handleToggleStatus(row) {
+      const targetStatus = row.status === 1 ? 0 : 1;
+      const statusText = targetStatus === 1 ? '启用' : '禁用';
+
+      try {
+        await this.$confirm(`确认${statusText}该域名配置吗？`, '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: targetStatus === 1 ? 'success' : 'warning'
+        });
+
+        // 构造后端需要的StatusDTO格式
+        const statusData = {
+          id: row.id,
+          status: targetStatus
+        };
+
+        const response = await request({
+          url: '/domain/updateStatus',
+          method: 'post',
+          data: statusData
+        });
+
+        if (response.code === 200) {
+          // 本地更新状态，优化用户体验
+          this.allTableData = this.allTableData.map(item => {
+            if (item.id === row.id) {
+              return { ...item, status: targetStatus };
+            }
+            return item;
+          });
+          this.$message.success(`配置已${statusText}`);
+        } else {
+          this.$message.error(`配置${statusText}失败：` + (response.msg || '未知错误'));
+        }
+      } catch (error) {
+        if (error !== 'cancel') {
+          console.error(`更新配置状态异常：`, error);
+          this.$message.error(`配置${statusText}失败：网络异常或接口错误`);
+        }
+      }
+    },
+
+    // 7. 添加标签（通用方法）
+    addTag(type) {
+      let value = '';
+      let targetList = [];
+
+      switch (type) {
+        case 'country':
+          value = this.tempCountry.trim();
+          targetList = this.form.countryBlackList;
+          break;
+        case 'client':
+          value = this.tempClient.trim();
+          targetList = this.form.clientInterceptList;
+          break;
+        case 'ipType':
+          value = this.tempIpType.trim();
+          targetList = this.form.ipTypeInterceptList;
+          break;
+        default:
+          return;
+      }
+
+      if (!value) {
+        return this.$message.warning('请输入有效内容后再添加');
+      }
+      if (targetList.includes(value)) {
+        return this.$message.info('该内容已存在，无需重复添加');
+      }
+
+      targetList.push(value);
+      this[`temp${type.charAt(0).toUpperCase() + type.slice(1)}`] = '';
+    },
+
+    // 8. 删除标签（通用方法）
+    removeTag(type, index) {
+      switch (type) {
+        case 'country':
+          this.form.countryBlackList.splice(index, 1);
+          break;
+        case 'client':
+          this.form.clientInterceptList.splice(index, 1);
+          break;
+        case 'ipType':
+          this.form.ipTypeInterceptList.splice(index, 1);
+          break;
+        default:
+          return;
+      }
+    },
+
+    // 9. 重置临时输入框
+    resetTempInput() {
+      this.tempCountry = '';
+      this.tempClient = '';
+      this.tempIpType = '';
+    },
+
+    // 10. 重置表单
+    resetForm() {
+      this.form = {
+        id: null,
+        configName: '',
+        domainName: '',
+        officeWebAddress: '',
+        checkIpType: '0',
+        openIpregistry: '0',
+        status: '1',
+        countryBlackList: [],
+        clientInterceptList: [],
+        ipTypeInterceptList: []
+      };
+    },
+
+    // 11. 表单提交：适配后端AccessConfigAddDTO
+    async submitForm() {
+      // 表单校验
+      try {
+        await this.$refs.configForm.validate();
+      } catch (error) {
+        this.$message.warning('请完善必填项后提交');
+        return;
+      }
+
+      this.submitLoading = true;
+
+      // 构造后端需要的AccessConfigAddDTO格式
+      const submitData = {
+        accessConfiguration: {
+          id: this.form.id, // 编辑时传id，新增时为null
+          configName: this.form.configName,
+          domainName: this.form.domainName,
+          officeWebAddress: this.form.officeWebAddress,
+          checkIpType: Number(this.form.checkIpType),
+          openIpregistry: Number(this.form.openIpregistry),
+          status: Number(this.form.status)
+        },
+        countryBlackList: this.form.countryBlackList,
+        clientInterceptList: this.form.clientInterceptList,
+        ipTypeInterceptList: this.form.ipTypeInterceptList
+      };
+
+      try {
+        let response;
+        if (this.dialogMode === 'add') {
+          // 新增：适配后端POST /domain/addConfig（补充请求方式为POST，原代码缺失）
+          response = await request({
+            url: '/domain/addConfig',
+            method: 'post',
+            data: submitData
+          });
+        } else {
+          // 编辑：适配后端POST /domain/editConfig
+          response = await request({
+            url: '/domain/editConfig',
+            method: 'post',
+            data: submitData
+          });
+        }
+
+        if (response.code === 200) {
+          const tipText = this.dialogMode === 'add' ? '新增' : '编辑';
+          this.$message.success(`${tipText}域名配置成功`);
+          this.dialogVisible = false;
+          this.handleRefresh(); // 提交成功后刷新数据
+        } else {
+          this.$message.error(`${this.dialogMode === 'add' ? '新增' : '编辑'}域名配置失败：` + (response.msg || '未知错误'));
+        }
+      } catch (error) {
+        console.error('提交配置异常：', error);
+        this.$message.error(`${this.dialogMode === 'add' ? '新增' : '编辑'}域名配置失败：网络异常或接口错误`);
+      } finally {
+        this.submitLoading = false;
+      }
+    },
+
+    // 12. 弹窗取消
+    handleDialogCancel() {
+      this.dialogVisible = false;
+      this.resetTempInput();
+      this.$nextTick(() => {
+        this.$refs.configForm?.clearValidate();
+      });
+    },
+
+    // 13. 单行删除：适配后端POST /domain/deleteConfig/{id}
+    async handleDelete(row) {
+      try {
+        await this.$confirm(`确认删除域名【${row.domainName}】的访问配置吗？删除后不可恢复！`, '警告', {
+          confirmButtonText: '确定删除',
+          cancelButtonText: '取消',
+          type: 'error'
+        });
+
+        const response = await request({
+          url: `/domain/deleteConfig/${row.id}`,
+          method: 'post'
+        });
+
+        if (response.code === 200) {
+          this.$message.success('配置删除成功');
+          this.handleRefresh();
+        } else {
+          this.$message.error('配置删除失败：' + (response.msg || '未知错误'));
+        }
+      } catch (error) {
+        if (error !== 'cancel') {
+          console.error('删除配置异常：', error);
+          this.$message.error('配置删除失败：网络异常或接口错误');
+        }
+      }
+    },
+
+    // 14. 批量删除：适配后端AccessConfigBatchDeleteDTO
+    async handleBatchDelete() {
+      const count = this.selectedRows.length;
+      if (count === 0) {
+        return this.$message.warning('请选择要删除的配置');
+      }
+
+      try {
+        await this.$confirm(`确认批量删除选中的 ${count} 条域名配置吗？删除后不可恢复！`, '危险警告', {
+          confirmButtonText: '确定批量删除',
+          cancelButtonText: '取消',
+          type: 'error'
+        });
+
+        // 构造后端需要的BatchDeleteDTO格式
+        const batchDeleteData = {
+          ids: this.selectedRows.map(r => r.id)
+        };
+
+        const response = await request({
+          url: '/domain/batchDeleteConfig',
+          method: 'post',
+          data: batchDeleteData
+        });
+
+        if (response.code === 200) {
+          this.$message.success(`批量删除${count}条配置成功`);
+          this.selectedRows = [];
+          this.handleRefresh();
+        } else {
+          this.$message.error('批量删除配置失败：' + (response.msg || '未知错误'));
+        }
+      } catch (error) {
+        if (error !== 'cancel') {
+          console.error('批量删除配置异常：', error);
+          this.$message.error('批量删除配置失败：网络异常或接口错误');
+        }
+      }
+    },
+
+    // 15. 分页回调
+    handleSizeChange(val) {
+      this.pagination.pageSize = val;
+      this.handleRefresh();
+    },
+    handleCurrentChange(val) {
+      this.pagination.currentPage = val;
+      this.handleRefresh();
+    },
+
+    // 16. 多选回调
     handleSelectionChange(val) {
       this.selectedRows = val;
-    },
-    // 分页回调
-    handleSizeChange(val) { this.pagination.pageSize = val; },
-    handleCurrentChange(val) { this.pagination.currentPage = val; }
+    }
   }
 };
 </script>
 
 <style lang="scss" scoped>
-.blacklist-container {
+.access-config-container {
   padding: 10px;
   background-color: #f8f9fa;
   min-height: calc(100vh - 50px);
 }
 
-/* 操作栏 */
+/* 操作栏样式 */
 .action-bar {
   display: flex;
   align-items: center;
@@ -270,52 +725,168 @@ export default {
   border-bottom: none;
   gap: 15px;
 
-  .bar-left { display: flex; align-items: center; gap: 8px; }
-  .search-item {
-    display: flex; align-items: center; gap: 8px;
-    .label { font-size: 13px; color: #333; white-space: nowrap; }
+  .bar-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
   }
-  .bar-center { flex: 1; text-align: center; .warn-text { color: #f39c12; font-size: 13px; font-weight: 500; } }
-  .bar-right { display: flex; gap: 5px; }
+
+  .search-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .label {
+      font-size: 13px;
+      color: #333;
+      white-space: nowrap;
+    }
+  }
+
+  .bar-center {
+    flex: 1;
+    text-align: center;
+
+    .warn-text {
+      color: #3f6ad8;
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+
+  .bar-right {
+    display: flex;
+    gap: 5px;
+  }
 }
 
-/* 标签与按钮还原 */
-.btn-blue { background-color: #3f6ad8; border-color: #3f6ad8; }
-.btn-red-plain { background-color: #f8d7da; border-color: #f5c6cb; color: #721c24; }
-
-.ip-tag {
-  background-color: #3f6ad8; color: #fff;
-  padding: 2px 10px; border-radius: 4px;
-  font-size: 12px; cursor: pointer;
-  &:hover { opacity: 0.9; }
+/* 按钮样式 */
+.btn-blue {
+  background-color: #3f6ad8;
+  border-color: #3f6ad8;
 }
-.tag-black { background-color: #000; color: #fff; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
-.tag-purple { background-color: #d63384; color: #fff; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
 
-/* 表格内文字链接按钮 */
+.btn-red-plain {
+  background-color: #f8d7da;
+  border-color: #f5c6cb;
+  color: #721c24;
+}
+
 .btn-edit {
-  color: #3f6ad8; background-color: #eef2ff;
-  padding: 5px 12px; border-radius: 4px; font-size: 12px;
-  &:hover { background-color: #dbeafe; }
+  color: #3f6ad8;
+  background-color: #eef2ff;
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+
+  &:hover {
+    background-color: #dbeafe;
+  }
 }
+
+.btn-toggle {
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  background-color: #f5f5f5;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
 .btn-delete {
-  color: #d92550; background-color: #fff1f1;
-  padding: 5px 12px; border-radius: 4px; font-size: 12px;
+  color: #d92550;
+  background-color: #fff1f1;
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 12px;
   margin-left: 5px;
-  &:hover { background-color: #ffe4e4; }
+
+  &:hover {
+    background-color: #ffe4e4;
+  }
 }
 
+/* 标签样式 */
+.domain-tag {
+  background-color: #3f6ad8;
+  color: #fff;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+.country-tag {
+  background-color: #d63384;
+  color: #fff;
+  margin: 2px;
+}
+
+.client-tag {
+  background-color: #28a745;
+  color: #fff;
+  margin: 2px;
+}
+
+.ip-type-tag {
+  background-color: #ffc107;
+  color: #212529;
+  margin: 2px;
+}
+
+.empty-text {
+  color: #999;
+  font-size: 12px;
+}
+
+/* 标签输入框容器样式 */
+.tag-input-wrapper {
+  width: 100%;
+
+  .el-input {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+/* 表格样式 */
 .custom-table {
-  ::v-deep th { background-color: #f8f9fa !important; color: #333; height: 45px; }
-  ::v-deep .el-table__row { height: 50px; }
+  ::v-deep th {
+    background-color: #f8f9fa !important;
+    color: #333;
+    height: 45px;
+  }
+
+  ::v-deep .el-table__row {
+    height: 60px;
+  }
 }
 
-.time-cell { display: flex; align-items: center; justify-content: center; gap: 5px; color: #666; }
-.sort-icon { color: #ccc; font-size: 14px; }
+/* 弹窗样式 */
+.tip-text {
+  font-size: 12px;
+  color: #999;
+  margin-top: 5px;
+}
 
+/* 分页样式 */
 .pagination-container {
-  padding: 15px; background: #fff;
+  padding: 15px;
+  background: #fff;
   border: 1px solid #ebeef5;
-  display: flex; justify-content: flex-end;
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

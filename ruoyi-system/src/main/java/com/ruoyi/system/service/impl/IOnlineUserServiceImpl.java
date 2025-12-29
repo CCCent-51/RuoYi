@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.domain.model.LoginUser;
@@ -36,7 +37,8 @@ public class IOnlineUserServiceImpl implements IOnlineUserService {
         Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
         List<SysUserOnline> userOnlineList = new ArrayList<SysUserOnline>();
         for (String key : keys) {
-            LoginUser user = redisCache.getCacheObject(key);
+            Object cacheObject = redisCache.getCacheObject(key);
+            LoginUser user = JSONObject.parseObject(JSONObject.toJSONString(cacheObject), LoginUser.class);
             userOnlineList.add(userOnlineService.loginUserToUserOnline(user));
         }
         Collections.reverse(userOnlineList);

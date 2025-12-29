@@ -1,5 +1,6 @@
 package com.ruoyi.framework.web.service;
 
+import com.alibaba.fastjson2.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.ruoyi.common.constant.CacheConstants;
@@ -103,7 +104,8 @@ public class SysRegisterService
     public void validateCaptcha(String username, String code, String uuid)
     {
         String verifyKey = CacheConstants.CAPTCHA_CODE_KEY + StringUtils.nvl(uuid, "");
-        String captcha = redisCache.getCacheObject(verifyKey);
+        Object cacheObject = redisCache.getCacheObject(verifyKey);
+        String captcha = JSONObject.toJSONString(cacheObject);
         redisCache.deleteObject(verifyKey);
         if (captcha == null)
         {

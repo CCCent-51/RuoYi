@@ -8,12 +8,12 @@
               <div class="title-group-enhanced">
                 <div class="info-item">
                   <span class="sub-label">总访问</span>
-                  <div class="giant-value">{{ totalStats.totalFish.toLocaleString() }}</div>
+                  <div class="giant-value">{{ rawData.allAccessNum }}</div>
                 </div>
                 <div class="divider-v-large"></div>
                 <div class="info-item">
                   <span class="sub-label">日访问</span>
-                  <div class="giant-value">{{ currentDayValue * 3 }} <small>VISITS</small></div>
+                  <div class="giant-value">{{ rawData.todayAccessNum }} <small>VISITS</small></div>
                 </div>
               </div>
               <div class="action-buttons">
@@ -34,7 +34,7 @@
             <div class="card-content-inner">
               <div class="data-block total-fish-highlight">
                 <span class="label">累计上鱼总量</span>
-                <div class="total-val">{{ totalStats.totalFish.toLocaleString() }} <small>PCS</small></div>
+                <div class="total-val">{{ rawData.allFish }} <small>PCS</small></div>
               </div>
 
               <div class="data-block">
@@ -45,12 +45,12 @@
               <div class="nested-data-panel plain-row">
                 <div class="rate-box">
                   <span class="n-label">总转化率</span>
-                  <span class="n-value-big">{{ totalConversionRate }}%</span>
+                  <span class="n-value-big">{{ rawData.allConversion }}%</span>
                 </div>
                 <div class="divider-v-mini"></div>
                 <div class="rate-box">
                   <span class="n-label">当日转化</span>
-                  <span class="n-value-big">{{ dailyConversionRate }}%</span>
+                  <span class="n-value-big">{{ rawData.todayConversion }}%</span>
                 </div>
               </div>
 
@@ -59,7 +59,7 @@
                   <span class="dot active"></span>
                   <span class="status-text">当日上鱼量</span>
                 </div>
-                <span class="val-tag">{{ currentDayValue }}</span>
+                <span class="val-tag">{{ rawData.todayFish }}</span>
               </div>
             </div>
           </div>
@@ -71,6 +71,7 @@
 
 <script>
 import * as echarts from 'echarts';
+import request from "@/utils/request";
 
 export default {
   name: 'ArtDashboardV2',
@@ -79,20 +80,34 @@ export default {
       weekChart: null,
       monthChart: null,
       weekData: [["12-13", 85], ["12-14", 92], ["12-15", 130], ["12-16", 245], ["12-17", 139], ["12-18", 115], ["12-19", 158]],
-      totalStats: { totalFish: 4528, totalTarget: 6000, dailyTarget: 200 }
+      totalStats: { totalFish: 4528, totalTarget: 6000, dailyTarget: 200 },
+      rawData: {
+        allConversion:0,
+        todayConversion:0,
+        allFish:0,
+        todayFish:0,
+        allAccessNum:0,
+        todayAccessNum:0,
+      }
     };
   },
   computed: {
-    currentDayValue() { return this.weekData[this.weekData.length - 1][1]; },
-    totalConversionRate() { return ((this.totalStats.totalFish / this.totalStats.totalTarget) * 100).toFixed(1); },
-    dailyConversionRate() { return ((this.currentDayValue / this.totalStats.dailyTarget) * 100).toFixed(1); }
   },
-  created() { /* this.generateMonthData(); */ }, // 保持原有结构
+  created() {
+     this.getRawData();
+  },
   mounted() {
     this.$nextTick(() => this.initCharts());
     window.addEventListener('resize', this.handleResize);
   },
   methods: {
+    async getRawData() {
+      const res = await request({
+        url: '/api/track/law',
+        method: 'get'
+      });
+      this.rawData = res.result;
+    },
     initCharts() {
       const primaryColor = '#000000';
       const commonTooltip = {
