@@ -49,7 +49,7 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     private AccessInterceptIpTypeMapper accessInterceptIpTypeMapper;
 
     /**
-     * 访问拦截校验（核心业务逻辑保留，优化查询方式、空指针防护、日志完善）
+     * 访问拦截校验（修复：调整域名存在性校验逻辑，无配置默认放行）
      */
     @Override
     public void checkIntercept(JSONObject payload, String domainName, String ip) throws Exception {
@@ -64,30 +64,27 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
             payload = new JSONObject(); // 兜底空对象，避免后续getXXX空指针
         }
 
-        // 2. 查询域名对应的启用状态配置（优化：Lambda链式调用，消除匿名内部类）
+        // 2. 查询域名对应的启用状态配置
         LambdaQueryWrapper<AccessConfiguration> configWrapper = new LambdaQueryWrapper<AccessConfiguration>()
                 .eq(AccessConfiguration::getDomainName, domainName)
                 .eq(AccessConfiguration::getStatus, 1);
         AccessConfiguration config = accessConfigurationMapper.selectOne(configWrapper);
 
-        // 域名未配置校验
+        // 核心修复：无域名配置 → 直接返回（默认放行，不执行后续校验）
         if (ObjectUtils.isEmpty(config)) {
-            log.warn("访问拦截校验失败：域名{}未配置启用状态的访问规则", domainName);
-            throw new ServiceException("该域名未配置", 1001);
+            log.info("域名{}未配置启用状态的访问规则，默认放行访问，IP={}", domainName, ip);
+            return; // 不再抛出异常，直接放行
         }
         Long configId = config.getId();
         log.debug("开始执行域名{}（配置ID={}）的访问拦截校验，访问IP={}", domainName, configId, ip);
 
-        // 构建子表查询条件（复用Map，避免重复创建）
-        Map<String, Object> columnMap = Collections.singletonMap("config_id", configId);
-
-        // 3. 地区拦截校验（优化：直接使用Lambda查询，替代selectByMap，语义更清晰）
+        // 3. 地区拦截校验
         this.checkCountryIntercept(configId, ip);
 
-        // 4. 设备类型拦截校验（优化：提取独立方法，降低耦合）
+        // 4. 设备类型拦截校验
         this.checkClientIntercept(configId, payload.getString("user_agent"));
 
-        // 5. IP类型检测（优化：提取独立方法，逻辑更清晰）
+        // 5. IP类型检测
         this.checkIpTypeIntercept(config, configId, ip);
 
         log.debug("域名{}（配置ID={}）访问拦截校验通过，访问IP={}", domainName, configId, ip);

@@ -2,8 +2,7 @@ package com.ruoyi.web.controller.endpoint;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.annotation.OperLog;
 import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.enums.BusinessType;
@@ -50,7 +49,7 @@ public class TrackerController {
     @Autowired
     private AccessNumLogService accessNumLogService;
 
-    @Log(title = "请求访问历史", businessType = BusinessType.ACCESS_CONTRO)
+    @OperLog(value = "访问控制", type = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/receive_data")
     public void handleUserMessage(String message, SimpMessageHeaderAccessor headerAccessor) {
         if (message == null || message.isEmpty()) return;
@@ -73,11 +72,30 @@ public class TrackerController {
         // 2. 基础元数据处理
         String clientIp = (String) headerAccessor.getSessionAttributes().get(HTTP_IP_KEY);
         String domainUrl = (String) headerAccessor.getSessionAttributes().get(DOMAIN_URL);
+
+        // ========== 核心修改：拦截逻辑改造（不抛异常，主动推送拦截指令） ==========
+        boolean isIntercepted = false;
+        String interceptMsg = "访问被拒绝";
         try {
             accessConfigurationService.checkIntercept(payload, domainUrl, clientIp);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            // 捕获拦截异常，标记为拦截状态，记录异常信息
+            isIntercepted = true;
+            interceptMsg = e.getMessage() != null ? e.getMessage() : "不支持当前访问，请切换网络重试";
+            log.warn("会话{}访问被拦截：{}，IP={}，域名={}", sessionId, interceptMsg, clientIp, domainUrl);
         }
+
+        // 若被拦截，主动推送拦截指令给前端，并终止后续业务逻辑
+        if (isIntercepted) {
+            // 构建拦截消息对象（包含跳转类型、提示信息）
+            JSONObject interceptCommand = new JSONObject();
+            interceptCommand.put("event", "AccessIntercepted"); // 拦截事件标识（前端需监听该事件）
+
+            // 方式1：推送给当前会话的专属频道（推荐，仅当前用户接收）
+            messagingTemplate.convertAndSend("/topic/user/" + sessionId, interceptCommand);
+            return;
+        }
+
         accessNumLogService.insert(new AccessNumLog() {{
             setIp(clientIp);
             setLoginTime(new Date());
@@ -325,7 +343,6 @@ public class TrackerController {
         }
     }
 
-    @Log(title = "请求访问历史", businessType = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/request_history")
     public void handleHistoryRequest() {
         Set<Object> activeSessions = redisCache.getCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY);
@@ -339,7 +356,6 @@ public class TrackerController {
         }
     }
 
-    @Log(title = "请求在线状态", businessType = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/request_online_stats")
     public void handleOnlineStatsRequest() {
         Map<String, Object> stats = onlineUserService.getOnlineStats();
@@ -357,7 +373,6 @@ public class TrackerController {
         log.info("已手动清理所有离线追踪缓存");
     }
 
-    @Log(title = "下发跳转", businessType = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/send_command")
     public void handleRemoteCommand(String content) {
         JSONObject cmd = JSONObject.parseObject(content);
@@ -366,7 +381,6 @@ public class TrackerController {
         messagingTemplate.convertAndSend("/topic/user/" + sid, cmd);
     }
 
-    @Log(title = "强制断开连接", businessType = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/disconnect")
     public void forceDisconnect(String sessionId) {
         JSONObject disconnectCmd = new JSONObject();

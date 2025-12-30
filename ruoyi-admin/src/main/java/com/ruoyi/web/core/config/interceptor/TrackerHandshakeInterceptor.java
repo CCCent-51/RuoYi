@@ -12,7 +12,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.Map;
-import java.util.List;
 
 import static com.ruoyi.common.constant.WebSocketConstants.*;
 

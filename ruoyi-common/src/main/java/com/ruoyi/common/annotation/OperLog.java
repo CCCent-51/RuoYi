@@ -1,5 +1,7 @@
 package com.ruoyi.common.annotation;
 
+import com.ruoyi.common.enums.BusinessType;
+
 import java.lang.annotation.*;
 
 /**
@@ -12,5 +14,5 @@ public @interface OperLog {
     /** 操作描述 */
     String value() default "";
     /** 操作类型（如：查询/新增/修改/删除/指令下发） */
-    String type() default "OTHER";
+    BusinessType type() default BusinessType.OTHER;
 }

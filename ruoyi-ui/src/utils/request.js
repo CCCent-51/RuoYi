@@ -49,6 +49,17 @@ service.interceptors.request.use(async config => {
 
 // 响应拦截器
 service.interceptors.response.use(res => {
+    // ========== 新增：判断是否为blob类型响应，若是直接返回原始res ==========
+    const requestConfig = res.config;
+    // 方式1：通过请求头标记判断
+    const isBlobResponse = requestConfig.headers?.isBlob === true;
+    // 方式2：通过responseType判断（双重保险）
+    const responseType = requestConfig.responseType || '';
+    if (isBlobResponse || responseType.toLowerCase() === 'blob') {
+      // 直接返回原始响应对象，不做res.data包装
+      return res;
+    }
+
     const code = res.data.code || 200
     const msg = errorCode[code] || res.data.msg || errorCode['default']
 
@@ -92,6 +103,14 @@ service.interceptors.response.use(res => {
     }
   },
   error => {
+    // ========== 新增：blob请求异常处理（可选，优化体验） ==========
+    const requestConfig = error.config;
+    const isBlobResponse = requestConfig?.headers?.isBlob === true || requestConfig?.responseType?.toLowerCase() === 'blob';
+    if (isBlobResponse) {
+      Message({ message: 'Excel导出失败，请检查后端服务', type: 'error', duration: 5 * 1000 });
+      return Promise.reject(error);
+    }
+
     let { message } = error;
 
     // 🚨 优化点：统一处理预校验拦截的错误

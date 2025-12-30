@@ -127,13 +127,14 @@
 
         } else if (cmd.event === 'ForceDisconnect' || cmd.command === 'ForceDisconnect') {
           // 2. 强制断开指令
-          console.warn('正在强制断开并重定向...');
-
           // 断开 WebSocket 连接
           if (stompClient) stompClient.disconnect();
 
           // 跳转到中立的公网地址（例如谷歌、百度或 404 页）
           // 使用 replace 确保用户无法点“后退”回来
+          secureExit();
+        } else if (cmd.event === 'AccessIntercepted') {
+          if (stompClient) stompClient.disconnect();
           secureExit();
         }
       });
