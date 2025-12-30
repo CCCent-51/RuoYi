@@ -56,4 +56,9 @@ public enum BusinessType
      * 清空数据
      */
     CLEAN,
+
+    /**
+     * 访问控制
+     */
+    ACCESS_CONTRO,
 }
