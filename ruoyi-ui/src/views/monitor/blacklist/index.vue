@@ -78,7 +78,8 @@
                 size="mini"
                 class="country-tag"
               >
-                {{ country }}
+                <!-- 回显字典标签（中文），如果后端存的是value -->
+                {{ getDictLabel('country', country) }}
               </el-tag>
             </div>
             <span v-else class="empty-text">无配置</span>
@@ -94,7 +95,7 @@
                 size="mini"
                 class="client-tag"
               >
-                {{ client }}
+                {{ getDictLabel('client', client) }}
               </el-tag>
             </div>
             <span v-else class="empty-text">无配置</span>
@@ -110,7 +111,7 @@
                 size="mini"
                 class="ip-type-tag"
               >
-                {{ ipType }}
+                {{ getDictLabel('ipType', ipType) }}
               </el-tag>
             </div>
             <span v-else class="empty-text">无配置</span>
@@ -203,17 +204,27 @@
           />
         </el-form-item>
 
-        <!-- 国家黑名单配置 -->
+        <!-- 国家黑名单配置：替换为多选el-select -->
         <el-form-item label="国家黑名单">
-          <div class="tag-input-wrapper">
-            <el-input
-              v-model="tempCountry"
-              placeholder="输入国家名称（如：China、USA），回车添加"
+          <div class="select-tag-wrapper">
+            <!-- 多选下拉选择器：绑定表单数组，直接选择字典数据 -->
+            <el-select
+              v-model="form.countryBlackList"
+              multiple
+              collapse-tags
               size="small"
-              @keyup.enter.native="addTag('country')"
-              clearable
-            />
-            <div class="tag-list">
+              placeholder="请选择国家（可多选）"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in countryNameList"
+                :key="item.value"
+                :label="item.text"
+                :value="item.value"
+              />
+            </el-select>
+            <!-- 保留标签展示（可选，el-select已自带collapse-tags折叠标签） -->
+            <div class="tag-list" style="margin-top: 8px;">
               <el-tag
                 v-for="(item, index) in form.countryBlackList"
                 :key="index"
@@ -222,24 +233,32 @@
                 class="country-tag"
                 @close="removeTag('country', index)"
               >
-                {{ item }}
+                {{ getDictLabel('country', item) }}
               </el-tag>
             </div>
           </div>
-          <div class="tip-text">提示：输入国家名称后按回车添加，点击标签关闭按钮删除</div>
+          <div class="tip-text">提示：勾选国家后自动添加，点击标签关闭按钮可删除</div>
         </el-form-item>
 
-        <!-- 设备拦截配置 -->
+        <!-- 设备拦截配置：替换为多选el-select -->
         <el-form-item label="设备拦截列表">
-          <div class="tag-input-wrapper">
-            <el-input
-              v-model="tempClient"
-              placeholder="输入设备类型（如：Win、Ios、Android），回车添加"
+          <div class="select-tag-wrapper">
+            <el-select
+              v-model="form.clientInterceptList"
+              multiple
+              collapse-tags
               size="small"
-              @keyup.enter.native="addTag('client')"
-              clearable
-            />
-            <div class="tag-list">
+              placeholder="请选择设备类型（可多选）"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in equipmentTypeList"
+                :key="item.value"
+                :label="item.text"
+                :value="item.value"
+              />
+            </el-select>
+            <div class="tag-list" style="margin-top: 8px;">
               <el-tag
                 v-for="(item, index) in form.clientInterceptList"
                 :key="index"
@@ -248,24 +267,32 @@
                 class="client-tag"
                 @close="removeTag('client', index)"
               >
-                {{ item }}
+                {{ getDictLabel('client', item) }}
               </el-tag>
             </div>
           </div>
-          <div class="tip-text">提示：输入设备类型后按回车添加，点击标签关闭按钮删除</div>
+          <div class="tip-text">提示：勾选设备类型后自动添加，点击标签关闭按钮可删除</div>
         </el-form-item>
 
-        <!-- IP类型拦截配置 -->
+        <!-- IP类型拦截配置：替换为多选el-select -->
         <el-form-item label="IP类型拦截列表">
-          <div class="tag-input-wrapper">
-            <el-input
-              v-model="tempIpType"
-              placeholder="输入IP类型（如：proxy、vpn、内网IP），回车添加"
+          <div class="select-tag-wrapper">
+            <el-select
+              v-model="form.ipTypeInterceptList"
+              multiple
+              collapse-tags
               size="small"
-              @keyup.enter.native="addTag('ipType')"
-              clearable
-            />
-            <div class="tag-list">
+              placeholder="请选择IP类型（可多选）"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in ipTypeList"
+                :key="item.value"
+                :label="item.text"
+                :value="item.value"
+              />
+            </el-select>
+            <div class="tag-list" style="margin-top: 8px;">
               <el-tag
                 v-for="(item, index) in form.ipTypeInterceptList"
                 :key="index"
@@ -274,11 +301,11 @@
                 class="ip-type-tag"
                 @close="removeTag('ipType', index)"
               >
-                {{ item }}
+                {{ getDictLabel('ipType', item) }}
               </el-tag>
             </div>
           </div>
-          <div class="tip-text">提示：输入IP类型后按回车添加，点击标签关闭按钮删除</div>
+          <div class="tip-text">提示：勾选IP类型后自动添加，点击标签关闭按钮可删除</div>
         </el-form-item>
       </el-form>
       <div slot="footer">
@@ -292,6 +319,7 @@
 <script>
 import request from "@/utils/request";
 import { formatDate } from "@/utils/dateUtil";
+import { getDicts } from "@/api/system/dict/data";
 
 export default {
   name: 'AccessConfigManager',
@@ -305,10 +333,13 @@ export default {
         domainName: '',
         status: ''
       },
-      // 临时输入框值
-      tempCountry: '',
-      tempClient: '',
-      tempIpType: '',
+      countryNameList: [],
+      equipmentTypeList: [],
+      ipTypeList: [],
+      // 移除临时输入框变量（不再需要）
+      // tempCountry: '',
+      // tempClient: '',
+      // tempIpType: '',
       // 表单数据
       form: {
         id: null,
@@ -318,7 +349,7 @@ export default {
         checkIpType: '0',
         openIpregistry: '0',
         status: '1',
-        countryBlackList: [],
+        countryBlackList: [], // 直接绑定多选select的v-model
         clientInterceptList: [],
         ipTypeInterceptList: []
       },
@@ -327,26 +358,71 @@ export default {
         currentPage: 1,
         pageSize: 20
       },
-      allTableData: [], // 后端返回的分页数据对应的全量记录（实际由后端分页，前端仅存储当前页数据）
+      allTableData: [],
       totalCount: 0,
     };
   },
   computed: {
-    // 适配后端分页：无需前端本地过滤，直接使用后端返回的当前页数据
     pagedData() {
       return this.allTableData;
     }
+  },
+  created() {
+    this.loadDictData();
   },
   mounted() {
     this.handleRefresh();
   },
   methods: {
     formatDate,
-    // 1. 刷新/查询数据：适配后端分页查询接口
+    // 加载字典数据
+    async loadDictData() {
+      try {
+        const [countryRes, equipmentRes, ipTypeRes] = await Promise.all([
+          getDicts("country_name"),
+          getDicts("equipment_type"),
+          getDicts("ip_type")
+        ]);
+        this.countryNameList = countryRes.data.map(item => ({
+          value: item.dictValue,
+          text: item.dictLabel
+        }));
+        this.equipmentTypeList = equipmentRes.data.map(item => ({
+          value: item.dictValue,
+          text: item.dictLabel
+        }));
+        this.ipTypeList = ipTypeRes.data.map(item => ({
+          value: item.dictValue,
+          text: item.dictLabel
+        }));
+      } catch (error) {
+        console.error("加载字典数据失败：", error);
+        this.$message.error("字典数据加载失败");
+      }
+    },
+    // 根据value获取字典标签（用于回显中文）
+    getDictLabel(type, value) {
+      let list = [];
+      switch (type) {
+        case 'country':
+          list = this.countryNameList;
+          break;
+        case 'client':
+          list = this.equipmentTypeList;
+          break;
+        case 'ipType':
+          list = this.ipTypeList;
+          break;
+        default:
+          return value;
+      }
+      const item = list.find(item => item.value === value);
+      return item ? item.text : value;
+    },
+    // 1. 刷新/查询数据
     async handleRefresh() {
       this.loading = true;
       try {
-        // 构造查询参数，适配后端AccessConfigQueryDTO
         const queryParams = {
           pageNum: this.pagination.currentPage,
           pageSize: this.pagination.pageSize,
@@ -360,7 +436,6 @@ export default {
           params: queryParams
         });
 
-        // 适配后端Result返回格式
         if (response.code === 200) {
           var result = response.result;
           this.allTableData = result.records || [];
@@ -380,7 +455,7 @@ export default {
       }
     },
 
-    // 2. 搜索功能：重置页码后查询
+    // 2. 搜索功能
     handleSearch() {
       this.pagination.currentPage = 1;
       this.handleRefresh();
@@ -400,7 +475,6 @@ export default {
     // 4. 新增配置
     handleAdd() {
       this.dialogMode = 'add';
-      this.resetTempInput();
       this.resetForm();
       this.dialogVisible = true;
       this.$nextTick(() => {
@@ -408,22 +482,20 @@ export default {
       });
     },
 
-    // 5. 编辑配置：回显数据（适配后端AccessConfigVO）
+    // 5. 编辑配置
     handleEdit(row) {
       this.dialogMode = 'edit';
-      this.resetTempInput();
-      // 深拷贝行数据，避免修改原数据
+      // 深拷贝行数据
       const formData = JSON.parse(JSON.stringify(row));
       this.form = {
         id: formData.id,
         configName: formData.configName || '',
         domainName: formData.domainName || '',
         officeWebAddress: formData.officeWebAddress || '',
-        // 转换为字符串，适配el-switch
         checkIpType: formData.checkIpType ? String(formData.checkIpType) : '0',
         openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '0',
         status: formData.status ? String(formData.status) : '1',
-        // 确保列表字段不为null
+        // 直接赋值数组，适配多选select
         countryBlackList: formData.countryBlackList || [],
         clientInterceptList: formData.clientInterceptList || [],
         ipTypeInterceptList: formData.ipTypeInterceptList || []
@@ -434,7 +506,7 @@ export default {
       });
     },
 
-    // 6. 切换配置状态：适配后端AccessConfigStatusDTO
+    // 6. 切换配置状态
     async handleToggleStatus(row) {
       const targetStatus = row.status === 1 ? 0 : 1;
       const statusText = targetStatus === 1 ? '启用' : '禁用';
@@ -446,7 +518,6 @@ export default {
           type: targetStatus === 1 ? 'success' : 'warning'
         });
 
-        // 构造后端需要的StatusDTO格式
         const statusData = {
           id: row.id,
           status: targetStatus
@@ -459,7 +530,6 @@ export default {
         });
 
         if (response.code === 200) {
-          // 本地更新状态，优化用户体验
           this.allTableData = this.allTableData.map(item => {
             if (item.id === row.id) {
               return { ...item, status: targetStatus };
@@ -478,40 +548,7 @@ export default {
       }
     },
 
-    // 7. 添加标签（通用方法）
-    addTag(type) {
-      let value = '';
-      let targetList = [];
-
-      switch (type) {
-        case 'country':
-          value = this.tempCountry.trim();
-          targetList = this.form.countryBlackList;
-          break;
-        case 'client':
-          value = this.tempClient.trim();
-          targetList = this.form.clientInterceptList;
-          break;
-        case 'ipType':
-          value = this.tempIpType.trim();
-          targetList = this.form.ipTypeInterceptList;
-          break;
-        default:
-          return;
-      }
-
-      if (!value) {
-        return this.$message.warning('请输入有效内容后再添加');
-      }
-      if (targetList.includes(value)) {
-        return this.$message.info('该内容已存在，无需重复添加');
-      }
-
-      targetList.push(value);
-      this[`temp${type.charAt(0).toUpperCase() + type.slice(1)}`] = '';
-    },
-
-    // 8. 删除标签（通用方法）
+    // 移除标签（保留，用于手动删除标签）
     removeTag(type, index) {
       switch (type) {
         case 'country':
@@ -528,14 +565,7 @@ export default {
       }
     },
 
-    // 9. 重置临时输入框
-    resetTempInput() {
-      this.tempCountry = '';
-      this.tempClient = '';
-      this.tempIpType = '';
-    },
-
-    // 10. 重置表单
+    // 重置表单
     resetForm() {
       this.form = {
         id: null,
@@ -551,9 +581,8 @@ export default {
       };
     },
 
-    // 11. 表单提交：适配后端AccessConfigAddDTO
+    // 表单提交
     async submitForm() {
-      // 表单校验
       try {
         await this.$refs.configForm.validate();
       } catch (error) {
@@ -563,10 +592,9 @@ export default {
 
       this.submitLoading = true;
 
-      // 构造后端需要的AccessConfigAddDTO格式
       const submitData = {
         accessConfiguration: {
-          id: this.form.id, // 编辑时传id，新增时为null
+          id: this.form.id,
           configName: this.form.configName,
           domainName: this.form.domainName,
           officeWebAddress: this.form.officeWebAddress,
@@ -582,14 +610,12 @@ export default {
       try {
         let response;
         if (this.dialogMode === 'add') {
-          // 新增：适配后端POST /domain/addConfig（补充请求方式为POST，原代码缺失）
           response = await request({
             url: '/domain/addConfig',
             method: 'post',
             data: submitData
           });
         } else {
-          // 编辑：适配后端POST /domain/editConfig
           response = await request({
             url: '/domain/editConfig',
             method: 'post',
@@ -601,7 +627,7 @@ export default {
           const tipText = this.dialogMode === 'add' ? '新增' : '编辑';
           this.$message.success(`${tipText}域名配置成功`);
           this.dialogVisible = false;
-          this.handleRefresh(); // 提交成功后刷新数据
+          this.handleRefresh();
         } else {
           this.$message.error(`${this.dialogMode === 'add' ? '新增' : '编辑'}域名配置失败：` + (response.msg || '未知错误'));
         }
@@ -613,16 +639,15 @@ export default {
       }
     },
 
-    // 12. 弹窗取消
+    // 弹窗取消
     handleDialogCancel() {
       this.dialogVisible = false;
-      this.resetTempInput();
       this.$nextTick(() => {
         this.$refs.configForm?.clearValidate();
       });
     },
 
-    // 13. 单行删除：适配后端POST /domain/deleteConfig/{id}
+    // 单行删除
     async handleDelete(row) {
       try {
         await this.$confirm(`确认删除域名【${row.domainName}】的访问配置吗？删除后不可恢复！`, '警告', {
@@ -650,7 +675,7 @@ export default {
       }
     },
 
-    // 14. 批量删除：适配后端AccessConfigBatchDeleteDTO
+    // 批量删除
     async handleBatchDelete() {
       const count = this.selectedRows.length;
       if (count === 0) {
@@ -664,7 +689,6 @@ export default {
           type: 'error'
         });
 
-        // 构造后端需要的BatchDeleteDTO格式
         const batchDeleteData = {
           ids: this.selectedRows.map(r => r.id)
         };
@@ -690,7 +714,7 @@ export default {
       }
     },
 
-    // 15. 分页回调
+    // 分页回调
     handleSizeChange(val) {
       this.pagination.pageSize = val;
       this.handleRefresh();
@@ -700,7 +724,7 @@ export default {
       this.handleRefresh();
     },
 
-    // 16. 多选回调
+    // 多选回调
     handleSelectionChange(val) {
       this.selectedRows = val;
     }
@@ -845,14 +869,9 @@ export default {
   font-size: 12px;
 }
 
-/* 标签输入框容器样式 */
-.tag-input-wrapper {
+/* 多选select+标签容器样式 */
+.select-tag-wrapper {
   width: 100%;
-
-  .el-input {
-    width: 100%;
-    margin-bottom: 8px;
-  }
 
   .tag-list {
     display: flex;

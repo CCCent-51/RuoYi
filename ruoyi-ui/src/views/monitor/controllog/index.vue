@@ -374,9 +374,6 @@ export default {
         return;
       }
 
-      // 3. 显示加载状态，提升用户体验
-      const loadingInstance = this.$modal.loading("正在执行拉黑操作，请稍候...");
-
       try {
         // 4. 自动构造黑名单提交参数（与原黑名单接口完全兼容）
         const autoBlacklistData = {
@@ -413,9 +410,6 @@ export default {
         // 异常捕获：网络错误/接口报错等
         console.error("自动拉黑接口调用异常：", error);
         this.$modal.msgError(`拉黑失败：${error.message || "网络异常，请稍后重试"}`);
-      } finally {
-        // 7. 关闭加载状态，无论成功失败都执行
-        loadingInstance.close();
       }
     }
   }
