@@ -114,50 +114,65 @@
 
     <!-- 统计总条数（优化：只查主表，提升性能） -->
     <select id="countTrackData" resultType="java.lang.Long">
-        SELECT COUNT(*)
+        <!-- 直接统计主表符合所有筛选条件的记录数，确保返回单个数值 -->
+        SELECT COUNT(1)
         FROM user_session us
         WHERE 1=1
-        <!-- 主表筛选条件 -->
+        <!-- 域名模糊查询 -->
         <if test="query.domain != null and query.domain != ''">
             AND us.domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
         </if>
+        <!-- 时间范围筛选 -->
         <if test="query.searchTime != null and query.searchTime.size() == 2">
             AND us.create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
             AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
         </if>
-        <!-- 关联表筛选：EXISTS子查询 -->
+        <!-- 仅登录页筛选 -->
         <if test="query.onlyLogin != null and query.onlyLogin">
             AND EXISTS (
-            SELECT 1 FROM page_access_link pal
-            WHERE pal.session_id = us.session_id AND pal.page_name LIKE '%登录%'
+            SELECT 1
+            FROM page_access_link pal_inner
+            WHERE pal_inner.session_id = us.session_id
+            AND pal_inner.page_name LIKE '%登录%'
             )
         </if>
+        <!-- 仅填卡页筛选 -->
         <if test="query.onlyShowCard != null and query.onlyShowCard">
             AND EXISTS (
-            SELECT 1 FROM page_access_link pal
-            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
-            WHERE pal.session_id = us.session_id AND JSON_EXTRACT(phd.data_content, '$.card') IS NOT NULL
+            SELECT 1
+            FROM page_access_link pal_inner
+            WHERE pal_inner.session_id = us.session_id
+            AND pal_inner.page_name LIKE '%填卡%'
             )
         </if>
+        <!-- 仅验证码筛选 -->
         <if test="query.onlySMS != null and query.onlySMS">
             AND EXISTS (
-            SELECT 1 FROM page_access_link pal
-            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
-            WHERE pal.session_id = us.session_id AND JSON_EXTRACT(phd.data_content, '$.code') IS NOT NULL
+            SELECT 1
+            FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.code') IS NOT NULL
             )
         </if>
+        <!-- 卡头筛选 -->
         <if test="query.cardFilter != null and query.cardFilter != ''">
             AND EXISTS (
-            SELECT 1 FROM page_access_link pal
-            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
-            WHERE pal.session_id = us.session_id AND JSON_EXTRACT(phd.data_content, '$.card') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
+            SELECT 1
+            FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.card_number') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
             )
         </if>
+        <!-- 数据详情筛选 -->
         <if test="query.dataDetail != null and query.dataDetail != ''">
             AND EXISTS (
-            SELECT 1 FROM page_access_link pal
-            LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
-            WHERE pal.session_id = us.session_id AND phd.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
+            SELECT 1
+            FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us.session_id
+            AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
             )
         </if>
     </select>

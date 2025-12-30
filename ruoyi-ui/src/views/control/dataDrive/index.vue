@@ -9,7 +9,6 @@
               v-model="searchForm.domain"
               placeholder="请输入域名关键词"
               class="w-180"
-              @input="handleInputDebounce"
               clearable
             ></el-input>
           </el-form-item>
@@ -19,7 +18,6 @@
               placeholder="需包含空格如: 0000 00"
               class="w-180"
               clearable
-              @input="handleInputDebounce"
             ></el-input>
           </el-form-item>
           <el-form-item label="数据详情:" prop="dataDetail">
@@ -27,7 +25,6 @@
               v-model="searchForm.dataDetail"
               placeholder="模糊查询卡/地址信息"
               class="w-240"
-              @input="handleInputDebounce"
               clearable
             ></el-input>
           </el-form-item>
@@ -81,7 +78,7 @@
       <el-table
         v-else
         ref="table"
-        :data="pagedData"
+        :data="allData"
         v-loading="loading"
         class="art-table"
         style="width: 100%"
@@ -256,16 +253,6 @@
 
 <script>
 import request from '@/utils/request';
-// 手动实现防抖函数（避免依赖lodash，也可保留lodash但修正声明方式）
-function debounce(fn, delay) {
-  let timer = null;
-  return function(...args) {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      fn.apply(this, args);
-    }, delay);
-  };
-}
 
 export default {
   name: 'DataDrive',
@@ -295,33 +282,12 @@ export default {
     };
   },
   computed: {
-    pagedData() {
-      if (!this.allData.length) return [];
-      const start = (this.currentPage - 1) * this.pageSize;
-      const end = start + this.pageSize;
-      return this.allData.slice(start, end);
-    }
   },
   created() {
-    // 初始化防抖查询方法（绑定到实例）
-    this.handleInputDebounce = debounce(this.handleQuery, 500).bind(this);
     // 页面加载查询
     this.handleQuery();
   },
-  beforeDestroy() {
-    // 清理防抖定时器（可选）
-    if (this.handleInputDebounce && this.handleInputDebounce.cancel) {
-      this.handleInputDebounce.cancel();
-    }
-  },
   methods: {
-    handleInputDebounce() {
-      // 用防抖函数包装handleQuery，只初始化一次
-      if (!this.debouncedQuery) {
-        this.debouncedQuery = debounce(this.handleQuery, 500).bind(this);
-      }
-      this.debouncedQuery();
-    },
     // 1. 处理表格选中事件
     handleSelectionChange(val) {
       this.selectedRows = val;
@@ -439,7 +405,7 @@ export default {
         });
 
         this.$message.success('删除成功');
-        this.handleQuery();
+        await this.handleQuery();
         this.selectedRows = [];
       } catch (error) {
         if (error !== 'cancel') {
@@ -462,7 +428,7 @@ export default {
         });
 
         this.$message.success('删除成功');
-        this.handleQuery();
+        await this.handleQuery();
       } catch (error) {
         if (error !== 'cancel') {
           this.$message.error(`删除失败：${error.message || '服务器异常'}`);
@@ -483,7 +449,7 @@ export default {
         });
 
         this.$message.success('清空成功');
-        this.handleQuery();
+        await this.handleQuery();
       } catch (error) {
         if (error !== 'cancel') {
           this.$message.error(`清空失败：${error.message || '服务器异常'}`);
