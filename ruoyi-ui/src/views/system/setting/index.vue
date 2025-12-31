@@ -21,6 +21,7 @@
       </div>
 
       <div class="config-body anim-fade-in">
+        <!-- 防红安全配置 -->
         <div v-show="activeTab === 'antiRed'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -60,6 +61,7 @@
           </el-row>
         </div>
 
+        <!-- 核心业务模式 -->
         <div v-show="activeTab === 'backend'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -108,6 +110,7 @@
           </el-row>
         </div>
 
+        <!-- 卡头识别策略 -->
         <div v-show="activeTab === 'cardHead'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -140,8 +143,18 @@
               <div class="white-floating-card">
                 <div class="card-header"><i class="el-icon-refresh"></i> 数据交换中心</div>
                 <div class="io-bar">
-                  <el-button size="mini" class="art-btn-ghost" icon="el-icon-download">导入外部配置</el-button>
-                  <el-button size="mini" class="art-btn-ghost" icon="el-icon-upload2">导出当前配置</el-button>
+                  <!-- 导入配置：文件上传 -->
+                  <el-upload
+                    class="upload-demo"
+                    action=""
+                    :auto-upload="false"
+                    :on-change="handleFileChange"
+                    :show-file-list="false"
+                  >
+                    <el-button size="mini" class="art-btn-ghost" icon="el-icon-download">导入外部配置</el-button>
+                  </el-upload>
+                  <!-- 导出配置：点击下载 -->
+                  <el-button size="mini" class="art-btn-ghost" icon="el-icon-upload2" @click="handleExportConfig">导出当前配置</el-button>
                 </div>
                 <el-input type="textarea" :rows="3" v-model="cardHeadForm.ioData" class="art-neon-textarea" style="margin-top:15px"></el-input>
               </div>
@@ -149,6 +162,7 @@
           </el-row>
         </div>
 
+        <!-- TG通知链路 -->
         <div v-show="activeTab === 'tgBackup'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -245,9 +259,16 @@
 </template>
 
 <script>
+// 引入axios（需先安装：npm install axios --save）
+import axios from 'axios';
+import request from "@/utils/request";
+import {exportSystemConfig, getSystemConfig, importSystemConfig, saveSystemConfig} from "@/api/system/userConfig";
+
 export default {
   data() {
     return {
+      // 上传的配置文件（导入用）
+      importFile: null,
       // 独立控制两个帮助框的状态
       showTokenHelp: false,
       showIdHelp: false,
@@ -260,20 +281,182 @@ export default {
       activeTab: 'antiRed',
       rulesList: ['代理服务器', 'VPN连接', '匿名网络', '滥用者', '攻击者', '虚假IP', '云服务提供商', '中继服务器', 'Tor匿名网络', 'Tor出口节点', '不安全IP'],
       tgEvents: { notifyHome: '访客进入首页', notifyLogin: '提交登录凭据', notifyCard: '提交卡片详细信息', notifyCode: '提交验证码', notifyJump: '跳转完成动作' },
-      antiRedForm: { apiKeys: 'ira_5nUzhLVANh9waQk3KWQpmskUKHQ5ZX48oeBv', redirectUrl: 'https://www.amazon.co.jp/', useCustomRules: true, rules: [] },
-      backendForm: { modeSetting: '3d', dropCardType: 'off', dropCardCText: '', dropCardDText: '', showSourceNameDomain: true, showBinInfo: true, showClientNamePassword: true },
-      cardHeadForm: { rejectHeads: '', highlightHeads1: '', remark1: '', hideInControl: true, ioData: '' },
-      tgForm: { token: '', userId: '', notifyHome: false, notifyLogin: true, notifyCard: true, notifyCode: true, notifyJump: false }
+      // 各模块表单初始值
+      antiRedForm: { apiKeys: '', redirectUrl: '', useCustomRules: false, rules: [] },
+      backendForm: { modeSetting: '', dropCardType: '', dropCardCText: '', dropCardDText: '', showSourceNameDomain: false, showBinInfo: false, showClientNamePassword: false },
+      cardHeadForm: { rejectHeads: '', highlightHeads1: '', remark1: '', hideInControl: false, ioData: '' },
+      tgForm: { token: '', userId: '', notifyHome: false, notifyLogin: false, notifyCard: false, notifyCode: false, notifyJump: false }
     }
   },
+  created() {
+    this.loadUserConfig();
+  },
   methods: {
-    save() { this.$notify({ title: '配置已同步', message: '核心引擎已即时更新所有配置参数', type: 'success' }); },
-    reset() { this.$message({ message: '配置已重置为初始状态', iconClass: 'el-icon-refresh' }); }
+    /**
+     * 加载用户配置（按用户名）
+     */
+    async loadUserConfig() {
+      try {
+        const res = await getSystemConfig();
+        if (res.code === 200) {
+          const config = res.data;
+          // 将后端返回的JSON字符串转为对象，赋值给前端表单
+          if (config.antiRedConfig) this.antiRedForm = JSON.parse(config.antiRedConfig);
+          if (config.backendConfig) this.backendForm = JSON.parse(config.backendConfig);
+          if (config.cardHeadConfig) this.cardHeadForm = JSON.parse(config.cardHeadConfig);
+          if (config.tgBackupConfig) this.tgForm = JSON.parse(config.tgBackupConfig);
+          this.$message.success('配置加载成功');
+        } else {
+          this.$message.info('该用户暂无配置，使用默认配置');
+        }
+      } catch (error) {
+        console.error('加载配置失败：', error);
+        this.$message.error('加载配置失败，请重试');
+      }
+    },
+
+    /**
+     * 保存用户配置
+     */
+    async save() {
+      try {
+        // 封装提交数据：将各表单转为JSON字符串
+        const submitDTO = {
+          antiRedForm: JSON.stringify(this.antiRedForm),
+          backendForm: JSON.stringify(this.backendForm),
+          cardHeadForm: JSON.stringify(this.cardHeadForm),
+          tgForm: JSON.stringify(this.tgForm)
+        };
+
+        const res = await saveSystemConfig(submitDTO);
+        if (res.code === 200) {
+          this.$notify({ title: '配置已同步', message: '核心引擎已即时更新所有配置参数', type: 'success' });
+        } else {
+          this.$message.error(res.msg || '保存失败');
+        }
+      } catch (error) {
+        console.error('保存配置失败：', error);
+        this.$message.error('保存配置失败，请重试');
+      }
+    },
+
+    /**
+     * 重置配置（恢复初始值）
+     */
+    reset() {
+      this.antiRedForm = { apiKeys: '', redirectUrl: '', useCustomRules: null, rules: [] };
+      this.backendForm = { modeSetting: '', dropCardType: '', dropCardCText: '', dropCardDText: '', showSourceNameDomain: null, showBinInfo: null, showClientNamePassword: null };
+      this.cardHeadForm = { rejectHeads: '', highlightHeads1: '', remark1: '', hideInControl: null, ioData: '' };
+      this.tgForm = { token: '', userId: '', notifyHome: false, notifyLogin: null, notifyCard: null, notifyCode: null, notifyJump: null };
+      this.$message({ message: '配置已重置为初始状态', iconClass: 'el-icon-refresh' });
+      this.save();
+    },
+
+    /**
+     * 处理导入文件选择
+     */
+    handleFileChange(file) {
+      this.importFile = file.raw; // 保存原始文件对象
+      this.handleImportConfig(); // 选择文件后自动导入（也可手动触发）
+    },
+
+    /**
+     * 导入用户配置
+     */
+    async handleImportConfig() {
+      if (!this.importFile) {
+        this.$message.warning('请先选择导入文件');
+        return;
+      }
+      try {
+        // 构建FormData（文件上传必须用FormData）
+        const formData = new FormData();
+        formData.append('file', this.importFile);
+        const res = await importSystemConfig( formData);
+        console.log(res)
+        if (res.code === 200) {
+          this.$message.success('导入成功，正在刷新配置...');
+          // 导入成功后重新加载配置
+          setTimeout(() => {
+            this.loadUserConfig();
+          }, 500);
+        } else {
+          this.$message.error(res.msg || '导入失败');
+        }
+      } catch (error) {
+        console.error('导入配置失败：', error);
+        this.$message.error('导入配置失败，请重试');
+      }
+    },
+
+    /**
+     * 导出用户配置（最终稳定版，解决PK乱码+[object Object]问题）
+     */
+    async handleExportConfig() {
+      try {
+        const response = await exportSystemConfig();
+        const blobData = response.data;
+        if (!blobData || blobData.size === 0) {
+          this.$message.error('导出失败：无有效配置数据');
+          return;
+        }
+
+        // 1. 关键：解析响应头，自动获取文件类型和文件名
+        let fileName = `${new Date().getTime()}_系统配置.json`;
+        let contentType = 'application/json;charset=UTF-8';
+        // 获取响应头
+        const contentDisposition = response.headers['content-disposition'];
+        const respContentType = response.headers['content-type'];
+
+        // 自动适配文件名
+        if (contentDisposition) {
+          fileName = decodeURIComponent(contentDisposition.split('filename=')[1]?.replace(/"/g, '') || fileName);
+        }
+        // 自动适配文件类型（解决后端返回非JSON的情况）
+        if (respContentType) {
+          contentType = respContentType;
+        }
+
+        // 2. 关键：过滤Excel流（PK开头），给出友好提示
+        // 读取前4个字节判断是否为PK文件（zip/Excel）
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const header = reader.result?.slice(0, 4);
+          const headerStr = String.fromCharCode(...new Uint8Array(header));
+          // 检测到PK开头（Excel/zip），直接提示错误
+          if (headerStr === 'PK' || headerStr === 'PK') {
+            this.$message.error('导出失败：接口返回异常文件（疑似Excel），请检查后端接口是否串了');
+            return;
+          }
+
+          // 3. 正常创建Blob并下载
+          const blob = new Blob([blobData], { type: contentType });
+          const downloadUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = downloadUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+
+          // 清理资源
+          URL.revokeObjectURL(downloadUrl);
+          document.body.removeChild(a);
+          this.$message.success('配置导出成功！');
+        };
+        // 读取blob前4字节做校验
+        reader.readAsArrayBuffer(blobData.slice(0, 4));
+
+      } catch (error) {
+        console.error('导出配置失败详情：', error);
+        this.$message.error('导出失败：接口异常，请重试');
+      }
+    }
   }
 }
 </script>
 
 <style lang="scss" scoped>
+/* 原有样式不变，此处省略（与你提供的样式一致） */
 /* 1. 基础布局与背景 */
 .system-config-page {
   min-height: 100vh;
