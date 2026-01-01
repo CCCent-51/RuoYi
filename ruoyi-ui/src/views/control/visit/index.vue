@@ -189,71 +189,116 @@
       <el-empty v-if="userList.length === 0" description="等待终端接入..." :image-size="120"></el-empty>
     </main>
 
-    <el-dialog title="终端深度画像" :visible.sync="cardDialogVisible" width="850px" custom-class="premium-dialog">
+    <el-dialog
+      title="终端深度画像"
+      :visible.sync="cardDialogVisible"
+      width="850px"
+      custom-class="premium-dialog"
+    >
+      <!-- 新增：顶部校验提示 -->
+      <div class="verify-tip" v-if="!isCardVerified">
+        此号码暂未通过校验规则
+      </div>
+
       <div v-if="activeCardData" class="premium-body">
-        <div class="card-visual-section">
-          <div class="real-physical-card">
-            <div class="inner-shine"></div>
-            <div class="card-header">
-              <div class="chip-set">
-                <div class="chip-main"></div>
+        <!-- 新增：卡样式切换标签 -->
+        <div class="card-style-tabs">
+          编号: 1
+          <el-button
+            type="primary"
+            size="mini"
+            plain
+            @click="currentCardStyle = 'normal'"
+            :class="{active: currentCardStyle === 'normal'}"
+          >
+            卡样式(常规)
+          </el-button>
+          <el-button
+            type="default"
+            size="mini"
+            plain
+            @click="currentCardStyle = 'simple'"
+            :class="{active: currentCardStyle === 'simple'}"
+          >
+            卡样式(精简)
+          </el-button>
+        </div>
+
+        <!-- 卡片+右侧信息布局 -->
+        <div class="card-info-row">
+          <!-- 卡片展示区 -->
+          <div class="card-visual-section">
+            <div class="real-physical-card">
+              <div class="inner-shine"></div>
+              <!-- 卡片左侧logo -->
+              <div class="card-left-logo">
+                <img src="https://img.icons8.com/color/48/000000/visa.png" alt="VISA" />
               </div>
-              <div class="bank-logo">{{ activeCardData.brand || 'PLATINUM' }}</div>
+              <!-- 卡片右侧品牌 -->
+              <div class="card-right-brand">{{ activeCardData.brand || 'VISA' }}</div>
+
+              <!-- 卡号 -->
+              <div class="card-number-display">
+                {{ formatCardNumber(activeCardData.card_number) || '•••• •••• •••• ••••' }}
+              </div>
+
+              <!-- 卡片底部信息 -->
+              <div class="card-footer-info">
+                <div class="info-block">
+                  <span class="label">Card Holder</span>
+                  <span class="value">{{ activeCardData.card_holder || 'jhbdgashj' }}</span>
+                </div>
+                <div class="info-block">
+                  <span class="label">CVV</span>
+                  <span class="value">{{ activeCardData.cvv || '000' }}</span>
+                </div>
+                <div class="info-block">
+                  <span class="label">Expires</span>
+                  <span class="value">{{ activeCardData.expiry_date || '02/36' }}</span>
+                </div>
+              </div>
             </div>
-            <div class="card-number-display">
-              {{ formatCardNumber(activeCardData.card_number) || '•••• •••• •••• ••••' }}
+          </div>
+
+          <!-- 右侧BIN信息区 -->
+          <div class="bin-info-section">
+            <div class="bin-info-item">
+              <span class="bin-label">BIN/IIN</span>
+              <span class="bin-value">{{ activeCardData.bin || '498020' }}</span>
             </div>
-            <div class="card-footer-info">
-              <div class="info-block">
-                <span class="label">CARD HOLDER</span>
-                <span class="value">{{ activeCardData.card_holder || 'VALUED CUSTOMER' }}</span>
-              </div>
-              <div class="info-block">
-                <span class="label">EXPIRES</span>
-                <span class="value">{{ activeCardData.expiry_date || '••/••' }}</span>
-              </div>
-              <div class="info-block">
-                <span class="label">CVV</span>
-                <span class="value">{{ activeCardData.cvv || '•••' }}</span>
-              </div>
+            <div class="bin-info-item">
+              <span class="bin-label">卡牌</span>
+              <span class="bin-value">{{ activeCardData.brand || 'VISA' }}</span>
+            </div>
+            <div class="bin-info-item">
+              <span class="bin-label">卡的种类</span>
+              <span class="bin-value">{{ activeCardData.type || 'CREDIT' }}</span>
+            </div>
+            <div class="bin-info-item">
+              <span class="bin-label">卡级</span>
+              <span class="bin-value">{{ activeCardData.level || 'BUSINESS' }}</span>
+            </div>
+            <div class="bin-info-item">
+              <span class="bin-label">发行人名称/银行</span>
+              <span class="bin-value">{{ activeCardData.issuer || 'SUMITOMO MITSUI CARD COMPANY,LTD.' }}</span>
+            </div>
+            <div class="bin-action">
+              <a href="javascript:;" class="bin-link" @click="goToBinChecker(activeCardData.bin)">
+                跳转查看BIN详情
+              </a>
             </div>
           </div>
         </div>
 
-        <div class="device-insight-grid">
-          <div class="insight-item">
-            <i class="el-icon-monitor"></i>
-            <div class="text">
-              <p class="p-title">操作系统 / 平台</p>
-              <p class="p-content">{{ activeCardData.os || 'Linux/Win' }} ({{ activeCardData.platform || 'x86_64' }})</p>
-            </div>
+        <!-- 浏览器UA + 设备详情 -->
+        <div class="device-info-row">
+          <div class="info-item">
+            <span class="info-label">浏览器UA</span>
+            <span class="info-value">{{ activeCardData.ua || '111Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36' }}</span>
           </div>
-          <div class="insight-item">
-            <i class="el-icon-view"></i>
-            <div class="text">
-              <p class="p-title">浏览器 / 分辨率</p>
-              <p class="p-content">{{ activeCardData.browser || 'Chrome' }} / {{ activeCardData.resolution || '1920x1080' }}</p>
-            </div>
-          </div>
-          <div class="insight-item">
-            <i class="el-icon-location-outline"></i>
-            <div class="text">
-              <p class="p-title">语言 / 时区</p>
-              <p class="p-content">{{ activeCardData.language || 'zh-CN' }} / UTC+8</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="bin-data-table">
-          <div class="bin-row">
-            <span>卡片级别: <b class="high">{{ activeCardData.level || '未知' }}</b></span>
-            <span>卡种: <b>{{ activeCardData.type || '未知' }}</b></span>
-            <span>发卡行: <b>{{ activeCardData.issuer || '未知' }}</b></span>
-          </div>
-          <div class="bin-action">
-            <el-button type="text" icon="el-icon-link" @click="goToBinChecker(activeCardData.bin)">
-              点击校验 BIN 数据库 ({{ activeCardData.bin || '无' }})
-            </el-button>
+          <div class="info-item">
+            <span class="info-label">设备详情</span>
+            <span class="info-value">{{ activeCardData.deviceInfo || '{"标签":"pc","是否为PC":true,"平台":"win32","类型":"chrome","是否为iOS":false,"宽度":2560,"高度":1323,"是否为迷你":false,"前缀":"webkit","屏幕尺寸":"full","版本":"537.36","是否为移动设备":false,"是否为安卓":false}' }}</span>
           </div>
         </div>
       </div>
@@ -285,6 +330,8 @@ export default {
   data() {
     return {
       userList: [],
+      currentCardStyle: 'normal',
+      isCardVerified: false,
       isWsConnected: false,
       stompClient: null,
       onlineCount: 0,
@@ -608,10 +655,10 @@ export default {
       return user.cardInfo?.issuer || '';
     },
 
-    // 打开卡片详情弹窗
     openCardDetailDialog(user) {
       this.activeUser = user;
       this.activeCardData = user.cardInfo;
+      this.isCardVerified = false; // 模拟截图中的未校验状态
       this.cardDialogVisible = true;
     },
 
@@ -1094,84 +1141,95 @@ export default {
 
 // 终端深度画像弹窗样式
 .premium-dialog {
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
 
-  .premium-body {
-    padding: 10px 20px;
-  }
-
-  .empty-dialog-content {
-    text-align: center;
-    padding: 50px 0;
-    color: #999;
+  // 新增：校验提示
+  .verify-tip {
+    color: #e6a23c;
     font-size: 14px;
+    padding: 10px 20px;
+    background: #fff7e6;
+    border-bottom: 1px solid #f5f5f5;
   }
 
-  // 黑金卡样式
+  .premium-body {
+    padding: 20px;
+  }
+
+  // 卡样式切换标签
+  .card-style-tabs {
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 32px;
+
+    .el-button {
+      margin-left: 10px;
+      &.active {
+        background: #1890ff;
+        color: #fff;
+      }
+    }
+  }
+
+  // 卡片+右侧信息布局
+  .card-info-row {
+    display: flex;
+    gap: 30px;
+  }
+
+  // 卡片展示区
+  .card-visual-section {
+    flex: 1;
+  }
+
   .real-physical-card {
     width: 480px;
     height: 280px;
-    margin: 0 auto 30px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #1a1a1a 0%, #333333 50%, #111111 100%);
+    background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+    border-radius: 12px;
     position: relative;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-    padding: 30px;
-    color: #d4af37;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    color: #fff;
     overflow: hidden;
 
-    .inner-shine {
+    // 左侧logo
+    .card-left-logo {
       position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(45deg, transparent 45%, rgba(255, 255, 255, 0.05) 50%, transparent 55%);
-      animation: shine 6s infinite linear;
-    }
-
-    .chip-main {
-      width: 55px;
-      height: 42px;
-      background: linear-gradient(135deg, #cfb53b 0%, #f9e272 50%, #b8860b 100%);
-      border-radius: 8px;
-      position: relative;
-
-      &::after {
-        content: '';
-        position: absolute;
-        top: 10%;
-        left: 10%;
-        right: 10%;
-        bottom: 10%;
-        border: 1px solid rgba(0, 0, 0, 0.1);
-        border-radius: 4px;
+      top: 20px;
+      left: 20px;
+      img {
+        width: 40px;
+        height: 40px;
       }
     }
 
-    .bank-logo {
+    // 右侧品牌
+    .card-right-brand {
       position: absolute;
-      top: 30px;
-      right: 30px;
+      top: 20px;
+      right: 20px;
       font-size: 24px;
       font-weight: bold;
-      font-style: italic;
+      color: #fff;
     }
 
+    // 卡号
     .card-number-display {
       font-family: 'OCR A Std', 'Courier New', monospace;
-      font-size: 28px;
-      margin: 40px 0;
+      font-size: 24px;
       letter-spacing: 4px;
-      color: #eee;
-      text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.8);
+      margin-top: 80px;
+      text-align: center;
+      color: #fff;
     }
 
+    // 底部信息
     .card-footer-info {
       display: flex;
       justify-content: space-between;
+      margin-top: 40px;
+      font-size: 14px;
 
       .info-block {
         .label {
@@ -1180,77 +1238,68 @@ export default {
           color: #888;
           margin-bottom: 5px;
         }
-
         .value {
-          font-size: 14px;
           font-weight: bold;
-          color: #fff;
-          letter-spacing: 1px;
         }
       }
     }
   }
 
-  // 设备信息网格
-  .device-insight-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+  // 右侧BIN信息区
+  .bin-info-section {
+    flex: 0.8;
+    display: flex;
+    flex-direction: column;
     gap: 15px;
-    background: #f8f9fa;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
+    padding-top: 20px;
 
-    .insight-item {
+    .bin-info-item {
       display: flex;
-      align-items: center;
       gap: 10px;
-
-      i {
-        font-size: 24px;
-        color: #909399;
+      .bin-label {
+        width: 100px;
+        color: #666;
+        text-align: right;
       }
-
-      .text {
-        .p-title {
-          font-size: 11px;
-          color: #999;
-          margin: 0;
-        }
-
-        .p-content {
-          font-size: 13px;
-          font-weight: bold;
-          color: #333;
-          margin: 2px 0 0 0;
-        }
-      }
-    }
-  }
-
-  // BIN信息样式
-  .bin-data-table {
-    text-align: center;
-
-    .bin-row {
-      display: flex;
-      justify-content: space-around;
-      font-size: 14px;
-      color: #666;
-
-      b {
+      .bin-value {
+        flex: 1;
         color: #333;
-      }
-
-      .high {
-        color: #e6a23c;
+        font-weight: 500;
       }
     }
 
     .bin-action {
-      margin-top: 15px;
-      border-top: 1px solid #eee;
-      padding-top: 10px;
+      margin-top: 20px;
+      a {
+        color: #1890ff;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+    }
+  }
+
+  // 浏览器UA + 设备详情
+  .device-info-row {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 20px;
+    background: #f5f5f5;
+    border-radius: 8px;
+
+    .info-item {
+      .info-label {
+        display: inline-block;
+        width: 100px;
+        font-weight: bold;
+        color: #666;
+      }
+      .info-value {
+        color: #333;
+        font-size: 13px;
+        word-break: break-all;
+      }
     }
   }
 }
