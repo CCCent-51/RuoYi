@@ -4,16 +4,16 @@ import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.core.domain.PageResult;
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.utils.Result;
-import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.domain.AccessNumLog;
 import com.ruoyi.system.domain.GetTrackerDataDto;
 import com.ruoyi.system.domain.UserSession;
+import com.ruoyi.system.domain.dto.BinCheckResponseDTO;
 import com.ruoyi.system.domain.dto.TrackDataDTO;
 import com.ruoyi.system.domain.dto.TrackQueryDTO;
 import com.ruoyi.system.service.AccessNumLogService;
 import com.ruoyi.system.service.ITrackDataService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
@@ -24,15 +24,11 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/track")
 public class TrackDataController {
 
-    // 注入对应的 service（保持你的原有注入方式）
-    private final ITrackDataService trackDataService;
-    private final AccessNumLogService accessNumLogService;
+    @Autowired
+    private ITrackDataService trackDataService;
 
-    // 构造方法注入（推荐，替代 @Autowired）
-    public TrackDataController(ITrackDataService trackDataService, AccessNumLogService accessNumLogService) {
-        this.trackDataService = trackDataService;
-        this.accessNumLogService = accessNumLogService;
-    }
+    @Autowired
+    private AccessNumLogService accessNumLogService;
 
     @GetMapping("/law")
     public Result<?> numLaw() {
@@ -135,8 +131,8 @@ public class TrackDataController {
         trackDataService.exportData(query, response);
     }
 
-    @PostMapping("/bin")
-    public R<TrackDataDTO> binData(@RequestBody TrackQueryDTO query) {
-        return null;
+    @PostMapping("/bin/{bin}")
+    public R<BinCheckResponseDTO> binData(@PathVariable(value = "bin") String bin) {
+        return trackDataService.binData(bin);
     }
 }

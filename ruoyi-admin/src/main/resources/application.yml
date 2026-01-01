@@ -30,7 +30,12 @@ server:
       max: 800
       # Tomcat启动初始化的线程数，默认值10
       min-spare: 100
-
+# application.yml
+bin-check:
+  rapidapi:
+    key: e1d1475ccdmsh0ab41e494ed658bp174736jsn60b434be5a6f
+    host: bin-ip-checker.p.rapidapi.com
+    url: https://bin-ip-checker.p.rapidapi.com/
 # 日志配置
 logging:
   level:

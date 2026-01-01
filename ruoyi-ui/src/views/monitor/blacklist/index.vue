@@ -493,7 +493,7 @@ export default {
         domainName: formData.domainName || '',
         officeWebAddress: formData.officeWebAddress || '',
         checkIpType: formData.checkIpType ? String(formData.checkIpType) : '0',
-        openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '1',
+        openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '0',
         status: formData.status ? String(formData.status) : '1',
         // 直接赋值数组，适配多选select
         countryBlackList: formData.countryBlackList || [],

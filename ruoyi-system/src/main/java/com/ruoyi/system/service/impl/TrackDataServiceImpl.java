@@ -4,13 +4,12 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.write.metadata.style.WriteCellStyle;
 import com.alibaba.excel.write.style.HorizontalCellStyleStrategy;
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONWriter;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.core.domain.PageResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.UserSession;
 import com.ruoyi.system.domain.dto.*;
-import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.domain.vo.TrackDataExcelVO;
 import com.ruoyi.system.mapper.TrackDataMapper;
 import com.ruoyi.system.mapper.UserSessionMapper;
@@ -18,15 +17,16 @@ import com.ruoyi.system.service.ITrackDataService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
+import org.springframework.web.client.RestTemplate;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.*;
 import java.util.Comparator;
@@ -49,6 +49,8 @@ public class TrackDataServiceImpl implements ITrackDataService {
 
     @Autowired
     private UserSessionMapper userSessionMapper;
+
+    private RestTemplate restTemplate = new RestTemplate();
 
     /**
      * 分页查询追踪数据
@@ -239,6 +241,79 @@ public class TrackDataServiceImpl implements ITrackDataService {
             } catch (IOException ex) {
                 log.error("响应导出失败信息异常", ex);
             }
+        }
+    }
+
+    @Value("${bin-check.rapidapi.key}")
+    private String rapidApiKey;
+
+    @Value("${bin-check.rapidapi.host}")
+    private String rapidApiHost;
+
+    @Value("${bin-check.rapidapi.url}")
+    private String binCheckUrl;
+
+    /**
+     * 银行卡BIN查询核心方法（RestTemplate 实现）
+     * @param bin 银行卡BIN号码（6位）
+     * @return R<BinCheckResponseDTO> 统一返回格式
+     */
+    @Override
+    public R<BinCheckResponseDTO> binData(String bin) {
+        // 1. 入参校验
+        if (!StringUtils.hasText(bin)) {
+            log.error("BIN查询失败：入参为空或BIN号码缺失");
+            return R.fail("BIN号码不能为空");
+        }
+        String binNumber = bin.trim();
+
+        // 2. 构建请求URL
+        String requestUrl = binCheckUrl + "?bin=" + binNumber;
+        log.info("开始调用BIN查询API，URL：{}", requestUrl);
+
+        // 3. 构建请求头（设置 RapidAPI 所需的头信息）
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("x-rapidapi-key", rapidApiKey);
+        headers.set("x-rapidapi-host", rapidApiHost);
+        // 设置请求体类型（GET请求可省略，此处为规范添加）
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        // 4. 封装 HttpEntity（请求头 + 请求体，GET请求体为null）
+        HttpEntity<Void> httpEntity = new HttpEntity<>(headers);
+
+        try {
+            // 5. RestTemplate 同步发送 GET 请求
+            ResponseEntity<String> responseEntity = restTemplate.exchange(
+                    requestUrl,          // 请求URL
+                    HttpMethod.GET,       // 请求方式
+                    httpEntity,           // 请求头/请求体
+                    String.class          // 响应体类型（先获取字符串，再解析为DTO）
+            );
+
+            // 6. 校验响应状态码
+            if (!responseEntity.getStatusCode().is2xxSuccessful()) {
+                log.error("BIN查询API响应失败，状态码：{}，BIN：{}", responseEntity.getStatusCode(), binNumber);
+                return R.fail("API响应失败，状态码：" + responseEntity.getStatusCode());
+            }
+
+            // 7. 获取响应体字符串
+            String responseJson = responseEntity.getBody();
+            if (!StringUtils.hasText(responseJson)) {
+                log.error("BIN查询API返回空响应，BIN：{}", binNumber);
+                return R.fail("API返回数据为空");
+            }
+
+            // 8. JSON字符串转换为 BinCheckResponseDTO
+            BinCheckResponseDTO binResponse = JSON.parseObject(responseJson, BinCheckResponseDTO.class);
+            log.info("BIN查询成功，BIN：{}，响应结果：{}", binNumber, JSON.toJSONString(binResponse));
+
+            // 9. 封装并返回成功结果
+            return R.ok(binResponse, "BIN信息查询成功");
+
+        } catch (Exception e) {
+            log.error("BIN查询异常，BIN：{}", binNumber, e);
+            // 捕获所有异常，返回失败结果
+            return R.fail("查询异常：" + e.getMessage());
         }
     }
 
