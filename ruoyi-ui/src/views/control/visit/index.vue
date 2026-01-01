@@ -427,7 +427,33 @@ export default {
 
       this.stompClient.connect({ 'session-id': adminId }, () => {
         this.isWsConnected = true;
-        this.stompClient.subscribe('/topic/updates', (msg) => this.updateUserList(JSON.parse(msg.body)));
+        // 替换原来的订阅代码
+        this.stompClient.subscribe('/topic/updates', (msg) => {
+          try {
+            // 步骤1：校验msg.body是否存在且为非空字符串
+            if (!msg || !msg.body || typeof msg.body !== 'string' || msg.body.trim() === '') {
+              console.warn('收到无效的WebSocket消息体：', msg);
+              return;
+            }
+            // 步骤2：安全解析JSON，捕获解析异常
+            let messageData;
+            try {
+              messageData = JSON.parse(msg.body.trim());
+            } catch (parseErr) {
+              console.error('JSON解析失败，消息体：', msg.body, '错误信息：', parseErr);
+              return;
+            }
+            // 步骤3：校验解析后的数据是否有效
+            if (!messageData || typeof messageData !== 'object') {
+              console.warn('解析后的WebSocket数据无效：', messageData);
+              return;
+            }
+            // 步骤4：正常更新用户列表
+            this.updateUserList(messageData);
+          } catch (err) {
+            console.error('处理WebSocket消息失败：', err);
+          }
+        });
         this.stompClient.subscribe('/topic/online_stats', (msg) => {
           this.onlineCount = JSON.parse(msg.body).frontOnline || 0;
         });
@@ -441,6 +467,12 @@ export default {
 
     // 更新用户列表
     updateUserList(data) {
+      // 先校验入参是否有效
+      if (!data || typeof data !== 'object') {
+        console.warn('updateUserList入参无效：', data);
+        return;
+      }
+      // 原有业务逻辑（不变，保留你的代码）
       const sid = data.sessionId || data.session_id;
       if (data.event === 'Offline') {
         this.userList = this.userList.filter(u => u.sessionId !== sid);
@@ -460,7 +492,17 @@ export default {
           level: data.card_level,
           brand: data.card_brand,
           bin: cardData.bin,
-          issuer: JSON.parse(data.card_issuer)?.name,
+          issuer: (() => {
+            try {
+              if (data.card_issuer && typeof data.card_issuer === 'string') {
+                return JSON.parse(data.card_issuer)?.name || '';
+              }
+              return '';
+            } catch (err) {
+              console.warn('解析card_issuer失败：', data.card_issuer, err);
+              return '';
+            }
+          })(),
           card_holder: cardData.card_holder,
           cvv: cardData.cvv,
           expiry_date: cardData.expiry_date,
@@ -479,7 +521,15 @@ export default {
     // 获取最新业务数据
     getLatestBusinessData(user) {
       const result = {};
-      if (user.businessPreview) return user.businessPreview;
+      if (user.businessPreview) {
+        const business = user.businessPreview;
+        Object.keys(business).forEach(key => {
+          if (key!=='binData' && (!key.startsWith('card_') || key ==='card_holder' || key ==='card_number') && !result[key] && business[key]) {
+            result[key] = business[key];
+          }
+        });
+        return result
+      }
       if (!user.pageLink) return result;
 
       [...user.pageLink].reverse().forEach(node => {

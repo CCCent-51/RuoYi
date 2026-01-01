@@ -23,6 +23,8 @@ public class UserSession {
 
     private String userAgent;
 
+    private String deviceInfo;
+
     /** 当前所处页面 */
     private String lastActivePage;
 

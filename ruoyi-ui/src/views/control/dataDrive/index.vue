@@ -1,6 +1,6 @@
 <template>
   <div class="art-data-center">
-    <!-- 搜索区 -->
+    <!-- 搜索区（保持不变） -->
     <header class="search-zone">
       <el-form :model="searchForm" size="mini" class="filter-form" @submit.prevent="handleQuery">
         <div class="filter-row">
@@ -69,7 +69,7 @@
       </el-form>
     </header>
 
-    <!-- 表格区 -->
+    <!-- 表格区（保持不变） -->
     <section class="table-zone">
       <div v-if="!loading && totalCount === 0" class="empty-container">
         <el-empty description="暂无数据，请调整查询条件"></el-empty>
@@ -170,8 +170,9 @@
       </div>
     </section>
 
-    <!-- 详情弹窗 -->
+    <!-- 详情弹窗（核心优化区域） -->
     <el-dialog
+      title="预览"
       :visible.sync="dialogVisible"
       width="680px"
       custom-class="preview-modal"
@@ -179,70 +180,73 @@
       :close-on-click-modal="false"
       @close="clearCurrentRow"
     >
-      <div class="m-head">
-        <span>预览</span>
-      </div>
-
       <div class="m-body" v-if="currentRow">
-        <!-- 基础信息 -->
+        <!-- 基础信息（保持不变） -->
         <div class="info-item"><label>域名</label><p>{{ currentRow.domain || '-' }}</p></div>
         <div class="info-item"><label>IP</label><p>{{ currentRow.ip || '-' }}</p></div>
         <div class="info-item"><label>UA</label><p class="ua-text">{{ currentRow.userAgent || '-' }}</p></div>
-        <div class="info-item"><label>设备详情</label><div class="json-box">{{ JSON.stringify(currentRow.businessPreview || {}, null, 2) }}</div></div>
+        <div class="info-item"><label>设备详情</label><p>{{ currentRow.deviceInfo || '-' }}</p></div>
 
-        <!-- 数据详情 -->
+        <!-- 数据详情（核心优化：银行卡左 + 步骤右 + 卡号完整展示） -->
         <div class="info-item">
           <label>数据详情</label>
-          <div class="step-btns">
-            <el-button
-              v-for="(step, idx) in currentRow.steps"
-              :key="idx"
-              type="default"
-              size="mini"
-              style="margin-right: 8px; margin-bottom: 8px;"
-            >
-              {{ step.pageName }}（{{ step.data.length }}条）
-              <el-popover
-                placement="top"
-                width="400"
-                trigger="hover"
-              >
-                <div class="pop-content">
-                  <div v-for="(dataItem, dataIdx) in step.data" :key="dataIdx" class="data-item">
-                    <div class="data-item-header">记录{{ dataIdx + 1 }}</div>
-                    <div v-for="(val, key) in dataItem" :key="key" class="pop-kv">
-                      <span class="k">{{ key }}</span>
-                      <span class="v">{{ val }}</span>
-                    </div>
+          <!-- 核心：横向布局容器 - 银行卡（左） + 步骤（右，竖列） -->
+          <div class="data-card-layout">
+            <!-- 银行卡区域（左：仅当有卡信息时显示，卡号完整一行展示） -->
+            <div class="bank-card-container" v-if="getCardStepData()">
+              <div class="bank-card-normal">
+                <!-- 左上角芯片 -->
+                <div class="card-chip"></div>
+                <!-- 右上角品牌 -->
+                <div class="card-brand">VISA</div>
+                <!-- 卡号（完整展示 + 不换行 + 自适应宽度） -->
+                <div class="card-number-display">{{ formatCard(getCardStepData().card) }}</div>
+                <!-- 底部信息 -->
+                <div class="card-footer-info">
+                  <div class="info-block">
+                    <span class="label">Card Holder</span>
+                    <span class="value">{{ getCardStepData().holder || 'N/A' }}</span>
+                  </div>
+                  <div class="info-block">
+                    <span class="label">CVV</span>
+                    <span class="value">{{ getCardStepData().cvv || '***' }}</span>
+                  </div>
+                  <div class="info-block">
+                    <span class="label">Expires</span>
+                    <span class="value">{{ getCardStepData().exp || 'MM/YY' }}</span>
                   </div>
                 </div>
-                <span slot="reference" style="margin-left: 4px;">查看全部</span>
-              </el-popover>
-            </el-button>
-          </div>
+              </div>
+            </div>
 
-          <!-- 银行卡展示（取最新一条填卡数据） -->
-          <div v-if="getCardStepData()" class="card-display-row">
-            <div class="visa-card">
-              <div class="v-top">
-                <div class="chip"></div>
-                <div class="brand">VISA</div>
-              </div>
-              <div class="v-mid">{{ getCardStepData().card }}</div>
-              <div class="v-bot">
-                <div class="v-unit">
-                  <span>Card Holder</span>
-                  <p>{{ getCardStepData().holder || 'N/A' }}</p>
-                </div>
-                <div class="v-unit">
-                  <span>CVV</span>
-                  <p>{{ getCardStepData().cvv || '***' }}</p>
-                </div>
-                <div class="v-unit">
-                  <span>Expires</span>
-                  <p>{{ getCardStepData().exp || 'MM/YY' }}</p>
-                </div>
-              </div>
+            <!-- 步骤区域（右：竖列展示 + 修正链路顺序，不反转） -->
+            <div class="step-list-container">
+              <el-button
+                v-for="(step, idx) in currentRow.steps"
+                :key="idx"
+                type="default"
+                size="mini"
+                class="step-btn-vertical"
+                :disabled="!step.data || step.data.length === 0"
+              >
+                {{ step.pageName }}（{{ step.data.length }}条）
+                <el-popover
+                  placement="top"
+                  width="400"
+                  trigger="hover"
+                >
+                  <div class="pop-content">
+                    <div v-for="(dataItem, dataIdx) in step.data" :key="dataIdx" class="data-item">
+                      <div class="data-item-header">记录{{ dataIdx + 1 }}</div>
+                      <div v-for="(val, key) in dataItem" :key="key" class="pop-kv">
+                        <span class="k">{{ key }}</span>
+                        <span class="v">{{ val }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span slot="reference" style="margin-left: 4px;">查看全部</span>
+                </el-popover>
+              </el-button>
             </div>
           </div>
         </div>
@@ -343,20 +347,30 @@ export default {
       this.handleQuery();
     },
 
-    // 4. 格式化银行卡号（仅加空格，无脱敏）
+    // 4. 格式化银行卡号（与访问控制页面一致，4位分隔）
     formatCard(cardNo) {
       if (!cardNo) return '';
-      return cardNo.replace(/(\d{4})(?=\d)/g, '$1 ');
+      // 去除原有空格，重新按4位分隔
+      return cardNo.replace(/\s/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
     },
 
-    // 5. 获取填卡步骤的最新数据
+    // 5. 获取填卡步骤的最新数据（优化：增强校验，确保返回有效卡信息）
     getCardStepData() {
-      if (!this.currentRow?.steps) return null;
-      // 找到填卡步骤
-      const cardStep = this.currentRow.steps.find(step => step.pageName.includes('填卡'));
-      if (!cardStep || !cardStep.data || cardStep.data.length === 0) return null;
-      // 返回最新一条（列表最后一条）
-      return cardStep.data[cardStep.data.length - 1];
+      if (!this.currentRow?.steps || !Array.isArray(this.currentRow.steps)) return null;
+      // 找到所有包含“填卡”/“卡”关键字的步骤（兼容不同命名）
+      console.log("currentRow",this.currentRow)
+      const businessPreview = this.currentRow.businessPreview;
+      // 校验是否包含核心卡号信息（确保有卡信息才返回）
+      if (businessPreview && (businessPreview.card || businessPreview.card_number)) {
+        // 兼容不同的字段名（card / card_number）
+        return {
+          card: businessPreview.card || businessPreview.card_number,
+          holder: businessPreview.holder || businessPreview.card_holder || '',
+          cvv: businessPreview.cvv || '',
+          exp: businessPreview.exp || businessPreview.expiry_date || ''
+        };
+      }
+      return null;
     },
 
     // 6. 分页：每页条数改变
@@ -647,24 +661,6 @@ export default {
   color: #606266;
 }
 
-/* 详情弹窗样式 */
-.preview-modal {
-  border-radius: 12px;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.15);
-}
-.m-head {
-  padding: 20px 25px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 18px;
-  color: #333;
-  border-bottom: 1px solid #f2f2f2;
-}
-.m-head .el-icon-close {
-  cursor: pointer;
-  font-size: 20px;
-  color: #999;
-}
 .m-body {
   padding: 20px 25px;
 }
@@ -688,74 +684,118 @@ export default {
   color: #666;
   word-break: break-all;
 }
-.json-box {
-  font-family: monospace;
-  font-size: 12px;
-  color: #444;
-  word-break: break-all;
-  background: #f9f9f9;
-  padding: 8px;
-  border-radius: 4px;
-}
 
-/* 步骤按钮区 */
-.step-btns {
+/* ========== 核心优化样式 ========== */
+/* 1. 数据详情 + 银行卡 横向布局容器（银行卡左，步骤右） */
+.data-card-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
   margin-top: 8px;
 }
 
-/* 银行卡样式 */
-.card-display-row {
-  margin: 15px 0;
+/* 2. 银行卡容器（左：固定尺寸，防止位移） */
+.bank-card-container {
+  flex: none; /* 不拉伸，保持卡片原始尺寸 */
+  margin-top: 0; /* 对齐步骤列表顶部 */
 }
-.visa-card {
+
+/* 3. 银行卡样式（核心优化：卡号完整一行展示，不省略） */
+.bank-card-normal {
   width: 360px;
-  height: 210px;
-  background: linear-gradient(135deg, #242c3d 0%, #171d29 100%);
+  height: 210px; /* 固定高度，避免卡号换行导致容器高度变化 */
+  background: #1a1a2e; /* 深色背景，与访问控制页面一致 */
   border-radius: 12px;
   padding: 20px;
   color: #fff;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  position: relative; /* 用于芯片和品牌的绝对定位 */
+  box-sizing: border-box; /* 内边距不影响容器总高度 */
 }
-.v-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.chip {
-  width: 40px;
-  height: 30px;
-  background: #e0e0e0;
+
+/* 银行卡芯片 */
+.card-chip {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 60px;
+  height: 45px;
+  background: linear-gradient(145deg, #d4b86a 0%, #f9e272 50%, #b8860b 100%);
   border-radius: 6px;
-}
-.brand {
-  font-size: 16px;
-  font-weight: bold;
-}
-.v-mid {
-  font-size: 24px;
-  text-align: center;
-  margin: 30px 0;
-  font-family: 'Courier New', Courier, monospace;
-  letter-spacing: 2px;
-}
-.v-bot {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
 }
-.v-unit span {
-  font-size: 10px;
-  opacity: 0.6;
-  display: block;
-  margin-bottom: 2px;
-}
-.v-unit p {
-  font-size: 14px;
+
+/* 银行卡品牌（右上角） */
+.card-brand {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-size: 24px;
   font-weight: bold;
-  margin: 0;
   color: #fff;
 }
 
-/* 弹层样式 */
+/* 银行卡号（核心优化：完整展示 + 不换行 + 不省略，一行显示） */
+.card-number-display {
+  font-family: 'OCR A Std', 'Courier New', monospace;
+  font-size: 22px; /* 适当缩小字体，确保完整卡号一行放下 */
+  font-weight: 700;
+  letter-spacing: 2px; /* 适当减小字间距，节省横向空间 */
+  margin-top: 70px; /* 固定位置，避免芯片遮挡 */
+  text-align: center;
+  white-space: nowrap; /* 关键1：禁止文本换行，强制一行显示 */
+  /* 移除省略相关属性，确保卡号完整展示 */
+  overflow: visible; /* 关键2：溢出可见，不隐藏卡号内容 */
+  text-overflow: unset; /* 关键3：取消省略号，展示完整文本 */
+  width: 100%; /* 继承容器宽度，确保居中对齐 */
+}
+
+/* 银行卡底部信息（固定位置，不随卡号变化位移） */
+.card-footer-info {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 25px; /* 固定间距，防止卡号变化导致底部信息下移 */
+  font-size: 14px;
+  width: 100%;
+}
+
+.card-footer-info .info-block {
+  flex: 1;
+  text-align: center;
+}
+
+.card-footer-info .info-block .label {
+  display: block;
+  font-size: 10px;
+  color: #888;
+  margin-bottom: 5px;
+}
+
+.card-footer-info .info-block .value {
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: #fff;
+}
+
+/* 4. 步骤列表容器（右：竖列展示 + 固定宽度，布局整齐） */
+.step-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* 竖列间距 */
+  width: 220px; /* 固定宽度，保证布局整齐 */
+}
+
+/* 5. 步骤按钮（竖列样式 + 修正顺序，不反转） */
+.step-btn-vertical {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  margin: 0 !important; /* 清除原有水平间距 */
+}
+
+/* 弹层样式（保持不变） */
 .pop-content {
   font-size: 12px;
 }

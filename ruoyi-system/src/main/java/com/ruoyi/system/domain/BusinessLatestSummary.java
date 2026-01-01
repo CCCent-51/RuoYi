@@ -13,6 +13,8 @@ public class BusinessLatestSummary {
 
     private String userAgent;
 
+    private String deviceInfo;
+
     /** 最新业务汇总数据（JSON字符串，完整存储businessPreview字段） */
     private String summaryContent;
 

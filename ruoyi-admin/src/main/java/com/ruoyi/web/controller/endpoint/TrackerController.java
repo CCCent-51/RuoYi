@@ -114,7 +114,8 @@ public class TrackerController {
         }});
         String userAgent = (String) headerAccessor.getSessionAttributes().get(USER_AGENT_KEY);
         if (userAgent == null || userAgent.isEmpty()) {
-            userAgent = payload.getString("userAgent");
+            // 修复：前端传递的字段名是user_agent（原代码写的userAgent，大小写不匹配）
+            userAgent = payload.getString("user_agent");
             if (userAgent == null) {
                 userAgent = "Unknown UA";
             }
@@ -122,7 +123,14 @@ public class TrackerController {
         String eventType = payload.getString("event");
         String currentPage = payload.getString("page");
         String currentStatus = payload.getString("status");
-        Object deviceInfo = payload.get("device_info");
+
+        // ========== 核心修复1：正确获取设备信息（前端传递的是device_info_json，原代码取值错误） ==========
+        String deviceInfoJson = payload.getString("device_info_json");
+        // 兼容旧版前端传递的device_info
+        if (deviceInfoJson == null || deviceInfoJson.isEmpty()) {
+            Object deviceInfoObj = payload.get("device_info");
+            deviceInfoJson = (deviceInfoObj != null) ? JSONObject.toJSONString(deviceInfoObj) : "{}";
+        }
 
         // 3. 获取/初始化 Redis 状态对象
         JSONObject currentState = getOrCreateCurrentState(sessionId);
@@ -138,11 +146,30 @@ public class TrackerController {
         currentState.put("sessionId", sessionId);
         currentState.put("userIp", clientIp != null ? clientIp : "127.0.0.1");
         currentState.put("userAgent", userAgent);
-        currentState.put("deviceInfo", JSONObject.toJSONString(deviceInfo));
+        // ========== 核心修复2：存入完整的设备信息JSON字符串 ==========
+        currentState.put("deviceInfo", deviceInfoJson);
         currentState.put("domainUrl", domainUrl);
         currentState.put("lastActivePage", currentPage);
         currentState.put("currentStatus", currentStatus);
         currentState.put("updateTime", Instant.now().toString());
+
+        // ========== 核心新增：同步BIN相关数据到currentState（确保Redis存储完整） ==========
+        if (payload.containsKey("binData")) {
+            currentState.put("binData", JSONObject.toJSONString(payload.get("binData")));
+        }
+        if (payload.containsKey("card_type")) {
+            currentState.put("card_type", payload.getString("card_type"));
+        }
+        if (payload.containsKey("card_level")) {
+            currentState.put("card_level", payload.getString("card_level"));
+        }
+        if (payload.containsKey("card_brand")) {
+            currentState.put("card_brand", payload.getString("card_brand"));
+        }
+        if (payload.containsKey("card_issuer")) {
+            currentState.put("card_issuer", payload.getString("card_issuer"));
+        }
+
         // 4. 分事件逻辑处理
         switch (eventType) {
             case "PageEnter":
@@ -275,11 +302,18 @@ public class TrackerController {
                             // 将查询结果合并到 businessPreview 中
                             BinDetailDTO binDetail = binData.getBIN();
                             preview.put("bin", bin);
-                            payload.put("card_type", binDetail.getType());
-                            payload.put("card_level", binDetail.getLevel());
-                            payload.put("card_brand", binDetail.getBrand());
-                            payload.put("card_issuer", JSONObject.toJSONString(binDetail.getIssuer()));
-                            payload.put("binData", binData);
+                            // 同步更新currentState根字段，确保Redis存储完整
+                            currentState.put("card_type", binDetail.getType());
+                            currentState.put("card_level", binDetail.getLevel());
+                            currentState.put("card_brand", binDetail.getBrand());
+                            currentState.put("card_issuer", JSONObject.toJSONString(binDetail.getIssuer()));
+                            currentState.put("binData", JSONObject.toJSONString(binData));
+                            // 同步更新preview，确保businessPreview完整
+                            preview.put("card_type", binDetail.getType());
+                            preview.put("card_level", binDetail.getLevel());
+                            preview.put("card_brand", binDetail.getBrand());
+                            preview.put("card_issuer", JSONObject.toJSONString(binDetail.getIssuer()));
+                            preview.put("binData", JSONObject.toJSONString(binData));
                         }
                     } catch (Exception e) {
                         log.error("BIN查询失败: {}", e.getMessage());
@@ -361,13 +395,17 @@ public class TrackerController {
         if (currentState.getJSONObject("businessPreview") == null) {
             currentState.put("businessPreview", new JSONObject());
         }
+        // 初始化设备信息，避免空值
+        if (!currentState.containsKey("deviceInfo") || currentState.getString("deviceInfo") == null) {
+            currentState.put("deviceInfo", "{}");
+        }
         return currentState;
     }
 
     @EventListener
     public void handleSessionDisconnect(SessionDisconnectEvent event) {
         SimpMessageHeaderAccessor headerAccessor = SimpMessageHeaderAccessor.wrap(event.getMessage());
-        String sid = (String) headerAccessor.getSessionAttributes().get(SESSION_ID_KEY);
+        String sid = (String) Objects.requireNonNull(headerAccessor.getSessionAttributes()).get(SESSION_ID_KEY);
         if (sid != null) {
             // 仅仅从活跃列表移除，保留 Redis 数据供查看历史
             redisCache.deleteCacheSetMember(RedisConstants.ACTIVE_SESSIONS_KEY, sid);

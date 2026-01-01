@@ -41,13 +41,17 @@ public class TrackerServiceImpl implements ITrackerService {
             String sessionId = currentState.getString("sessionId");
             log.info("开始持久化会话动态数据（去重优化），sessionId: {}", sessionId);
 
-            // ====================== 步骤1：组装并UPSERT 会话主表（不变） ======================
+            // ====================== 步骤1：组装并UPSERT 会话主表（补充deviceInfo赋值） ======================
             UserSession userSession = assembleUserSession(currentState);
             trackerMapper.upsertUserSession(userSession);
 
             // ====================== 步骤2：处理页面链路（增量插入，维护访问顺序）（不变） ======================
             List<String> existPageNames = trackerMapper.getExistPageNamesBySessionId(sessionId);
             Integer maxAccessSort = trackerMapper.getMaxAccessSortBySessionId(sessionId);
+            // 修复：maxAccessSort为空时默认赋值0
+            if (maxAccessSort == null) {
+                maxAccessSort = 0;
+            }
             List<JSONObject> pageLinkJsonList = currentState.getJSONArray("pageLink").toList(JSONObject.class);
             List<PageAccessLink> newPageLinkList = new ArrayList<>();
             List<String> allPageNames = pageLinkJsonList.stream()
@@ -93,6 +97,10 @@ public class TrackerServiceImpl implements ITrackerService {
                     List<String> existUniqueKeys = trackerMapper.getExistDataUniqueKeysByLinkId(linkId);
                     // 查询该页面当前最大数据顺序
                     Integer maxDataSort = trackerMapper.getMaxDataSortByLinkId(linkId);
+                    // 修复：maxDataSort为空时默认赋值0
+                    if (maxDataSort == null) {
+                        maxDataSort = 0;
+                    }
                     int nextDataSort = maxDataSort + 1;
 
                     // 解析该页面的所有历史数据
@@ -127,7 +135,7 @@ public class TrackerServiceImpl implements ITrackerService {
                 }
             }
 
-            // ====================== 步骤4：组装并UPSERT 最新业务汇总（不变） ======================
+            // ====================== 步骤4：组装并UPSERT 最新业务汇总（补充deviceInfo赋值） ======================
             BusinessLatestSummary businessSummary = assembleBusinessLatestSummary(currentState);
             trackerMapper.upsertBusinessLatestSummary(businessSummary);
 
@@ -139,7 +147,7 @@ public class TrackerServiceImpl implements ITrackerService {
     }
 
     /**
-     * 组装UserSession实体（不变）
+     * 组装UserSession实体（补充deviceInfo字段赋值）
      */
     private UserSession assembleUserSession(JSONObject currentState) {
         UserSession userSession = new UserSession();
@@ -147,6 +155,8 @@ public class TrackerServiceImpl implements ITrackerService {
         userSession.setUserIp(currentState.getString("userIp"));
         userSession.setDomainUrl(currentState.getString("domainUrl"));
         userSession.setUserAgent(currentState.getString("userAgent"));
+        // ========== 核心补充：赋值deviceInfo字段 ==========
+        userSession.setDeviceInfo(currentState.getString("deviceInfo"));
         userSession.setLastActivePage(currentState.getString("lastActivePage"));
         userSession.setCurrentStatus(currentState.getString("currentStatus"));
         userSession.setUpdateTime(convertUtcToLocalDateTime(currentState.getString("updateTime")));
@@ -154,7 +164,8 @@ public class TrackerServiceImpl implements ITrackerService {
 
         // 提取顶层动态字段（username/card_number等）存入extInfo
         JSONObject extInfo = new JSONObject();
-        String[] dynamicFields = {"username", "card_number", "expiry_date", "cvv", "phone", "password"};
+        // 补充：新增binData、card_type等字段到extInfo
+        String[] dynamicFields = {"username", "card_number", "expiry_date", "cvv", "phone", "password", "card_type", "card_level", "card_brand", "card_issuer", "binData"};
         for (String field : dynamicFields) {
             if (currentState.containsKey(field)) {
                 extInfo.put(field, currentState.get(field));
@@ -194,12 +205,14 @@ public class TrackerServiceImpl implements ITrackerService {
     }
 
     /**
-     * 组装BusinessLatestSummary实体（不变）
+     * 组装BusinessLatestSummary实体（补充deviceInfo字段赋值）
      */
     private BusinessLatestSummary assembleBusinessLatestSummary(JSONObject currentState) {
         BusinessLatestSummary summary = new BusinessLatestSummary();
         summary.setSessionId(currentState.getString("sessionId"));
         summary.setUserAgent(currentState.getString("userAgent"));
+        // ========== 核心补充：赋值deviceInfo字段 ==========
+        summary.setDeviceInfo(currentState.getString("deviceInfo"));
         JSONObject businessPreview = currentState.getJSONObject("businessPreview");
         summary.setSummaryContent(businessPreview.toJSONString());
         summary.setUpdateTime(LocalDateTime.now());

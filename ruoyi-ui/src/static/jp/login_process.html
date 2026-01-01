@@ -232,7 +232,8 @@
         page: PAGES[currentStep],
         status: status,
         timestamp: new Date().toISOString(),
-        device_info: deviceObj,
+        device_info: deviceObj, // 设备信息对象
+        device_info_json: deviceJsonStr, // 你需要的JSON字符串格式
         user_agent: CLIENT_UA,
         ...extraData // 保留原有额外数据
       };

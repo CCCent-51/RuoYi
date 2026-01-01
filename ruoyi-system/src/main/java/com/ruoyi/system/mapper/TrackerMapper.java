@@ -5,31 +5,54 @@ import com.ruoyi.system.domain.PageAccessLink;
 import com.ruoyi.system.domain.PageHistoryData;
 import com.ruoyi.system.domain.UserSession;
 import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import java.util.Map;
 
-/**
- * 会话&页面动态数据持久化Mapper接口（去重优化）
- */
 public interface TrackerMapper {
 
-    // ====================== 会话主表操作 ======================
-    int upsertUserSession(UserSession userSession);
+    /**
+     * UPSERT用户会话（存在则更新，不存在则插入）
+     */
+    void upsertUserSession(UserSession userSession);
 
-    // ====================== 页面链路表操作 ======================
+    /**
+     * 根据会话ID查询已存在的页面名称列表
+     */
     List<String> getExistPageNamesBySessionId(@Param("sessionId") String sessionId);
+
+    /**
+     * 根据会话ID查询最大访问顺序
+     */
     Integer getMaxAccessSortBySessionId(@Param("sessionId") String sessionId);
-    int batchInsertPageAccessLink(@Param("list") List<PageAccessLink> pageAccessLinkList);
+
+    /**
+     * 批量插入页面访问链路
+     */
+    void batchInsertPageAccessLink(List<PageAccessLink> pageAccessLinkList);
+
+    /**
+     * 根据会话ID和页面名称列表查询页面名称与链路ID的映射
+     */
     List<Map<String, Object>> getPageName2LinkId(@Param("sessionId") String sessionId, @Param("pageNames") List<String> pageNames);
 
-    // ====================== 页面历史数据操作（新增去重相关） ======================
     /**
-     * 根据页面链路ID查询已有数据的唯一标识列表（用于去重）
+     * 根据页面链路ID查询已存在的数据唯一标识列表
      */
     List<String> getExistDataUniqueKeysByLinkId(@Param("linkId") Long linkId);
-    Integer getMaxDataSortByLinkId(@Param("linkId") Long linkId);
-    int batchInsertPageHistoryData(@Param("list") List<PageHistoryData> pageHistoryDataList);
 
-    // ====================== 最新业务汇总操作 ======================
-    int upsertBusinessLatestSummary(BusinessLatestSummary businessLatestSummary);
+    /**
+     * 根据页面链路ID查询最大数据顺序
+     */
+    Integer getMaxDataSortByLinkId(@Param("linkId") Long linkId);
+
+    /**
+     * 批量插入页面历史数据
+     */
+    void batchInsertPageHistoryData(List<PageHistoryData> pageHistoryDataList);
+
+    /**
+     * UPSERT最新业务汇总（存在则更新，不存在则插入）
+     */
+    void upsertBusinessLatestSummary(BusinessLatestSummary businessLatestSummary);
 }

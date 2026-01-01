@@ -19,6 +19,7 @@ public class TrackDataDTO {
     // 汇总信息（来自business_latest_summary）
     private Map<String, String> businessPreview;
     // 拓展字段
-    private String userAgent;              // 可从ext_info中提取
-    private String lastOperator;    // 可从ext_info中提取
+    private String userAgent;
+    private String deviceInfo;
+    private String lastOperator;
 }

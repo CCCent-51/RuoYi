@@ -2,21 +2,22 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.TrackDataMapper">
 
-    <!-- 基础字段映射（优化：明确字段类型，添加注释） -->
+    <!-- 追踪数据DTO结果映射：明确字段关联关系，添加注释 -->
     <resultMap id="TrackDataDTOMap" type="com.ruoyi.system.domain.dto.TrackDataDTO">
-        <!-- 主键ID：MyBatis聚合的关键 -->
+        <!-- 主键字段：用于MyBatis聚合分组 -->
         <id column="session_id" property="sessionId" jdbcType="VARCHAR"/>
-        <!-- 主表字段 -->
+        <!-- 用户会话主表字段 -->
         <result column="domain_url" property="domain" jdbcType="VARCHAR"/>
         <result column="user_ip" property="ip" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="VARCHAR"/>
         <result column="last_active_page" property="lastActivePage" jdbcType="VARCHAR"/>
         <result column="user_agent" property="userAgent" jdbcType="VARCHAR"/>
-        <!-- JSON字段：指定类型处理器 -->
+        <result column="device_info" property="deviceInfo" jdbcType="VARCHAR"/>
+        <!-- JSON类型字段：指定自定义类型处理器，转换为Map -->
         <result column="summary_content" property="businessPreview" javaType="java.util.Map"
                 typeHandler="com.ruoyi.common.config.serializer.JsonMapTypeHandler"/>
 
-        <!-- 步骤数据集合：MyBatis自动按session_id聚合 -->
+        <!-- 步骤原始数据集合：按session_id自动聚合 -->
         <collection property="stepsRaw" ofType="com.ruoyi.system.domain.dto.StepRawDTO">
             <result column="page_name" property="pageName" jdbcType="VARCHAR"/>
             <result column="data_content" property="data" javaType="java.util.Map"
@@ -24,13 +25,13 @@
         </collection>
     </resultMap>
 
-    <!-- 分页查询核心SQL（优化：性能+可读性） -->
+    <!-- 分页查询追踪数据：先主表分页，再关联查询，保证分页准确性 -->
     <select id="queryTrackData" resultMap="TrackDataDTOMap">
-        <!-- 步骤1：先筛选主表，保证分页准确性 -->
         SELECT
         us.session_id,
         us.domain_url,
         us.user_agent,
+        us.device_info,
         us.user_ip,
         DATE_FORMAT(us.create_time, '%Y-%m-%d %H:%i:%s') AS create_time,
         us.last_active_page,
@@ -38,51 +39,58 @@
         phd.data_content,
         bls.summary_content
         FROM (
+        -- 第一步：主表分页查询，筛选核心数据，提高性能
         SELECT
-        session_id,
-        domain_url,
-        user_agent,
-        user_ip,
-        create_time,
-        last_active_page
-        FROM user_session
+        us_inner.session_id,
+        us_inner.domain_url,
+        us_inner.user_agent,
+        us_inner.device_info,
+        us_inner.user_ip,
+        us_inner.create_time,
+        us_inner.last_active_page
+        FROM user_session us_inner
         WHERE 1=1
-        <!-- 域名模糊查询 -->
-        <if test="query.domain != null and query.domain != ''">
-            AND domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
+        -- 域名模糊查询：非空判断
+        <if test="query.domain != null and query.domain != '' and query.domain.trim() != ''">
+            AND us_inner.domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
         </if>
-        <!-- 时间范围筛选 -->
-        <if test="query.searchTime != null and query.searchTime.size() == 2">
-            AND create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
+        -- 时间范围查询：校验列表非空且长度为2
+        <if test="query.searchTime != null and query.searchTime.size() == 2
+              and query.searchTime[0] != null and query.searchTime[0] != ''
+              and query.searchTime[1] != null and query.searchTime[1] != ''">
+            AND us_inner.create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
             AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
         </if>
-        <!-- 主表分页：保证分页逻辑正确 -->
+        -- 主表分页：避免关联后分页导致数据错误
         LIMIT #{query.offset, jdbcType=INTEGER}, #{query.pageSize, jdbcType=INTEGER}
         ) us
-        <!-- 步骤2：LEFT JOIN关联表，获取完整数据 -->
-        LEFT JOIN page_access_link pal ON us.session_id = pal.session_id
-        LEFT JOIN page_history_data phd ON pal.link_id = phd.link_id
-        LEFT JOIN business_latest_summary bls ON us.session_id = bls.session_id
-        <!-- 步骤3：EXISTS筛选，保证主表行数不丢失 -->
+        -- 第二步：LEFT JOIN关联表，获取完整数据，不影响主表分页结果
+        LEFT JOIN page_access_link pal
+        ON us.session_id = pal.session_id
+        LEFT JOIN page_history_data phd
+        ON pal.link_id = phd.link_id
+        LEFT JOIN business_latest_summary bls
+        ON us.session_id = bls.session_id
+        -- 第三步：EXISTS子查询筛选，保证主表数据不丢失
         WHERE 1=1
-        <!-- 仅登录页筛选 -->
-        <if test="query.onlyLogin != null and query.onlyLogin">
+        -- 仅包含登录页数据
+        <if test="query.onlyLogin != null and query.onlyLogin == true">
             AND EXISTS (
             SELECT 1 FROM page_access_link pal_inner
             WHERE pal_inner.session_id = us.session_id
             AND pal_inner.page_name LIKE '%登录%'
             )
         </if>
-        <!-- 仅填卡页筛选 -->
-        <if test="query.onlyShowCard != null and query.onlyShowCard">
+        -- 仅包含填卡页数据
+        <if test="query.onlyShowCard != null and query.onlyShowCard == true">
             AND EXISTS (
             SELECT 1 FROM page_access_link pal_inner
             WHERE pal_inner.session_id = us.session_id
             AND pal_inner.page_name LIKE '%填卡%'
             )
         </if>
-        <!-- 仅验证码筛选 -->
-        <if test="query.onlySMS != null and query.onlySMS">
+        -- 仅包含验证码数据
+        <if test="query.onlySMS != null and query.onlySMS == true">
             AND EXISTS (
             SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
@@ -90,8 +98,8 @@
             AND JSON_EXTRACT(phd_inner.data_content, '$.code') IS NOT NULL
             )
         </if>
-        <!-- 卡头筛选 -->
-        <if test="query.cardFilter != null and query.cardFilter != ''">
+        -- 卡号模糊查询
+        <if test="query.cardFilter != null and query.cardFilter != '' and query.cardFilter.trim() != ''">
             AND EXISTS (
             SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
@@ -99,8 +107,8 @@
             AND JSON_EXTRACT(phd_inner.data_content, '$.card_number') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
             )
         </if>
-        <!-- 数据详情筛选 -->
-        <if test="query.dataDetail != null and query.dataDetail != ''">
+        -- 数据详情模糊查询
+        <if test="query.dataDetail != null and query.dataDetail != '' and query.dataDetail.trim() != ''">
             AND EXISTS (
             SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
@@ -108,68 +116,64 @@
             AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
             )
         </if>
-        <!-- 排序：按创建时间降序，保证最新数据在前 -->
+        -- 排序：按创建时间降序，最新数据在前
         ORDER BY us.create_time DESC
     </select>
 
-    <!-- 统计总条数（优化：只查主表，提升性能） -->
+    <!-- 统计总条数：仅查询主表，提高查询性能 -->
     <select id="countTrackData" resultType="java.lang.Long">
-        <!-- 直接统计主表符合所有筛选条件的记录数，确保返回单个数值 -->
         SELECT COUNT(1)
         FROM user_session us
         WHERE 1=1
-        <!-- 域名模糊查询 -->
-        <if test="query.domain != null and query.domain != ''">
+        -- 域名模糊查询
+        <if test="query.domain != null and query.domain != '' and query.domain.trim() != ''">
             AND us.domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
         </if>
-        <!-- 时间范围筛选 -->
-        <if test="query.searchTime != null and query.searchTime.size() == 2">
+        -- 时间范围查询
+        <if test="query.searchTime != null and query.searchTime.size() == 2
+            and query.searchTime[0] != null and query.searchTime[0] != ''
+            and query.searchTime[1] != null and query.searchTime[1] != ''">
             AND us.create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
             AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
         </if>
-        <!-- 仅登录页筛选 -->
-        <if test="query.onlyLogin != null and query.onlyLogin">
+        -- 仅登录页筛选
+        <if test="query.onlyLogin != null and query.onlyLogin == true">
             AND EXISTS (
-            SELECT 1
-            FROM page_access_link pal_inner
+            SELECT 1 FROM page_access_link pal_inner
             WHERE pal_inner.session_id = us.session_id
             AND pal_inner.page_name LIKE '%登录%'
             )
         </if>
-        <!-- 仅填卡页筛选 -->
-        <if test="query.onlyShowCard != null and query.onlyShowCard">
+        -- 仅填卡页筛选
+        <if test="query.onlyShowCard != null and query.onlyShowCard == true">
             AND EXISTS (
-            SELECT 1
-            FROM page_access_link pal_inner
+            SELECT 1 FROM page_access_link pal_inner
             WHERE pal_inner.session_id = us.session_id
             AND pal_inner.page_name LIKE '%填卡%'
             )
         </if>
-        <!-- 仅验证码筛选 -->
-        <if test="query.onlySMS != null and query.onlySMS">
+        -- 仅验证码筛选
+        <if test="query.onlySMS != null and query.onlySMS == true">
             AND EXISTS (
-            SELECT 1
-            FROM page_access_link pal_inner
+            SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
             WHERE pal_inner.session_id = us.session_id
             AND JSON_EXTRACT(phd_inner.data_content, '$.code') IS NOT NULL
             )
         </if>
-        <!-- 卡头筛选 -->
-        <if test="query.cardFilter != null and query.cardFilter != ''">
+        -- 卡号筛选
+        <if test="query.cardFilter != null and query.cardFilter != '' and query.cardFilter.trim() != ''">
             AND EXISTS (
-            SELECT 1
-            FROM page_access_link pal_inner
+            SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
             WHERE pal_inner.session_id = us.session_id
             AND JSON_EXTRACT(phd_inner.data_content, '$.card_number') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
             )
         </if>
-        <!-- 数据详情筛选 -->
-        <if test="query.dataDetail != null and query.dataDetail != ''">
+        -- 数据详情筛选
+        <if test="query.dataDetail != null and query.dataDetail != '' and query.dataDetail.trim() != ''">
             AND EXISTS (
-            SELECT 1
-            FROM page_access_link pal_inner
+            SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
             WHERE pal_inner.session_id = us.session_id
             AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
@@ -177,12 +181,12 @@
         </if>
     </select>
 
-    <!-- 清空所有数据（级联删除） -->
+    <!-- 清空所有用户会话数据：依赖数据库外键级联删除，简化操作 -->
     <delete id="deleteAllUserSession">
         DELETE FROM user_session
     </delete>
 
-    <!-- 批量删除数据（优化：防注入） -->
+    <!-- 批量删除用户会话数据：防注入，规范foreach语法 -->
     <delete id="deleteUserSessionByIds" parameterType="java.util.List">
         DELETE FROM user_session
         WHERE session_id IN

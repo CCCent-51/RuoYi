@@ -106,7 +106,7 @@ export default {
         url: '/api/track/law',
         method: 'get'
       });
-      this.rawData = res.result;
+      this.rawData = res.data;
     },
     initCharts() {
       const primaryColor = '#000000';
