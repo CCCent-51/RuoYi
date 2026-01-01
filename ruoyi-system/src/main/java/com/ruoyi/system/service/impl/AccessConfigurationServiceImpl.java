@@ -12,11 +12,13 @@ import com.ruoyi.system.domain.*;
 import com.ruoyi.system.domain.dto.AccessConfigAddDTO;
 import com.ruoyi.system.domain.dto.AccessConfigQueryDTO;
 import com.ruoyi.system.domain.vo.AccessConfigVO;
+import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.mapper.AccessConfigurationMapper;
 import com.ruoyi.system.mapper.AccessCountryBlacklistMapper;
 import com.ruoyi.system.mapper.AccessInterceptClientMapper;
 import com.ruoyi.system.mapper.AccessInterceptIpTypeMapper;
 import com.ruoyi.system.service.AccessConfigurationService;
+import com.ruoyi.system.service.ISysUserConfigService;
 import com.ruoyi.system.utils.IpCountryUtil;
 import com.ruoyi.system.utils.IpRegistryClient;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +49,8 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     private AccessInterceptClientMapper accessInterceptClientMapper;
     @Autowired
     private AccessInterceptIpTypeMapper accessInterceptIpTypeMapper;
+    @Autowired
+    private ISysUserConfigService sysUserConfigService;
 
     /**
      * 访问拦截校验（修复：调整域名存在性校验逻辑，无配置默认放行）
@@ -204,8 +208,17 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     private void checkIpTypeByApi(String ip, List<String> ipTypeList) {
         try {
             IpRegistryClient ipRegistryClient = new IpRegistryClient();
-            IpRegistryResponse ipInfo = ipRegistryClient.getIpInfo(ip);
-
+            String username = SecurityUtils.getUsername();
+            SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
+            if (userConfig == null) {
+                throw new ServiceException("获取用户配置信息失败");
+            }
+            Map<String, Object> antiRedConfig = userConfig.getAntiRedConfig();
+            String apiKeys = antiRedConfig.get("apiKeys").toString();
+            IpRegistryResponse ipInfo = null;
+            if (StringUtils.isNotEmpty(apiKeys)) {
+                ipInfo = ipRegistryClient.getIpInfo(ip, apiKeys);
+            }
             // 校验IP信息非空
             if (ObjectUtils.isEmpty(ipInfo)) {
                 log.error("获取IP{}的信息失败，无法执行API校验", ip);

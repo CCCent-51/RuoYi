@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 命名空间必须与Mapper接口全类名一致 -->
+<mapper namespace="com.ruoyi.system.mapper.SysUserConfigItemMapper">
+
+    <!-- 通用结果集映射，复用字段配置 -->
+    <resultMap id="SysUserConfigItemResultMap" type="com.ruoyi.system.domain.SysUserConfigItem">
+        <id column="id" property="id" />
+        <result column="config_main_id" property="configMainId" />
+        <result column="config_key" property="configKey" />
+        <result column="config_value" property="configValue" />
+        <result column="config_desc" property="configDesc"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 1. 根据主表ID查询所有配置项 -->
+    <select id="selectListByConfigMainId" resultMap="SysUserConfigItemResultMap">
+        SELECT
+            id,
+            config_main_id,
+            config_key,
+            config_value,
+            config_desc,
+            create_time,
+            update_time
+        FROM
+            sys_user_config_item
+        WHERE
+            config_main_id = #{configMainId}
+        ORDER BY
+            id ASC
+    </select>
+
+    <!-- 2. 批量插入配置项 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO sys_user_config_item (
+        config_main_id,
+        config_key,
+        config_value,
+        config_desc,
+        create_time,
+        update_time
+        ) VALUES
+        <foreach collection="itemList" item="item" separator=",">
+            (
+            #{item.configMainId},
+            #{item.configKey},
+            #{item.configValue},
+            #{item.configDesc},
+            NOW(),
+            NOW()
+            )
+        </foreach>
+    </insert>
+
+    <!-- 3. 根据主表ID删除所有配置项 -->
+    <delete id="deleteByConfigMainId">
+        DELETE FROM sys_user_config_item
+        WHERE config_main_id = #{configMainId}
+    </delete>
+
+</mapper>

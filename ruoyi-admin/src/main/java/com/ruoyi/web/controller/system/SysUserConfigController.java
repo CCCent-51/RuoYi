@@ -3,8 +3,8 @@ package com.ruoyi.web.controller.system;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.utils.Result;
 import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.system.domain.SysUserConfig;
 import com.ruoyi.system.domain.dto.ConfigSubmitDTO;
+import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.service.ISysUserConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +18,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/system/config")
-@CrossOrigin // 跨域支持（前端本地调试用，生产环境可配置Nginx跨域）
+@CrossOrigin
 public class SysUserConfigController {
 
     @Autowired
@@ -26,28 +26,22 @@ public class SysUserConfigController {
 
     /**
      * 获取用户配置
-     * @return 配置数据
+     * @return 配置聚合VO
      */
     @PostMapping("/get")
-    public ResponseEntity<Map<String, Object>> getUserConfig() {
-        Map<String, Object> result = new HashMap<>();
+    public Result<SysUserConfigVO> getUserConfig() {
         try {
             LoginUser loginUser = SecurityUtils.getLoginUser();
-            SysUserConfig userConfig = sysUserConfigService.getUserConfig(loginUser.getUsername());
-            result.put("code", 200);
-            result.put("msg", "查询成功");
-            result.put("data", userConfig);
+            SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(loginUser.getUsername());
+            return Result.OK(userConfig);
         } catch (Exception e) {
-            result.put("code", 500);
-            result.put("msg", "查询失败：" + e.getMessage());
-            result.put("data", null);
+            return Result.FAIL("查询失败：" + e.getMessage());
         }
-        return ResponseEntity.ok(result);
     }
 
     /**
      * 保存用户配置
-     * @param dto 配置DTO
+     * @param dto 配置提交DTO
      * @return 保存结果
      */
     @PostMapping("/save")
@@ -64,11 +58,15 @@ public class SysUserConfigController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * 导出用户配置
+     * @param response 响应对象
+     * @throws IOException 异常
+     */
     @GetMapping("/export")
     public void exportUserConfig(HttpServletResponse response) throws IOException {
-        // 新增：允许前端获取Content-Disposition响应头（跨域场景下必需）
+        // 暴露响应头，支持跨域下载
         response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
-
         LoginUser loginUser = SecurityUtils.getLoginUser();
         sysUserConfigService.exportUserConfig(loginUser.getUsername(), response);
     }
@@ -79,13 +77,12 @@ public class SysUserConfigController {
      * @return 导入结果
      */
     @PostMapping("/import")
-    public Result importUserConfig(@RequestParam MultipartFile file) {
+    public Result<?> importUserConfig(@RequestParam MultipartFile file) {
         try {
             boolean success = sysUserConfigService.importUserConfig(file);
-            return success ? Result.ok("导入成功"): Result.error("导入配置失败");
+            return success ? Result.ok("导入成功") : Result.error("导入配置失败");
         } catch (Exception e) {
-            return Result.error("导入配置失败");
+            return Result.error("导入配置失败：" + e.getMessage());
         }
-
     }
 }

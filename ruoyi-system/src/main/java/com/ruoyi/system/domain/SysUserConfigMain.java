@@ -6,24 +6,26 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import java.util.Date;
 
+/**
+ * 用户配置主表
+ * @TableName sys_user_config_main
+ */
 @Data
-@TableName("sys_user_config")
-public class SysUserConfig {
+@TableName("sys_user_config_main")
+public class SysUserConfigMain {
     /** 主键ID */
     @TableId(type = IdType.AUTO)
     private Long id;
-    /** 用户名 */
+
+    /** 用户名（关联用户表，唯一关联键） */
     private String username;
-    /** 防红安全配置（JSON字符串） */
-    private String antiRedConfig;
-    /** 核心业务模式配置（JSON字符串） */
-    private String backendConfig;
-    /** 卡头识别策略配置（JSON字符串） */
-    private String cardHeadConfig;
-    /** TG通知链路配置（JSON字符串） */
-    private String tgBackupConfig;
+
+    /** 配置类型（anti_red/backend/card_head/tg_backup） */
+    private String configType;
+
     /** 创建时间 */
     private Date createTime;
+
     /** 更新时间 */
     private Date updateTime;
 }

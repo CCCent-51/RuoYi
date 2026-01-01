@@ -15,29 +15,28 @@ export function saveSystemConfig(data) {
   })
 }
 
-// 原有导出方法修正
+// 导出方法优化：增加响应类型校验，超时时间配置
 export function exportSystemConfig() {
   return request({
     url: '/system/config/export',
     method: 'get',
     responseType: 'blob',
-    timeout: 30000, // 导出超时时间设为30秒
+    timeout: 30000,
     headers: {
-      'Accept': 'application/json' // 明确告诉后端只接受JSON
+      'Accept': 'application/json'
     }
   });
 }
 
-// 导入方法无需修改（保持原有即可，后端已适配）
+// 导入方法优化：明确表单数据类型
 export function importSystemConfig(formData) {
   return request({
     url: '/system/config/import',
     method: 'post',
     data: formData,
     headers: {
-      'Content-Type': 'multipart/form-data' // 文件上传必须的请求头
-    }
+      'Content-Type': 'multipart/form-data'
+    },
+    timeout: 30000
   })
 }
-
-
