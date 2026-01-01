@@ -28,19 +28,131 @@
               <span class="label">编号:</span>
               <span class="val">{{ user.sessionId.split('-')[1] || user.sessionId.slice(-4) }}</span>
             </div>
-            <div class="meta-time">{{ user.relativeTime || '刚刚' }}前</div>
+            <div class="meta-time">{{ user.relativeTime }}前</div>
           </div>
 
           <div class="col-content">
             <div class="row-top">
-              <div
-                class="card-type-tag"
-                :class="getCardTypeClass(user)"
-                @click="toggleCardDetail(user)"
+              <!-- Popover展示卡片详情 -->
+              <el-popover
+                placement="top-start"
+                width="780"
+                trigger="click"
+                popper-class="card-detail-popover"
+                :key="user.sessionId"
               >
-                <i class="el-icon-bank-card"></i>
-                <span class="type-text">{{ getCardTypeText(user) }}</span>
-              </div>
+                <!-- Popover内容：完全匹配截图样式 -->
+                <div class="popover-card-content">
+                  <!-- 顶部校验提示 -->
+                  <div class="verify-tip" v-if="!isCardVerified">
+                    此号码暂未通过校验规则
+                  </div>
+
+                  <!-- 卡样式切换标签 -->
+                  <div class="card-style-tabs">
+                    编号: {{ user.sessionId }}
+                    <el-button
+                      type="primary"
+                      size="mini"
+                      @click="currentCardStyle = 'normal'"
+                      :class="{active: currentCardStyle === 'normal'}"
+                    >
+                      卡样式(常规)
+                    </el-button>
+                    <el-button
+                      type="default"
+                      size="mini"
+                      plain
+                      @click="currentCardStyle = 'simple'"
+                      :class="{active: currentCardStyle === 'simple'}"
+                    >
+                      卡样式(精简)
+                    </el-button>
+                  </div>
+
+                  <!-- 卡片+右侧信息布局 -->
+                  <div class="card-info-row">
+                    <!-- 卡片展示区：匹配截图样式 -->
+                    <div class="card-visual-section">
+                      <div class="card-img-container">
+                        <!-- 常规样式卡片（匹配截图） -->
+                        <div v-if="currentCardStyle === 'normal'" class="bank-card-normal">
+                          <!-- 左上角芯片（匹配截图2） -->
+                          <div class="card-chip">
+
+                          </div>
+                          <!-- 右上角品牌 -->
+                          <div class="card-brand">VISA</div>
+                          <!-- 卡号（加粗+匹配格式） -->
+                          <div class="card-number-display">
+                            {{ formatCardNumber(user.cardInfo.card_number) }}
+                          </div>
+                          <!-- 底部信息 -->
+                          <div class="card-footer-info">
+                            <div class="info-block">
+                              <span class="label">Card Holder</span>
+                              <span class="value">{{ user.cardInfo.card_holder }}</span>
+                            </div>
+                            <div class="info-block">
+                              <span class="label">CVV</span>
+                              <span class="value">{{ user.cardInfo.cvv }}</span>
+                            </div>
+                            <div class="info-block">
+                              <span class="label">Expires</span>
+                              <span class="value">{{ user.cardInfo.expiry_date }}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- 精简样式卡片（可自定义） -->
+                        <div v-else class="bank-card-simple">
+                          <!-- 精简样式内容（可根据需求调整） -->
+                          <div class="simple-content">
+                            <div class="simple-brand">{{ user.cardInfo.brand }}</div>
+                            <div class="simple-number">{{ formatCardNumber(user.cardInfo.card_number) }}</div>
+                            <div class="simple-expiry">Exp: {{ user.cardInfo.expiry_date }}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧BIN信息区（匹配截图） -->
+                    <div class="bin-info-section">
+                      <div class="bin-info-item" v-for="(item, idx) in binInfoList" :key="idx">
+                        <span class="bin-label">{{ item.label }}</span>
+                        <span class="bin-value">{{ getBinValue(item.key, user.cardInfo) }}</span>
+                      </div>
+                      <div class="bin-action">
+                        <a href="javascript:;" class="bin-link" @click="goToBinChecker(user.cardInfo.bin)">
+                          跳转查看BIN详情
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="device-info-row">
+                    <div class="info-item">
+                      <span class="info-label">浏览器UA</span>
+                      <span class="info-value">{{ user.cardInfo.userAgent }}</span>
+                    </div>
+                    <div class="info-item">
+                      <span class="info-label">设备详情</span>
+                      <span class="info-value">{{ user.cardInfo.deviceInfo }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Popover触发元素：原有卡片类型标签 -->
+                <div
+                  slot="reference"
+                  class="card-type-tag"
+                  :class="getCardTypeClass(user)"
+                >
+                  <i class="el-icon-bank-card"></i>
+                  <span class="type-text">{{ getCardTypeText(user) }}</span>
+                </div>
+              </el-popover>
+
               <div
                 class="pill business-pill clickable-copy"
                 @click="copyToClipboard(getCardLevel(user), '卡级')"
@@ -189,111 +301,6 @@
       <el-empty v-if="userList.length === 0" description="等待终端接入..." :image-size="120"></el-empty>
     </main>
 
-    <!-- 移除dialog，改为下方固定展示卡片详情（非弹窗） -->
-    <div class="card-detail-panel" v-if="activeCardData">
-      <!-- 顶部校验提示 -->
-      <div class="verify-tip" v-if="!isCardVerified">
-        此号码暂未通过校验规则
-      </div>
-
-      <div class="premium-body">
-        <!-- 卡样式切换标签 -->
-        <div class="card-style-tabs">
-          编号: 1
-          <el-button
-            type="primary"
-            size="mini"
-            plain
-            @click="currentCardStyle = 'normal'"
-            :class="{active: currentCardStyle === 'normal'}"
-          >
-            卡样式(常规)
-          </el-button>
-          <el-button
-            type="default"
-            size="mini"
-            plain
-            @click="currentCardStyle = 'simple'"
-            :class="{active: currentCardStyle === 'simple'}"
-          >
-            卡样式(精简)
-          </el-button>
-          <!-- 关闭按钮 -->
-          <el-button
-            type="text"
-            size="mini"
-            icon="el-icon-close"
-            @click="closeCardDetail"
-            class="close-card-btn"
-          >
-            关闭详情
-          </el-button>
-        </div>
-
-        <!-- 卡片+右侧信息布局（规整排版） -->
-        <div class="card-info-row">
-          <!-- 卡片展示区（优化宽高+IC芯片+加粗卡号） -->
-          <div class="card-visual-section">
-            <div class="real-physical-card">
-              <div class="inner-shine"></div>
-              <!-- 金融IC卡安全芯片（替换图片，纯样式实现，更真实） -->
-              <div class="card-ic-chip">
-                <div class="chip-inner"></div>
-              </div>
-              <!-- 卡片右侧品牌 -->
-              <div class="card-right-brand">{{ activeCardData.brand || 'VISA' }}</div>
-
-              <!-- 卡号（加粗+更显眼） -->
-              <div class="card-number-display">
-                {{ formatCardNumber(activeCardData.card_number) || '•••• •••• •••• ••••' }}
-              </div>
-
-              <!-- 卡片底部信息 -->
-              <div class="card-footer-info">
-                <div class="info-block">
-                  <span class="label">Card Holder</span>
-                  <span class="value">{{ activeCardData.card_holder || 'jhbdgashj' }}</span>
-                </div>
-                <div class="info-block">
-                  <span class="label">CVV</span>
-                  <span class="value">{{ activeCardData.cvv || '000' }}</span>
-                </div>
-                <div class="info-block">
-                  <span class="label">Expires</span>
-                  <span class="value">{{ activeCardData.expiry_date || '02/36' }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 右侧BIN信息区（规整布局） -->
-          <div class="bin-info-section">
-            <div class="bin-info-item" v-for="(item, idx) in binInfoList" :key="idx">
-              <span class="bin-label">{{ item.label }}</span>
-              <span class="bin-value">{{ getBinValue(item.key) }}</span>
-            </div>
-            <div class="bin-action">
-              <a href="javascript:;" class="bin-link" @click="goToBinChecker(activeCardData.bin)">
-                跳转查看BIN详情
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <!-- 浏览器UA + 设备详情（规整样式） -->
-        <div class="device-info-row">
-          <div class="info-item">
-            <span class="info-label">浏览器UA</span>
-            <span class="info-value">{{ activeCardData.ua || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36' }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">设备详情</span>
-            <span class="info-value">{{ activeCardData.deviceInfo || '{"标签":"pc","是否为PC":true,"平台":"win32","类型":"chrome","是否为iOS":false,"宽度":2560,"高度":1323,"是否为迷你":false,"前缀":"webkit","屏幕尺寸":"full","版本":"537.36","是否为移动设备":false,"是否为安卓":false}' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <el-dialog title="远程URL指派" :visible.sync="redirectDialogVisible" width="380px">
       <el-form label-position="top">
         <el-form-item label="请输入目标页面路径">
@@ -328,7 +335,6 @@ export default {
       redirectUrl: '',
       activeUser: null,
       timer: null,
-      activeCardData: null, // 不再是弹窗状态，直接控制下方面板显示
       binInfoList: [
         { label: 'BIN/IIN', key: 'bin' },
         { label: '卡牌', key: 'brand' },
@@ -438,36 +444,28 @@ export default {
       const sid = data.sessionId || data.session_id;
       if (data.event === 'Offline') {
         this.userList = this.userList.filter(u => u.sessionId !== sid);
-        // 若当前激活的卡片是离线用户，关闭详情
-        if (this.activeUser && this.activeUser.sessionId === sid) {
-          this.activeCardData = null;
-          this.activeUser = null;
-        }
         return;
       }
 
       const index = this.userList.findIndex(u => u.sessionId === sid);
       const showDetails = index > -1 ? this.userList[index].showDetails : false;
       const cardData = data.businessPreview || {};
-      const binDetail = cardData.binDetail ? (typeof cardData.binDetail === 'string' ? JSON.parse(cardData.binDetail) : cardData.binDetail) : {};
-      // 获取设备详情
-      const deviceDetails = this.getDeviceDetails(data.userAgent || '');
-
       const updatedUser = {
         ...JSON.parse(JSON.stringify(data)),
         sessionId: sid,
         showDetails,
         cardInfo: {
           card_number: cardData.card_number,
-          type: binDetail.type,
-          level: binDetail.level,
-          brand: binDetail.brand,
-          bin: cardData.bin || '498020',
-          issuer: binDetail.issuer?.name || 'SUMITOMO MITSUI CARD COMPANY,LTD.',
+          type: data.card_type,
+          level: data.card_level,
+          brand: data.card_brand,
+          bin: cardData.bin,
+          issuer: JSON.parse(data.card_issuer)?.name,
           card_holder: cardData.card_holder,
           cvv: cardData.cvv,
           expiry_date: cardData.expiry_date,
-          ...deviceDetails
+          deviceInfo: data.deviceInfo,
+          userAgent: data.userAgent,
         }
       };
 
@@ -501,7 +499,7 @@ export default {
     // 字段翻译
     translateKey(key) {
       const maps = {
-        'username': '用户名',
+        'card_holder': '用户名',
         'password': '密码',
         'card_number': '卡号',
         'cvv': 'CVV',
@@ -655,75 +653,10 @@ export default {
       return user.cardInfo?.issuer || '';
     },
 
-    // 切换卡片详情显示/隐藏（替代弹窗打开）
-    toggleCardDetail(user) {
-      if (this.activeCardData && this.activeUser.sessionId === user.sessionId) {
-        this.activeCardData = null;
-        this.activeUser = null;
-      } else {
-        this.activeUser = user;
-        this.activeCardData = user.cardInfo;
-        this.isCardVerified = false; // 未校验状态
-      }
-    },
-
-    // 关闭卡片详情
-    closeCardDetail() {
-      this.activeCardData = null;
-      this.activeUser = null;
-    },
-
     // 获取BIN信息对应值
-    getBinValue(key) {
-      if (!this.activeCardData) return '';
-      const defaultValueMap = {
-        bin: '498020',
-        brand: 'VISA',
-        type: 'CREDIT',
-        level: 'BUSINESS',
-        issuer: 'SUMITOMO MITSUI CARD COMPANY,LTD.'
-      };
-      return this.activeCardData[key] || defaultValueMap[key] || '未知';
-    },
-
-    // 获取设备详情
-    getDeviceDetails(ua) {
-      // 设备类型判断
-      let deviceType = "Desktop";
-      if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
-        deviceType = "Mobile/Tablet";
-      }
-
-      return {
-        os: this.getOS(ua),
-        browser: this.getBrowser(ua),
-        resolution: `${window.screen.width}x${window.screen.height}`,
-        language: navigator.language,
-        platform: navigator.platform,
-        deviceType: deviceType,
-        ua: ua
-      };
-    },
-
-    // 获取操作系统
-    getOS(ua) {
-      if (ua.indexOf("Win") !== -1) return "Windows";
-      if (ua.indexOf("Mac") !== -1) return "MacOS";
-      if (ua.indexOf("X11") !== -1) return "UNIX";
-      if (ua.indexOf("Linux") !== -1) return "Linux";
-      if (/iPhone|iPad|iPod/.test(ua)) return "iOS";
-      if (/Android/.test(ua)) return "Android";
-      return "Unknown";
-    },
-
-    // 获取浏览器（补全原代码缺失的方法）
-    getBrowser(ua) {
-      if (ua.indexOf("Chrome") !== -1 && ua.indexOf("Edge") === -1) return "Chrome";
-      if (ua.indexOf("Firefox") !== -1) return "Firefox";
-      if (ua.indexOf("Edge") !== -1) return "Edge";
-      if (ua.indexOf("Safari") !== -1 && ua.indexOf("Chrome") === -1) return "Safari";
-      if (ua.indexOf("IE") !== -1) return "IE";
-      return "Unknown";
+    getBinValue(key, cardInfo) {
+      if (!cardInfo) return '';
+      return cardInfo[key] || '未知';
     }
   }
 };
@@ -1167,17 +1100,19 @@ export default {
   }
 }
 
-// 卡片详情面板（非弹窗，下方固定展示）
-.card-detail-panel {
-  background: #fff;
-  border-top: 2px solid #1890ff;
-  padding: 0;
-  margin: 0 15px 15px;
+// 卡片详情Popover样式（完全匹配截图）
+.card-detail-popover {
+  padding: 0 !important;
   border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+  border: 1px solid #ebeef5;
 
-  // 校验提示
+  .popover-card-content {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  // 校验提示（匹配截图）
   .verify-tip {
     color: #e6a23c;
     font-size: 14px;
@@ -1186,124 +1121,113 @@ export default {
     border-bottom: 1px solid #f5f5f5;
   }
 
-  .premium-body {
-    padding: 20px;
-  }
-
-  // 卡样式切换标签（规整布局）
+  // 卡样式切换标签（匹配截图）
   .card-style-tabs {
-    margin-bottom: 20px;
+    margin: 15px 20px;
     font-size: 14px;
     line-height: 32px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
 
     .el-button {
       margin-left: 10px;
+      padding: 2px 10px;
+      height: 32px;
       &.active {
         background: #1890ff;
         color: #fff;
+        border-color: #1890ff;
       }
-    }
-
-    .close-card-btn {
-      margin-left: auto;
-      color: #999;
-      &:hover {
-        color: #ff4d4f;
+      &.plain {
+        background: #fff;
+        color: #666;
+        border-color: #dcdfe6;
       }
     }
   }
 
-  // 卡片+右侧信息布局（规整对齐）
+  // 卡片+右侧信息布局（匹配截图）
   .card-info-row {
     display: flex;
-    gap: 30px;
-    align-items: center;
-    justify-content: center;
+    gap: 25px;
+    padding: 0 20px 20px;
+    align-items: flex-start;
   }
 
-  // 卡片展示区（优化宽高：360x200，更紧凑；IC芯片；加粗卡号）
+  // 卡片展示区（匹配截图）
   .card-visual-section {
     flex: none;
   }
 
-  .real-physical-card {
-    width: 360px; /* 缩小宽高，更紧凑 */
-    height: 200px;
-    background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
-    border-radius: 12px;
+  .card-img-container {
     position: relative;
-    padding: 20px;
-    color: #fff;
-    overflow: hidden;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    width: 480px;
+    height: 280px;
+  }
 
-    // 金融IC卡安全芯片（纯样式实现，真实还原）
-    .card-ic-chip {
+  // 常规样式卡片（完全匹配截图）
+  .bank-card-normal {
+    width: 480px;
+    height: 280px;
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 30px;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+
+    // 左上角芯片（匹配截图2，对齐左边框）
+    .card-chip {
       position: absolute;
-      top: 20px;
-      left: 20px;
-      width: 40px;
-      height: 32px;
+      top: 30px;
+      left: 30px;
+      width: 60px;
+      height: 45px;
       background: linear-gradient(145deg, #d4b86a 0%, #f9e272 50%, #b8860b 100%);
       border-radius: 6px;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
-      z-index: 1;
-
-      .chip-inner {
-        position: absolute;
-        top: 4px;
-        left: 4px;
-        right: 4px;
-        bottom: 4px;
-        border: 1px solid rgba(0, 0, 0, 0.15);
-        border-radius: 3px;
-        background: linear-gradient(145deg, #e6c770 0%, #f9e272 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      img {
+        width: 50px;
+        height: 35px;
+        object-fit: contain;
       }
     }
 
-    // 右侧品牌
-    .card-right-brand {
+    // 右上角品牌（匹配截图）
+    .card-brand {
       position: absolute;
-      top: 20px;
-      right: 20px;
-      font-size: 20px;
+      top: 30px;
+      right: 30px;
+      font-size: 24px;
       font-weight: bold;
       color: #fff;
-      z-index: 1;
     }
 
-    // 卡号（加粗+增大字体+更显眼）
+    // 卡号（匹配截图格式+加粗）
     .card-number-display {
       font-family: 'OCR A Std', 'Courier New', monospace;
-      font-size: 22px;
-      font-weight: 700; /* 加粗 */
+      font-size: 28px;
+      font-weight: 700;
       letter-spacing: 4px;
-      margin-top: 60px;
-      text-align: center;
-      color: #fff;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-      z-index: 1;
-      position: relative;
+      margin-top: 100px;
+      text-align: left;
     }
 
-    // 底部信息
+    // 底部信息（匹配截图布局）
     .card-footer-info {
       display: flex;
       justify-content: space-between;
-      margin-top: 20px;
-      font-size: 12px;
-      z-index: 1;
-      position: relative;
+      margin-top: 40px;
+      font-size: 14px;
+      width: 100%;
 
       .info-block {
         .label {
           display: block;
-          font-size: 9px;
+          font-size: 10px;
           color: #888;
-          margin-bottom: 3px;
+          margin-bottom: 5px;
         }
         .value {
           font-weight: bold;
@@ -1311,100 +1235,95 @@ export default {
         }
       }
     }
+  }
 
-    .inner-shine {
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(45deg, transparent 45%, rgba(255, 255, 255, 0.03) 50%, transparent 55%);
-      animation: shine 6s infinite linear;
-      z-index: 0;
+  // 精简样式卡片
+  .bank-card-simple {
+    width: 480px;
+    height: 280px;
+    background: #f5f5f5;
+    border-radius: 12px;
+    padding: 30px;
+    color: #333;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    .simple-content {
+      margin-top: 80px;
+      .simple-brand {
+        font-size: 20px;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+      .simple-number {
+        font-size: 22px;
+        letter-spacing: 2px;
+        margin-bottom: 10px;
+      }
+      .simple-expiry {
+        font-size: 16px;
+        color: #666;
+      }
     }
   }
 
-  // 右侧BIN信息区（规整排版，对齐更美观）
+  // 右侧BIN信息区（匹配截图）
   .bin-info-section {
     flex: none;
-    width: 320px;
+    width: 250px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 10px;
-    background: #f8f9fa;
-    border-radius: 8px;
+    gap: 15px;
+    padding-top: 30px;
 
     .bin-info-item {
       display: flex;
       gap: 10px;
-      padding: 6px 0;
-      border-bottom: 1px dashed #e9ecef;
-      &:last-child {
-        border-bottom: none;
-      }
-
       .bin-label {
-        width: 100px;
+        width: 80px;
         color: #666;
         text-align: right;
-        font-weight: 500;
-        font-size: 13px;
+        font-size: 14px;
       }
       .bin-value {
         flex: 1;
         color: #333;
         font-weight: 500;
-        font-size: 13px;
-        word-break: break-all;
+        font-size: 14px;
       }
     }
 
     .bin-action {
-      margin-top: 10px;
-      text-align: center;
+      margin-top: 20px;
       a {
         color: #1890ff;
         text-decoration: underline;
         cursor: pointer;
-        font-size: 13px;
-        &:hover {
-          color: #096dd9;
-        }
+        font-size: 14px;
       }
     }
   }
 
-  // 浏览器UA + 设备详情（规整样式，更美观）
+  // 浏览器UA + 设备详情（匹配截图）
   .device-info-row {
-    margin-top: 20px;
+    margin: 0 20px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 15px 20px;
+    padding: 10px 20px;
     background: #f8f9fa;
     border-radius: 8px;
 
     .info-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-
       .info-label {
         display: inline-block;
         width: 100px;
         font-weight: bold;
         color: #666;
-        font-size: 13px;
+        font-size: 14px;
       }
       .info-value {
         color: #333;
-        font-size: 12px;
+        font-size: 13px;
         word-break: break-all;
-        background: #fff;
-        padding: 8px 10px;
-        border-radius: 4px;
-        border: 1px solid #e9ecef;
       }
     }
   }

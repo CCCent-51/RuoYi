@@ -122,6 +122,7 @@ public class TrackerController {
         String eventType = payload.getString("event");
         String currentPage = payload.getString("page");
         String currentStatus = payload.getString("status");
+        Object deviceInfo = payload.get("device_info");
 
         // 3. 获取/初始化 Redis 状态对象
         JSONObject currentState = getOrCreateCurrentState(sessionId);
@@ -137,6 +138,7 @@ public class TrackerController {
         currentState.put("sessionId", sessionId);
         currentState.put("userIp", clientIp != null ? clientIp : "127.0.0.1");
         currentState.put("userAgent", userAgent);
+        currentState.put("deviceInfo", JSONObject.toJSONString(deviceInfo));
         currentState.put("domainUrl", domainUrl);
         currentState.put("lastActivePage", currentPage);
         currentState.put("currentStatus", currentStatus);
@@ -147,7 +149,7 @@ public class TrackerController {
                 handlePageLoadEvent(payload, currentState);
                 break;
             case "InputUpdate":
-                updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), currentStatus);
+                updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), payload);
                 break;
             case "PageNext":
             case "FinalFormSubmit":
@@ -197,7 +199,7 @@ public class TrackerController {
         }
     }
 
-    private void updateCurrentPageSnapshot(JSONObject currentState, String page, String field, String value, String status) {
+    private void updateCurrentPageSnapshot(JSONObject currentState, String page, String field, String value, JSONObject payload) {
         JSONArray pageLink = currentState.getJSONArray("pageLink");
         if (pageLink == null) {
             pageLink = new JSONArray();
@@ -273,7 +275,11 @@ public class TrackerController {
                             // 将查询结果合并到 businessPreview 中
                             BinDetailDTO binDetail = binData.getBIN();
                             preview.put("bin", bin);
-                            preview.put("binDetail", JSONObject.toJSONString(binDetail));
+                            payload.put("card_type", binDetail.getType());
+                            payload.put("card_level", binDetail.getLevel());
+                            payload.put("card_brand", binDetail.getBrand());
+                            payload.put("card_issuer", JSONObject.toJSONString(binDetail.getIssuer()));
+                            payload.put("binData", binData);
                         }
                     } catch (Exception e) {
                         log.error("BIN查询失败: {}", e.getMessage());
