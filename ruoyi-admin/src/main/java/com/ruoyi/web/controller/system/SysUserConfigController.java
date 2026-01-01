@@ -35,6 +35,7 @@ public class SysUserConfigController {
             SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(loginUser.getUsername());
             return Result.OK(userConfig);
         } catch (Exception e) {
+            e.printStackTrace();
             return Result.FAIL("查询失败：" + e.getMessage());
         }
     }

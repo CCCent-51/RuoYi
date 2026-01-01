@@ -53,7 +53,7 @@
                 </div>
                 <div class="grid-checkbox-art" v-if="antiRedForm.useCustomRules">
                   <el-checkbox-group v-model="antiRedForm.rules">
-                    <el-checkbox v-for="ipType in ipTypeList" :key="ipType.value" :label="ipType.text">{{ ipType.text }}</el-checkbox>
+                    <el-checkbox v-for="ipType in ipTypeList" :key="ipType.value" :label="ipType.value">{{ipType.text}}</el-checkbox>
                   </el-checkbox-group>
                 </div>
               </div>

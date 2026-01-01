@@ -61,21 +61,43 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
         for (SysUserConfigMain main : mainList) {
             Long mainId = main.getId();
             String configType = main.getConfigType();
+            // 先校验主表ID和配置类型非空（额外防护）
+            if (mainId == null || !StringUtils.hasText(configType)) {
+                continue; // 跳过无效的主表记录
+            }
+
             // 查询明细表
             List<SysUserConfigItem> itemList = configItemMapper.selectListByConfigMainId(mainId);
-            // 转换为键值对Map
-            Map<String, Object> configMap = itemList.stream()
+
+            // 优化核心：解决所有空指针风险，流式编程增加空值过滤
+            Map<String, Object> configMap = Optional.ofNullable(itemList)
+                    // 若itemList为null，转为空流，避免.stream()空指针
+                    .orElse(Collections.emptyList())
+                    .stream()
+                    // 过滤掉item为null的元素
+                    .filter(Objects::nonNull)
+                    // 过滤掉configKey为null的元素（避免toMap键为空）
+                    .filter(item -> StringUtils.hasText(item.getConfigKey()))
+                    // 转换为键值对（Collectors.toMap的安全写法）
                     .collect(Collectors.toMap(
-                            SysUserConfigItem::getConfigKey,
+                            SysUserConfigItem::getConfigKey, // key：配置键（已过滤非空）
                             item -> {
+                                // 处理配置值：兼容null、JSON格式、普通字符串
+                                String configValue = item.getConfigValue();
+                                // 若配置值为null，返回空字符串（或根据业务返回null，这里推荐非空）
+                                if (!StringUtils.hasText(configValue)) {
+                                    return "";
+                                }
                                 // 尝试解析JSON，兼容复杂类型
                                 try {
-                                    return JSON.parse(item.getConfigValue());
+                                    return JSON.parse(configValue);
                                 } catch (Exception e) {
-                                    return item.getConfigValue();
+                                    // 解析失败时，直接返回原始字符串（避免异常扩散）
+                                    return configValue;
                                 }
                             },
-                            (k1, k2) -> k2 // 重复键取后者
+                            (k1, k2) -> k2, // 重复键取后者（保持原有逻辑）
+                            HashMap::new // 指定Map实现类，避免默认的LinkedHashMap（可选，增强可控性）
                     ));
 
             // 按配置类型赋值
@@ -111,13 +133,13 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
         String username = loginUser.getUsername();
 
         // 1. 处理防红安全配置
-        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_ANTI_RED, dto.getAntiRedForm());
+        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_ANTI_RED, dto.getAntiRedConfig());
         // 2. 处理核心业务模式配置
-        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_BACKEND, dto.getBackendForm());
+        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_BACKEND, dto.getBackendConfig());
         // 3. 处理卡头识别策略配置
-        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_CARD_HEAD, dto.getCardHeadForm());
+        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_CARD_HEAD, dto.getCardHeadConfig());
         // 4. 处理TG通知链路配置
-        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_TG_BACKUP, dto.getTgForm());
+        this.saveOrUpdateConfigItem(username, CONFIG_TYPE_TG_BACKUP, dto.getTgBackupConfig());
 
         return true;
     }
@@ -156,7 +178,7 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
                 item.setConfigMainId(mainId);
                 item.setConfigKey(key);
                 // 复杂对象转为JSON字符串存储，简单类型直接存储
-                item.setConfigValue(value instanceof JSONObject || value instanceof Map
+                item.setConfigValue(value instanceof Map
                         ? JSON.toJSONString(value, JSONWriter.Feature.PrettyFormat)
                         : String.valueOf(value));
                 itemList.add(item);
@@ -184,10 +206,10 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
         exportDTO.setUsername(username);
         exportDTO.setVersion("1.0.0");
         exportDTO.setExportTime(new Date().toString());
-        exportDTO.setAntiRedForm(configVO.getAntiRedConfig());
-        exportDTO.setBackendForm(configVO.getBackendConfig());
-        exportDTO.setCardHeadForm(configVO.getCardHeadConfig());
-        exportDTO.setTgForm(configVO.getTgBackupConfig());
+        exportDTO.setAntiRedConfig(configVO.getAntiRedConfig());
+        exportDTO.setBackendConfig(configVO.getBackendConfig());
+        exportDTO.setCardHeadConfig(configVO.getCardHeadConfig());
+        exportDTO.setTgBackupConfig(configVO.getTgBackupConfig());
 
         // 4. 设置响应头
         response.setCharacterEncoding("UTF-8");
@@ -234,10 +256,10 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
 
         // 4. 封装提交DTO
         ConfigSubmitDTO submitDTO = new ConfigSubmitDTO();
-        submitDTO.setAntiRedForm(JSON.toJSONString(importDTO.getAntiRedForm()));
-        submitDTO.setBackendForm(JSON.toJSONString(importDTO.getBackendForm()));
-        submitDTO.setCardHeadForm(JSON.toJSONString(importDTO.getCardHeadForm()));
-        submitDTO.setTgForm(JSON.toJSONString(importDTO.getTgForm()));
+        submitDTO.setAntiRedConfig(JSON.toJSONString(importDTO.getAntiRedConfig()));
+        submitDTO.setBackendConfig(JSON.toJSONString(importDTO.getBackendConfig()));
+        submitDTO.setCardHeadConfig(JSON.toJSONString(importDTO.getCardHeadConfig()));
+        submitDTO.setTgBackupConfig(JSON.toJSONString(importDTO.getTgBackupConfig()));
 
         // 5. 保存配置
         return this.saveOrUpdateUserConfig(submitDTO);

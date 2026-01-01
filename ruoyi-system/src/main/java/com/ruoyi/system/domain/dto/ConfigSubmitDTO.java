@@ -8,14 +8,14 @@ import lombok.Data;
 @Data
 public class ConfigSubmitDTO {
     /** 防红安全配置（前端传递的JSON字符串） */
-    private String antiRedForm;
+    private String antiRedConfig;
 
     /** 核心业务模式配置（前端传递的JSON字符串） */
-    private String backendForm;
+    private String backendConfig;
 
     /** 卡头识别策略配置（前端传递的JSON字符串） */
-    private String cardHeadForm;
+    private String cardHeadConfig;
 
     /** TG通知链路配置（前端传递的JSON字符串） */
-    private String tgForm;
+    private String tgBackupConfig;
 }

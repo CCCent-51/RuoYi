@@ -18,14 +18,14 @@ public class ConfigImportExportDTO {
     private String exportTime;
 
     /** 防红安全配置（Map格式，便于解析） */
-    private Map<String, Object> antiRedForm;
+    private Map<String, Object> antiRedConfig;
 
     /** 核心业务模式配置（Map格式） */
-    private Map<String, Object> backendForm;
+    private Map<String, Object> backendConfig;
 
     /** 卡头识别策略配置（Map格式） */
-    private Map<String, Object> cardHeadForm;
+    private Map<String, Object> cardHeadConfig;
 
     /** TG通知链路配置（Map格式） */
-    private Map<String, Object> tgForm;
+    private Map<String, Object> tgBackupConfig;
 }

@@ -214,6 +214,10 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
                 throw new ServiceException("获取用户配置信息失败");
             }
             Map<String, Object> antiRedConfig = userConfig.getAntiRedConfig();
+            boolean useCustomRules = Boolean.getBoolean(antiRedConfig.get("useCustomRules").toString());
+            if (!useCustomRules) {
+                return;
+            }
             String apiKeys = antiRedConfig.get("apiKeys").toString();
             IpRegistryResponse ipInfo = null;
             if (StringUtils.isNotEmpty(apiKeys)) {
