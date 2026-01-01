@@ -6,11 +6,14 @@ import com.ruoyi.common.annotation.OperLog;
 import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.AccessNumLog;
 import com.ruoyi.system.service.AccessConfigurationService;
 import com.ruoyi.system.service.AccessNumLogService;
 import com.ruoyi.system.service.IOnlineUserService;
 import com.ruoyi.system.service.ITrackerService;
+import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,23 +79,29 @@ public class TrackerController {
         // ========== 核心修改：拦截逻辑改造（不抛异常，主动推送拦截指令） ==========
         boolean isIntercepted = false;
         String interceptMsg = "访问被拒绝";
+        String redirectUrl = "";
         try {
             accessConfigurationService.checkIntercept(payload, domainUrl, clientIp);
         } catch (Exception e) {
             // 捕获拦截异常，标记为拦截状态，记录异常信息
             isIntercepted = true;
             interceptMsg = e.getMessage() != null ? e.getMessage() : "不支持当前访问，请切换网络重试";
+            if (e instanceof ServiceException) {
+                ServiceException se = (ServiceException) e;
+                redirectUrl = StringUtils.isNotEmpty(se.getDetailMessage()) ? se.getDetailMessage() : "";
+            }
             log.warn("会话{}访问被拦截：{}，IP={}，域名={}", sessionId, interceptMsg, clientIp, domainUrl);
         }
 
         // 若被拦截，主动推送拦截指令给前端，并终止后续业务逻辑
         if (isIntercepted) {
             // 构建拦截消息对象（包含跳转类型、提示信息）
-            JSONObject interceptCommand = new JSONObject();
-            interceptCommand.put("event", "AccessIntercepted"); // 拦截事件标识（前端需监听该事件）
+            RemoteCommand remoteCommand = new RemoteCommand();
+            remoteCommand.setEvent("AccessIntercepted");
+            remoteCommand.setTarget_url(redirectUrl);
 
             // 方式1：推送给当前会话的专属频道（推荐，仅当前用户接收）
-            messagingTemplate.convertAndSend("/topic/user/" + sessionId, interceptCommand);
+            messagingTemplate.convertAndSend("/topic/user/" + sessionId, remoteCommand);
             return;
         }
 
@@ -383,9 +392,8 @@ public class TrackerController {
 
     @MessageMapping("/disconnect")
     public void forceDisconnect(String sessionId) {
-        JSONObject disconnectCmd = new JSONObject();
-        disconnectCmd.put("event", "ForceDisconnect");
-        disconnectCmd.put("reason", "管理员强制断开");
+        RemoteCommand disconnectCmd = new RemoteCommand();
+        disconnectCmd.setEvent("ForceDisconnect");
         messagingTemplate.convertAndSend("/topic/user/" + sessionId, disconnectCmd);
     }
 }

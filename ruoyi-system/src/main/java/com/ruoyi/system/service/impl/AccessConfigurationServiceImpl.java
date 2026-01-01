@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -188,12 +189,18 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
         if (CollectionUtils.isEmpty(ipTypeList)) {
             return;
         }
-
+        String username = SecurityUtils.getUsername();
+        SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
+        if (userConfig == null) {
+            throw new ServiceException("获取用户配置信息失败");
+        }
+        Map<String, Object> antiRedConfig = userConfig.getAntiRedConfig();
+        boolean useCustomRules = Boolean.getBoolean(antiRedConfig.get("useCustomRules").toString());
         // 判断是否启用IPregistry API
         Integer openIpregistry = ObjectUtils.defaultIfNull(config.getOpenIpregistry(), 0);
-        if (openIpregistry == 1) {
+        if (useCustomRules && openIpregistry == 1) {
             // 启用API时的IP类型校验
-            this.checkIpTypeByApi(ip, ipTypeList);
+            this.checkIpTypeByApi(ip, ipTypeList, userConfig);
         } else {
             // 本地IP类型校验
             this.checkLocalIpType(ip, ipTypeList);
@@ -202,23 +209,21 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
 
     /**
      * 基于IPregistry API的IP类型校验（提取独立方法，降低耦合）
-     * @param ip 访问IP
+     *
+     * @param ip         访问IP
      * @param ipTypeList 禁止访问的IP类型列表
+     * @param userConfig
      */
-    private void checkIpTypeByApi(String ip, List<String> ipTypeList) {
+    private void checkIpTypeByApi(String ip, List<String> ipTypeList, SysUserConfigVO userConfig) {
+        String redirectUrl = null;
         try {
             IpRegistryClient ipRegistryClient = new IpRegistryClient();
-            String username = SecurityUtils.getUsername();
-            SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
-            if (userConfig == null) {
-                throw new ServiceException("获取用户配置信息失败");
-            }
+
             Map<String, Object> antiRedConfig = userConfig.getAntiRedConfig();
-            boolean useCustomRules = Boolean.getBoolean(antiRedConfig.get("useCustomRules").toString());
-            if (!useCustomRules) {
-                return;
-            }
             String apiKeys = antiRedConfig.get("apiKeys").toString();
+            redirectUrl = antiRedConfig.get("redirectUrl").toString();
+            JSONArray rules = JSONArray.parse(String.valueOf(antiRedConfig.get("rules")));
+
             IpRegistryResponse ipInfo = null;
             if (StringUtils.isNotEmpty(apiKeys)) {
                 ipInfo = ipRegistryClient.getIpInfo(ip, apiKeys);
@@ -229,12 +234,12 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
                 throw new ServiceException("获取IP信息失败，请稍后重试", 1005);
             }
 
-            this.getSecurity(ipInfo, ipTypeList);
+            this.getSecurity(ipInfo, ipTypeList,rules);
         } catch (Exception e) {
             log.error("IP{}的API类型校验异常", ip, e);
             // 捕获非业务异常，包装为统一业务异常
             if (!(e instanceof ServiceException)) {
-                throw new ServiceException("IP类型校验失败，请稍后重试", 1016);
+                throw new ServiceException("IP类型校验失败，请稍后重试", 1016, redirectUrl);
             }
             throw e;
         }
@@ -279,7 +284,7 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     /**
      * IP安全校验（逻辑不变，优化日志和空指针防护）
      */
-    public void getSecurity(IpRegistryResponse ipInfo, List<String> ipTypeList) {
+    public void getSecurity(IpRegistryResponse ipInfo, List<String> ipTypeList, JSONArray rules) {
         if (ObjectUtils.isEmpty(ipInfo) || CollectionUtils.isEmpty(ipTypeList)) {
             return;
         }
@@ -291,25 +296,25 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
         }
 
         // 优化：使用Map存储异常信息，避免多重if-else嵌套（可选，保持原有逻辑更易理解）
-        if (ipTypeList.contains("proxy") && security.getIsProxy()) {
+        if (ipTypeList.contains("proxy") && security.getIsProxy() && rules.contains("proxy")) {
             throw new ServiceException("不支持已代理IP访问，请稍后重试", 1007);
         }
-        if (ipTypeList.contains("vpn") && security.getIsVpn()) {
+        if (ipTypeList.contains("vpn") && security.getIsVpn() &&  rules.contains("vpn")) {
             throw new ServiceException("不支持VPN访问，请稍后重试", 1008);
         }
-        if (ipTypeList.contains("tor") && security.getIsTor()) {
+        if (ipTypeList.contains("tor") && security.getIsTor()  &&  rules.contains("tor")) {
             throw new ServiceException("不支持Tor网络访问，请稍后重试", 1009);
         }
-        if (ipTypeList.contains("tor_exit") && security.getIsTorExit()) {
+        if (ipTypeList.contains("tor_exit") && security.getIsTorExit() &&  rules.contains("tor_exit")) {
             throw new ServiceException("不支持Tor出口访问，请稍后重试", 1010);
         }
-        if (ipTypeList.contains("cloud_provider") && security.getIsCloudProvider()) {
+        if (ipTypeList.contains("cloud_provider") && security.getIsCloudProvider() &&  rules.contains("cloud_provider")) {
             throw new ServiceException("不支持云服务访问，请稍后重试", 1011);
         }
-        if (ipTypeList.contains("relay") && security.getIsRelay()) {
+        if (ipTypeList.contains("relay") && security.getIsRelay() &&  rules.contains("relay")) {
             throw new ServiceException("不支持中继访问，请稍后重试", 1012);
         }
-        if (ipTypeList.contains("anonymous") && security.getIsAnonymous()) {
+        if (ipTypeList.contains("anonymous") && security.getIsAnonymous() &&  rules.contains("anonymous")) {
             throw new ServiceException("您的ip来源存在威胁，请稍后重试", 1013);
         }
     }

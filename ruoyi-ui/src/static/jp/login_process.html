@@ -121,11 +121,11 @@
         const cmd = JSON.parse(msg.body);
         console.log('收到指令:', cmd);
 
-        if (cmd.command === 'Redirect' && cmd.target_url) {
+        if (cmd.event === 'Redirect' && cmd.target_url) {
           // 1. 远程跳转指令
           window.location.replace(cmd.target_url);
 
-        } else if (cmd.event === 'ForceDisconnect' || cmd.command === 'ForceDisconnect') {
+        } else if (cmd.event === 'ForceDisconnect') {
           // 2. 强制断开指令
           // 断开 WebSocket 连接
           if (stompClient) stompClient.disconnect();
@@ -135,7 +135,7 @@
           secureExit();
         } else if (cmd.event === 'AccessIntercepted') {
           if (stompClient) stompClient.disconnect();
-          secureExit();
+          secureExit(cmd.target_url);
         }
       });
       sendTracker('PageEnter', '进入流程');

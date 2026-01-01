@@ -330,11 +330,11 @@ export default {
     },
     sendRemoteCommand(sessionId, command, value = null) {
       if (!this.stompClient) return;
-      this.stompClient.send("/app/send_command", {}, JSON.stringify({ session_id: sessionId, command: command, target_url: value }));
+      this.stompClient.send("/app/send_command", {}, JSON.stringify({ session_id: sessionId, event: command, target_url: value }));
       this.$message.success(`指令 [${command}] 已下发`);
     },
     executeRedirect() {
-      this.stompClient.send("/app/send_command", { }, JSON.stringify({ command: 'Redirect', session_id: this.activeUser.sessionId, target_url: this.redirectUrl }));
+      this.stompClient.send("/app/send_command", { }, JSON.stringify({ event: 'Redirect', session_id: this.activeUser.sessionId, target_url: this.redirectUrl }));
       this.redirectDialogVisible = false;
       this.$message.success('指令已送达终端');
     },

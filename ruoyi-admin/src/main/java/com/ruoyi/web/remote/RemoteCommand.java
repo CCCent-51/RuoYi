@@ -8,8 +8,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class RemoteCommand {
-     private String event;       // "RemoteCommand"
-     private String command;     // "Redirect"
+     private String event;
      private String session_id;
      private String target_url;
      private String timestamp;

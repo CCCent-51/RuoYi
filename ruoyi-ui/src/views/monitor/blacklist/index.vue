@@ -347,7 +347,7 @@ export default {
         domainName: '',
         officeWebAddress: '',
         checkIpType: '0',
-        openIpregistry: '0',
+        openIpregistry: '1',
         status: '1',
         countryBlackList: [], // 直接绑定多选select的v-model
         clientInterceptList: [],
@@ -493,7 +493,7 @@ export default {
         domainName: formData.domainName || '',
         officeWebAddress: formData.officeWebAddress || '',
         checkIpType: formData.checkIpType ? String(formData.checkIpType) : '0',
-        openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '0',
+        openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '1',
         status: formData.status ? String(formData.status) : '1',
         // 直接赋值数组，适配多选select
         countryBlackList: formData.countryBlackList || [],
@@ -573,7 +573,7 @@ export default {
         domainName: '',
         officeWebAddress: '',
         checkIpType: '0',
-        openIpregistry: '0',
+        openIpregistry: '1',
         status: '1',
         countryBlackList: [],
         clientInterceptList: [],
