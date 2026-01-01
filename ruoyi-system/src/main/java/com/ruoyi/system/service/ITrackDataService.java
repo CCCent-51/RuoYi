@@ -6,6 +6,7 @@ import com.ruoyi.system.domain.UserSession;
 import com.ruoyi.system.domain.dto.TrackDataDTO;
 import com.ruoyi.system.domain.dto.TrackQueryDTO;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 public interface ITrackDataService {
@@ -18,4 +19,6 @@ public interface ITrackDataService {
     List<UserSession> list(LambdaQueryWrapper<UserSession> objectLambdaQueryWrapper);
 
     long count(LambdaQueryWrapper<UserSession> objectLambdaQueryWrapper);
+
+    void exportData(TrackQueryDTO query, HttpServletResponse response);
 }

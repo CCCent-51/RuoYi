@@ -1,23 +1,33 @@
 package com.ruoyi.system.service.impl;
 
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.write.metadata.style.WriteCellStyle;
+import com.alibaba.excel.write.style.HorizontalCellStyleStrategy;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONWriter;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.core.domain.PageResult;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.UserSession;
-import com.ruoyi.system.domain.dto.StepDTO;
-import com.ruoyi.system.domain.dto.StepRawDTO;
-import com.ruoyi.system.domain.dto.TrackDataDTO;
-import com.ruoyi.system.domain.dto.TrackQueryDTO;
+import com.ruoyi.system.domain.dto.*;
+import com.ruoyi.system.domain.vo.SysUserConfigVO;
+import com.ruoyi.system.domain.vo.TrackDataExcelVO;
 import com.ruoyi.system.mapper.TrackDataMapper;
 import com.ruoyi.system.mapper.UserSessionMapper;
 import com.ruoyi.system.service.ITrackDataService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.*;
 import java.util.Comparator;
 import java.util.stream.Collectors;
@@ -178,6 +188,58 @@ public class TrackDataServiceImpl implements ITrackDataService {
     @Override
     public long count(LambdaQueryWrapper<UserSession> objectLambdaQueryWrapper) {
         return userSessionMapper.selectCount(objectLambdaQueryWrapper);
+    }
+
+    @Override
+    public void exportData(TrackQueryDTO query, HttpServletResponse response) {
+        try {
+            // 1. 重置响应头（避免响应乱码/格式错误）
+            response.reset();
+            // 2. 查询待导出的原始数据
+            List<TrackDataDTO> trackDataList = trackDataMapper.queryTrackData(query);
+            // 3. 处理空数据（避免空指针）
+            List<TrackDataExcelVO> exportList = new ArrayList<>();
+            if (!CollectionUtils.isEmpty(trackDataList)) {
+                // 将DTO转换为Excel专用VO（处理复杂字段）
+                exportList = trackDataList.stream()
+                        .map(TrackDataExcelVO::fromDTO)
+                        .filter(java.util.Objects::nonNull) // 过滤null值
+                        .collect(Collectors.toList());
+            }
+
+            // 4. 设置Excel响应头（关键：指定文件格式、编码、下载文件名）
+            String fileName = "轨迹数据导出_" + System.currentTimeMillis() + ".xlsx";
+            response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.setCharacterEncoding("UTF-8");
+            // URLEncoder.encode避免中文文件名乱码
+            String encodedFileName = URLEncoder.encode(fileName, "UTF-8");
+            response.setHeader("Content-Disposition", "attachment; filename=\"" + encodedFileName + "\"");
+            // 暴露响应头（便于前端获取文件名）
+            response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+
+            // 5. 构建Excel样式（可选：设置表头居中、内容居左，提升可读性）
+            WriteCellStyle headWriteCellStyle = new WriteCellStyle();
+            headWriteCellStyle.setHorizontalAlignment(HorizontalAlignment.CENTER); // 表头居中
+            WriteCellStyle contentWriteCellStyle = new WriteCellStyle();
+            contentWriteCellStyle.setHorizontalAlignment(HorizontalAlignment.LEFT); // 内容居左
+            HorizontalCellStyleStrategy styleStrategy = new HorizontalCellStyleStrategy(headWriteCellStyle, contentWriteCellStyle);
+
+            // 6. EasyExcel写入响应流（核心导出逻辑）
+            EasyExcel.write(response.getOutputStream(), TrackDataExcelVO.class)
+                    .sheet("轨迹数据") // Excel工作表名称
+                    .registerWriteHandler(styleStrategy) // 注册样式
+                    .doWrite(exportList); // 写入数据
+
+        } catch (IOException e) {
+            // 异常处理：打印日志+设置错误响应
+            log.error("轨迹数据导出失败", e);
+            response.setContentType("text/plain;charset=UTF-8");
+            try {
+                response.getWriter().write("导出失败：" + e.getMessage());
+            } catch (IOException ex) {
+                log.error("响应导出失败信息异常", ex);
+            }
+        }
     }
 
     /**

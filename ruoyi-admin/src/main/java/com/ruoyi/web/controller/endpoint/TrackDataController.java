@@ -4,7 +4,9 @@ import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.core.domain.PageResult;
 import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.utils.Result;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.domain.AccessNumLog;
 import com.ruoyi.system.domain.GetTrackerDataDto;
 import com.ruoyi.system.domain.UserSession;
@@ -130,6 +132,11 @@ public class TrackDataController {
      */
     @PostMapping("/export")
     public void exportData(@RequestBody TrackQueryDTO query, javax.servlet.http.HttpServletResponse response) {
-        // 实现导出逻辑（参考之前的示例，基于query查询数据后导出为Excel）
+        trackDataService.exportData(query, response);
+    }
+
+    @PostMapping("/bin")
+    public R<TrackDataDTO> binData(@RequestBody TrackQueryDTO query) {
+        return null;
     }
 }
