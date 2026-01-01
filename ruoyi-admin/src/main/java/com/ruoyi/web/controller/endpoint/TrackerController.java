@@ -4,15 +4,15 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.annotation.OperLog;
 import com.ruoyi.common.constant.RedisConstants;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.AccessNumLog;
-import com.ruoyi.system.service.AccessConfigurationService;
-import com.ruoyi.system.service.AccessNumLogService;
-import com.ruoyi.system.service.IOnlineUserService;
-import com.ruoyi.system.service.ITrackerService;
+import com.ruoyi.system.domain.dto.BinCheckResponseDTO;
+import com.ruoyi.system.domain.dto.BinDetailDTO;
+import com.ruoyi.system.service.*;
 import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +51,9 @@ public class TrackerController {
 
     @Autowired
     private AccessNumLogService accessNumLogService;
+
+    @Autowired
+    private ITrackDataService trackDataService;
 
     @OperLog(value = "访问控制", type = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/receive_data")
@@ -256,6 +259,27 @@ public class TrackerController {
             preview.put(field, value);
             // 额外：同步更新currentState的根字段（和PageNext逻辑对齐）
             currentState.put(field, value);
+
+            // ======= 新增逻辑：卡号触发 BIN 查询 =======
+            if ("card_number".equals(field) && value.length() >= 6) {
+                String bin = value.replace(" ","").substring(0, 6);
+                // 避免重复查询：如果当前 preview 里的 bin 没变，就不查了
+                if (!bin.equals(preview.getString("bin"))) {
+                    try {
+                        // 调用你现有的 binData 逻辑
+                        R<BinCheckResponseDTO> binRes = trackDataService.binData(bin);
+                        if (binRes != null && binRes.getData() != null) {
+                            BinCheckResponseDTO binData = binRes.getData();
+                            // 将查询结果合并到 businessPreview 中
+                            BinDetailDTO binDetail = binData.getBIN();
+                            preview.put("bin", bin);
+                            preview.put("binDetail", JSONObject.toJSONString(binDetail));
+                        }
+                    } catch (Exception e) {
+                        log.error("BIN查询失败: {}", e.getMessage());
+                    }
+                }
+            }
         }
         // 3. 强制回写currentState（防止引用丢失）
         currentState.put("businessPreview", preview);
