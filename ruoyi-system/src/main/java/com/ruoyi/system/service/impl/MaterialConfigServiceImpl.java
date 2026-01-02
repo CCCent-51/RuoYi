@@ -15,6 +15,8 @@ import com.ruoyi.system.mapper.MaterialConfigMapper;
 import com.ruoyi.system.mapper.MaterialConfigRelationMapper;
 import com.ruoyi.system.mapper.MaterialPoolMapper;
 import com.ruoyi.system.service.IMaterialConfigService;
+import com.ruoyi.common.utils.StringUtils;
+
 
 /**
  * 素材配置 服务层实现
@@ -262,7 +264,7 @@ public class MaterialConfigServiceImpl implements IMaterialConfigService
 
     /**
      * 删除素材配置信息
-     * 
+     *
      * @param configId 配置ID
      * @return 结果
      */
@@ -274,6 +276,45 @@ public class MaterialConfigServiceImpl implements IMaterialConfigService
         materialConfigRelationMapper.deleteMaterialConfigRelationByConfigId(configId);
         // 删除配置（软删除）
         return materialConfigMapper.deleteMaterialConfigByConfigId(configId);
+    }
+
+    /**
+     * 根据包名和厂商查询素材配置（用于开放接口）
+     *
+     * @param appBundle 快应用包名
+     * @param manufacturer 厂商编码（如1代表荣耀、2代表VIVO等）
+     * @return 素材配置信息（包含关联的素材列表）
+     */
+    @Override
+    public MaterialConfigVO selectMaterialConfigForOpenApi(String appBundle, Integer manufacturer)
+    {
+        MaterialConfig config = null;
+
+        // 如果两个参数都为空，直接查询ID最小的一条配置
+        if (StringUtils.isEmpty(appBundle) && manufacturer == null)
+        {
+            config = materialConfigMapper.selectMaterialConfigForOpenApi(null, null);
+        }
+        else
+        {
+            // 否则先尝试根据参数查询
+            config = materialConfigMapper.selectMaterialConfigForOpenApi(appBundle, manufacturer);
+
+            // 如果没找到匹配的配置，则兜底查询ID最小的一条配置
+            if (config == null)
+            {
+                config = materialConfigMapper.selectMaterialConfigForOpenApi(null, null);
+            }
+        }
+
+        // 如果还是没找到，返回null
+        if (config == null)
+        {
+            return null;
+        }
+
+        // 转换为VO对象，包含关联的素材信息
+        return selectMaterialConfigByConfigId(config.getConfigId());
     }
 }
 

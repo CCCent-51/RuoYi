@@ -31,7 +31,7 @@ create table material_config (
   config_id         int not null auto_increment    comment '配置ID',
   package_type      char(1) collate utf8mb4_unicode_ci default '1'                  comment '包名类型（如：1:应用、9: 其他等）',
   package_name      varchar(100) collate utf8mb4_unicode_ci not null                   comment '所属包名',
-  manufacturer      varchar(50) collate utf8mb4_unicode_ci default ''                  comment '厂商：1：荣耀，2：VIVO，3：华为，4：OPPO，5：小米，json格式的数组',
+  manufacturer      int default null                  comment '厂商：1：荣耀，2：VIVO，3：华为，4：OPPO，5：小米',
   channel           varchar(20) collate utf8mb4_unicode_ci default ''                  comment '渠道',
   status            char(1) collate utf8mb4_unicode_ci default '0'                 comment '状态（0正常 1停用）',
   del_flag          char(1) collate utf8mb4_unicode_ci default '0'                 comment '删除标志（0代表存在 2代表删除）',

@@ -28,9 +28,9 @@ public class MaterialConfig extends BaseEntity
     @Excel(name = "所属包名")
     private String packageName;
 
-    /** 厂商（JSON数组格式，例如：[1,2,3]） */
+    /** 厂商（1：荣耀，2：VIVO，3：华为，4：OPPO，5：小米） */
     @Excel(name = "厂商")
-    private String manufacturer;
+    private Integer manufacturer;
 
     /** 渠道 */
     @Excel(name = "渠道")
@@ -73,12 +73,12 @@ public class MaterialConfig extends BaseEntity
         return packageName;
     }
 
-    public void setManufacturer(String manufacturer) 
+    public void setManufacturer(Integer manufacturer) 
     {
         this.manufacturer = manufacturer;
     }
 
-    public String getManufacturer() 
+    public Integer getManufacturer() 
     {
         return manufacturer;
     }

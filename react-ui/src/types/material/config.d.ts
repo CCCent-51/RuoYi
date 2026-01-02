@@ -8,7 +8,7 @@ declare namespace API {
     configId?: number;
     packageType?: string; // 1=应用，9=其他
     packageName?: string;
-    manufacturer?: string;
+    manufacturer?: number;
     channel?: string;
     status?: string;
     delFlag?: string;

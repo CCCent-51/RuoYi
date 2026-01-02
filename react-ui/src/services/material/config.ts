@@ -9,7 +9,7 @@ export async function getMaterialConfigList(
     pageSize?: number;
     packageType?: string;
     packageName?: string;
-    manufacturer?: string;
+    manufacturer?: number;
     channel?: string;
     status?: string;
   },

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Form, Select, message, Button, Image } from 'antd';
 import { ProForm, ProFormText, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { getMaterialPoolList } from '@/services/material/pool';
-import { ManufacturerOptions, parseManufacturerCodes, formatManufacturerCodes } from '@/enums/manufacturer';
+import { ManufacturerOptions } from '@/enums/manufacturer';
 import {
   DndContext,
   closestCenter,
@@ -175,17 +175,10 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   useEffect(() => {
     if (props.open) {
       form.resetFields();
-      // 处理厂商字段：从JSON字符串转换为数组
+      // 处理厂商字段：确保是字符串格式
       const formValues: any = { ...props.values };
-      if (formValues.manufacturer && typeof formValues.manufacturer === 'string') {
-        try {
-          const codes = parseManufacturerCodes(formValues.manufacturer);
-          formValues.manufacturer = codes;
-        } catch (e) {
-          formValues.manufacturer = [];
-        }
-      } else {
-        formValues.manufacturer = [];
+      if (formValues.manufacturer !== undefined && formValues.manufacturer !== null) {
+        formValues.manufacturer = String(formValues.manufacturer);
       }
       form.setFieldsValue(formValues);
       // 加载关联的素材ID
@@ -261,12 +254,12 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         onFinish={async (values) => {
           setLoading(true);
           try {
-            // 处理厂商字段：将数组转换为JSON字符串
+            // 处理厂商字段：转换为数字
             const submitValues = { ...values };
-            if (Array.isArray(submitValues.manufacturer)) {
-              submitValues.manufacturer = formatManufacturerCodes(submitValues.manufacturer);
-            } else if (!submitValues.manufacturer) {
-              submitValues.manufacturer = '[]';
+            if (submitValues.manufacturer) {
+              submitValues.manufacturer = parseInt(submitValues.manufacturer, 10);
+            } else {
+              submitValues.manufacturer = undefined;
             }
             await props.onSubmit({
               materialConfig: submitValues,
@@ -317,7 +310,6 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           name="manufacturer"
           label="厂商"
           placeholder="请选择厂商"
-          mode="multiple"
           options={ManufacturerOptions}
           rules={[{ required: true, message: '请选择厂商' }]}
         />

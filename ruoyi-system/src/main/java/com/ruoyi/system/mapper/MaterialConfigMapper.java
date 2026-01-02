@@ -2,6 +2,7 @@ package com.ruoyi.system.mapper;
 
 import java.util.List;
 import com.ruoyi.system.domain.MaterialConfig;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 素材配置 数据层
@@ -53,10 +54,19 @@ public interface MaterialConfigMapper
 
     /**
      * 批量删除素材配置
-     * 
+     *
      * @param configIds 需要删除的配置ID
      * @return 结果
      */
     public int deleteMaterialConfigByConfigIds(Integer[] configIds);
+
+    /**
+     * 根据包名和厂商查询素材配置（用于开放接口）
+     *
+     * @param packageName 包名
+     * @param manufacturer 厂商编码（如"1"代表荣耀）
+     * @return 素材配置信息
+     */
+    public MaterialConfig selectMaterialConfigForOpenApi(@Param("packageName") String packageName, @Param("manufacturer") Integer manufacturer);
 }
 

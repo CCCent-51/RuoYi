@@ -29,8 +29,8 @@ public class MaterialConfigVO extends BaseEntity
     /** 所属包名 */
     private String packageName;
 
-    /** 厂商（JSON数组格式，例如：[1,2,3]） */
-    private String manufacturer;
+    /** 厂商（1：荣耀，2：VIVO，3：华为，4：OPPO，5：小米） */
+    private Integer manufacturer;
 
     /** 渠道 */
     private String channel;
@@ -105,60 +105,28 @@ public class MaterialConfigVO extends BaseEntity
         this.packageName = packageName;
     }
 
-    public String getManufacturer()
+    public Integer getManufacturer()
     {
         return manufacturer;
     }
 
-    public void setManufacturer(String manufacturer)
+    public void setManufacturer(Integer manufacturer)
     {
         this.manufacturer = manufacturer;
     }
 
     /**
-     * 获取厂商名称列表（从JSON数组转换）
-     * 
-     * @return 厂商名称列表
+     * 获取厂商名称
+     *
+     * @return 厂商名称
      */
-    public List<String> getManufacturerNames()
+    public String getManufacturerName()
     {
-        List<String> names = new ArrayList<>();
-        if (StringUtils.isEmpty(manufacturer))
+        if (manufacturer == null)
         {
-            return names;
+            return null;
         }
-        try
-        {
-            JSONArray array = JSON.parseArray(manufacturer);
-            if (array != null && !array.isEmpty())
-            {
-                for (int i = 0; i < array.size(); i++)
-                {
-                    String code = String.valueOf(array.get(i));
-                    String name = ManufacturerType.getNameByCode(code);
-                    if (StringUtils.isNotEmpty(name))
-                    {
-                        names.add(name);
-                    }
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            // 如果解析失败，返回空列表
-        }
-        return names;
-    }
-
-    /**
-     * 获取厂商名称字符串（逗号分隔）
-     * 
-     * @return 厂商名称字符串
-     */
-    public String getManufacturerNameStr()
-    {
-        List<String> names = getManufacturerNames();
-        return String.join("、", names);
+        return ManufacturerType.getNameByCode(String.valueOf(manufacturer));
     }
 
     public String getChannel()

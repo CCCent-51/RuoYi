@@ -58,10 +58,19 @@ public interface IMaterialConfigService
 
     /**
      * 删除素材配置信息
-     * 
+     *
      * @param configId 配置ID
      * @return 结果
      */
     public int deleteMaterialConfigByConfigId(Integer configId);
+
+    /**
+     * 根据包名和厂商查询素材配置（用于开放接口）
+     *
+     * @param appBundle 快应用包名
+     * @param manufacturer 厂商编码（如1代表荣耀、2代表VIVO等）
+     * @return 素材配置信息（包含关联的素材列表）
+     */
+    public MaterialConfigVO selectMaterialConfigForOpenApi(String appBundle, Integer manufacturer);
 }
 
