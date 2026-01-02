@@ -22,7 +22,9 @@
 
     <main class="monitor-body">
       <transition-group name="staggered-list" tag="div" class="user-grid">
-        <div v-for="user in userList" :key="user.sessionId" class="compact-card list-complete-item">
+        <div v-for="user in userList" :key="user.sessionId"
+             class="compact-card list-complete-item"
+             v-if="!isCardNeedHide(user)">
           <div class="col-meta">
             <div class="meta-id">
               <span class="label">编号:</span>
@@ -176,12 +178,16 @@
               <template v-for="(val, key) in getLatestBusinessData(user)">
                 <div
                   class="pill business-pill clickable-copy"
+                  :class="{ 'highlight-card-pill': (key === 'card_number' || key === 'card') && getCardHighlightStatus(user) }"
                   @click="copyToClipboard(val, translateKey(key))"
                   title="点击复制内容"
-                  :key="key"
                 >
                   <span class="p-key">{{ translateKey(key) }}:</span>
                   <span class="p-val">{{ val }}</span>
+                  <!-- 可选：添加高亮标识图标 -->
+                  <i v-if="(key === 'card_number' || key === 'card') && getCardHighlightStatus(user)"
+                     class="el-icon-star-on highlight-icon"
+                     title="重点卡头"></i>
                   <i class="el-icon-document-copy copy-hint"></i>
                 </div>
               </template>
@@ -320,11 +326,13 @@
 <script>
 import SockJS from 'sockjs-client';
 import Stomp from 'stompjs';
+import {getSystemConfig} from "@/api/system/userConfig";
 
 export default {
   name: 'TrackerMonitorV3',
   data() {
     return {
+      rejectHeads: [],
       userList: [],
       currentCardStyle: 'normal',
       isCardVerified: false,
@@ -375,6 +383,7 @@ export default {
   created() {
     this.initWebSocket();
     this.startTimeTick();
+    this.getSysUserConfig();
   },
   beforeDestroy() {
     this.timer && clearInterval(this.timer);
@@ -414,6 +423,33 @@ export default {
         document.execCommand('copy');
         document.body.removeChild(input);
         this.$message({ message: `${label} 已成功复制到剪贴板`, type: 'success', duration: 1500 });
+      }
+    },
+
+    getCardHighlightStatus(user) {
+      // 从businessPreview中获取后端存储的高亮标记
+      const businessData = user.businessPreview;
+      return businessData.isHighlightCard || false;
+    },
+
+    splitSafe(str, separator = '|') {
+      // 安全分割字符串，返回清洗后的数组
+      if (typeof str !== 'string' || str.trim() === '') {
+        return [];
+      }
+      return str.split(separator)
+        .map(item => item.trim())
+        .filter(item => item !== '');
+    },
+
+    // 调用方式（简化getSysUserConfig中的逻辑）
+    async getSysUserConfig() {
+      const res = await getSystemConfig();
+      console.log("加载配置返回：", res);
+      const result = res.result;
+      if (result.cardHeadConfig && result.cardHeadConfig.hideInControl) {
+        this.rejectHeads = this.splitSafe(result.cardHeadConfig.rejectHeads + "");
+        this.userList = [...this.userList];
       }
     },
 
@@ -510,21 +546,55 @@ export default {
           userAgent: data.userAgent,
         }
       };
-
+      if (this.isCardNeedHide(updatedUser)) {
+        if (index > -1) this.userList.splice(index, 1); // 已存在则移除
+        return; // 不新增/更新拒绝卡片
+      }
       if (index > -1) {
         this.userList.splice(index, 1, updatedUser);
       } else {
         this.userList.unshift(updatedUser);
       }
     },
+    // 新增：判断卡号是否需要隐藏（匹配rejectHeads）
+    isCardNeedHide(user) {
+      // 1. 校验必要参数：拒绝卡头列表为空、用户/卡号不存在，直接返回false（不隐藏）
+      if (!this.rejectHeads || this.rejectHeads.length === 0) return false;
+      if (!user || !user.businessPreview) return false;
 
+      // 2. 获取卡号并格式化（去除空格，避免格式干扰）
+      const cardNumber = user.businessPreview.card_number || '';
+      const pureCardNum = cardNumber.replace(/\s/g, ''); // 去除所有空格
+      // if (!pureCardNum || pureCardNum.length < 6) return false; // 卡号长度不足6位，不匹配
+
+      // 3. 提取卡号前6位（BIN号，与rejectHeads匹配）
+      const cardBin = pureCardNum.substring(0, 6);
+
+      // 4. 判断：卡号BIN是否在拒绝列表中（前缀匹配/完整匹配可选）
+      // 方式1：完整匹配（推荐，与后端逻辑一致，精确匹配6位BIN）
+      // const isMatchFull = this.rejectHeads.some(rejectBin => {
+      //   const pureRejectBin = rejectBin.trim(); // 去除拒绝卡头的空格
+      //   return pureRejectBin === cardBin;
+      // });
+
+      // 方式2：前缀匹配（可选，若rejectHeads是短前缀，如4位，可使用）
+      const isMatchPrefix = this.rejectHeads.some(rejectPrefix => {
+        const purePrefix = rejectPrefix.trim();
+        return pureCardNum.startsWith(purePrefix);
+      });
+
+      // 返回是否匹配（使用完整匹配，如需前缀匹配，替换为 isMatchPrefix）
+      return isMatchPrefix;
+    },
     // 获取最新业务数据
     getLatestBusinessData(user) {
       const result = {};
       if (user.businessPreview) {
         const business = user.businessPreview;
         Object.keys(business).forEach(key => {
-          if (key!=='binData' && (!key.startsWith('card_') || key ==='card_holder' || key ==='card_number') && !result[key] && business[key]) {
+          if (key!=='binData' && key!=='isHighlightCard' && key!=='highlightTip'
+            && (!key.startsWith('card_') || key ==='card_holder' || key ==='card_number')
+            && !result[key] && business[key]) {
             result[key] = business[key];
           }
         });
@@ -1457,5 +1527,47 @@ export default {
 .staggered-list-leave-to {
   opacity: 0;
   transform: translateX(-30px);
+}
+.highlight-card-pill {
+  background-color: #fff8e6 !important; /* 浅黄背景 */
+  border: 2px solid #f59e0b !important; /* 橙色边框 */
+  position: relative;
+}
+
+/* 高亮标识图标样式 */
+.highlight-icon {
+  color: #f59e0b;
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+/* 保留你原有样式不变 */
+.pill {
+  padding: 4px 8px;
+  border-radius: 4px;
+  margin: 0 8px 8px 0;
+  background-color: #f9f9f9;
+  border: 1px solid #e5e7eb;
+  display: inline-flex;
+  align-items: center;
+}
+.business-pill {
+  font-size: 12px;
+}
+.clickable-copy {
+  cursor: pointer;
+}
+.p-key {
+  color: #666;
+  margin-right: 4px;
+  font-weight: 500;
+}
+.p-val {
+  color: #333;
+  margin-right: 4px;
+}
+.copy-hint {
+  font-size: 12px;
+  color: #999;
 }
 </style>

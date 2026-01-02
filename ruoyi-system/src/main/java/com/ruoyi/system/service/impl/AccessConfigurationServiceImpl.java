@@ -189,7 +189,7 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
         if (CollectionUtils.isEmpty(ipTypeList)) {
             return;
         }
-        String username = SecurityUtils.getUsername();
+        String username = "sys";
         SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
         if (userConfig == null) {
             throw new ServiceException("获取用户配置信息失败");

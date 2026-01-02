@@ -8,16 +8,19 @@ import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.AccessNumLog;
 import com.ruoyi.system.domain.dto.BinCheckResponseDTO;
 import com.ruoyi.system.domain.dto.BinDetailDTO;
+import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.service.*;
 import com.ruoyi.web.remote.RemoteCommand;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
+import org.springframework.messaging.MessagingException;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -26,6 +29,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.ruoyi.common.constant.WebSocketConstants.*;
 
@@ -54,6 +58,9 @@ public class TrackerController {
 
     @Autowired
     private ITrackDataService trackDataService;
+
+    @Autowired
+    private ISysUserConfigService sysUserConfigService;
 
     @OperLog(value = "访问控制", type = BusinessType.ACCESS_CONTRO)
     @MessageMapping("/receive_data")
@@ -91,7 +98,17 @@ public class TrackerController {
             interceptMsg = e.getMessage() != null ? e.getMessage() : "不支持当前访问，请切换网络重试";
             if (e instanceof ServiceException) {
                 ServiceException se = (ServiceException) e;
-                redirectUrl = StringUtils.isNotEmpty(se.getDetailMessage()) ? se.getDetailMessage() : "";
+                if (StringUtils.isNotEmpty(se.getDetailMessage())){
+                    redirectUrl = se.getDetailMessage();
+                } else {
+                    String username = "sys";
+                    SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
+                    if (userConfig == null) {
+                        throw new ServiceException("获取用户配置信息失败");
+                    }
+                    Map<String, Object> antiRedConfig = userConfig.getAntiRedConfig();
+                    redirectUrl = antiRedConfig.get("redirectUrl").toString();
+                }
             }
             log.warn("会话{}访问被拦截：{}，IP={}，域名={}", sessionId, interceptMsg, clientIp, domainUrl);
         }
@@ -170,33 +187,46 @@ public class TrackerController {
             currentState.put("card_issuer", payload.getString("card_issuer"));
         }
 
-        // 4. 分事件逻辑处理
-        switch (eventType) {
-            case "PageEnter":
-                handlePageLoadEvent(payload, currentState);
-                break;
-            case "InputUpdate":
-                updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), payload);
-                break;
-            case "PageNext":
-            case "FinalFormSubmit":
-                handlePageSubmitEventAndPersist(payload, currentState);
-                break;
-            default:
-                log.info("未处理事件类型: {}", eventType);
-                break;
+        try {
+            // 4. 分事件逻辑处理
+            switch (eventType) {
+                case "PageEnter":
+                    handlePageLoadEvent(payload, currentState);
+                    break;
+                case "InputUpdate":
+                    updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), payload);
+                    break;
+                case "PageNext":
+                case "FinalFormSubmit":
+                    handlePageSubmitEventAndPersist(payload, currentState,sessionId);
+                    break;
+                default:
+                    log.info("未处理事件类型: {}", eventType);
+                    break;
+            }
+
+            // 5. 持久化到 Redis
+            redisCache.setCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId, currentState);
+
+            // 维护活跃 Session 列表 (使用 Set 结构)
+            HashSet<String> hashSet = new HashSet<>();
+            hashSet.add(sessionId);
+            redisCache.setCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY, hashSet);
+            handleOnlineStatsRequest();
+            // 6. 广播给监控台
+            messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
+        } catch (Exception e) {
+            if (e instanceof ServiceException) {
+                ServiceException se = (ServiceException) e;
+                // 构建拦截消息对象（包含跳转类型、提示信息）
+                RemoteCommand remoteCommand = new RemoteCommand();
+                remoteCommand.setEvent("Refuse");
+                remoteCommand.setCommand(se.getMessage());
+
+                // 方式1：推送给当前会话的专属频道（推荐，仅当前用户接收）
+                messagingTemplate.convertAndSend("/topic/user/" + sessionId, remoteCommand);
+            }
         }
-
-        // 5. 持久化到 Redis
-        redisCache.setCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId, currentState);
-
-        // 维护活跃 Session 列表 (使用 Set 结构)
-        HashSet<String> hashSet = new HashSet<>();
-        hashSet.add(sessionId);
-        redisCache.setCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY, hashSet);
-        handleOnlineStatsRequest();
-        // 6. 广播给监控台
-        messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
     }
 
     private void handlePageLoadEvent(JSONObject payload, JSONObject currentState) {
@@ -292,6 +322,57 @@ public class TrackerController {
             // ======= 新增逻辑：卡号触发 BIN 查询 =======
             if ("card_number".equals(field) && value.length() >= 6) {
                 String bin = value.replace(" ","").substring(0, 6);
+                String username = "sys";
+                SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
+                if (userConfig == null) {
+                    throw new ServiceException("获取用户配置信息失败");
+                }
+                Map<String, Object> cardHeadConfig = userConfig.getCardHeadConfig();
+                // 重置高亮标记（避免重复高亮）
+                preview.put("isHighlightCard", false);
+                currentState.put("isHighlightCard", false);
+
+                if (cardHeadConfig != null) {
+                    // ============== 1. 优化：自动拒绝的卡头（修复语法错误 + 增强健壮性） ==============
+                    Object rejectHeadsObj = cardHeadConfig.get("rejectHeads");
+                    String rejectHeads = rejectHeadsObj != null ? rejectHeadsObj.toString() : "";
+                    if (StringUtils.isNotEmpty(rejectHeads)) {
+                        // 修复：split("//|") → split("\\|")，正确分割竖线分隔的卡头
+                        // 补充：去重 + 过滤空字符串，避免无效匹配
+                        List<String> rejectBinList = Arrays.stream(rejectHeads.split("\\|"))
+                                .map(String::trim)
+                                .filter(str -> !str.isEmpty())
+                                .distinct()
+                                .collect(Collectors.toList());
+                        // 匹配拒绝卡头，直接抛出异常
+                        if (rejectBinList.contains(bin)) {
+                            throw new ServiceException("当前卡不可用",1005);
+                        }
+                    }
+
+                    // ============== 2. 实现：高亮显示的重点卡头（新增标记逻辑） ==============
+                    Object highlightHeads1Obj = cardHeadConfig.get("highlightHeads1");
+                    String highlightHeads1 = highlightHeads1Obj != null ? highlightHeads1Obj.toString() : "";
+                    if (StringUtils.isNotEmpty(highlightHeads1)) {
+                        // 分割高亮卡头（同样处理空字符串和去重）
+                        List<String> highlightBinList = Arrays.stream(highlightHeads1.split("\\|"))
+                                .map(String::trim)
+                                .filter(str -> !str.isEmpty())
+                                .distinct()
+                                .collect(Collectors.toList());
+                        // 判断当前卡号BIN是否在高亮列表中
+                        if (highlightBinList.contains(bin)) {
+                            // 关键：在preview中存储高亮标记，供前端识别
+                            preview.put("isHighlightCard", true);
+                            // 同步更新currentState，确保状态一致
+                            currentState.put("isHighlightCard", true);
+                            // 可选：存储高亮标识，方便前端显示备注
+                            preview.put("highlightTip", "重点卡头");
+                            currentState.put("highlightTip", "重点卡头");
+                        }
+                    }
+                }
+
                 // 避免重复查询：如果当前 preview 里的 bin 没变，就不查了
                 if (!bin.equals(preview.getString("bin"))) {
                     try {
@@ -319,13 +400,42 @@ public class TrackerController {
                         log.error("BIN查询失败: {}", e.getMessage());
                     }
                 }
+
+                // ============== 3. 优化：CREDIT/DEBIT 卡类型拒绝（增加非空校验 + 简化逻辑） ==============
+                Map<String, Object> backendConfig = userConfig.getBackendConfig();
+                // 先校验backendConfig非空，避免空指针异常
+                if (backendConfig != null) {
+                    Object dropCardTypeObj = backendConfig.get("dropCardType");
+                    Object dropCardCTextObj = backendConfig.get("dropCardCText");
+                    Object dropCardDTextObj = backendConfig.get("dropCardDText");
+
+                    // 非空判断，避免空字符串/Null导致的异常
+                    String dropCardType = dropCardTypeObj != null ? dropCardTypeObj.toString() : "";
+                    String dropCardCText = dropCardCTextObj != null ? dropCardCTextObj.toString() : "信用卡不可用";
+                    String dropCardDText = dropCardDTextObj != null ? dropCardDTextObj.toString() : "借记卡不可用";
+
+                    // 获取当前卡类型（先从preview获取，避免空指针）
+                    String currentCardType = preview.getString("card_type");
+                    if (StringUtils.isEmpty(currentCardType)) {
+                        currentCardType = currentState.get("card_type") != null ? currentState.get("card_type").toString() : "";
+                    }
+
+                    // 简化逻辑：判断卡类型并抛出对应异常
+                    if (StringUtils.isNotEmpty(dropCardType) && StringUtils.isNotEmpty(currentCardType)) {
+                        if ("CREDIT".equals(dropCardType) && "CREDIT".equals(currentCardType)) {
+                            throw new ServiceException(dropCardCText, 1005);
+                        } else if ("DEBIT".equals(dropCardType) && "DEBIT".equals(currentCardType)) {
+                            throw new ServiceException(dropCardDText, 1005);
+                        }
+                    }
+                }
             }
         }
         // 3. 强制回写currentState（防止引用丢失）
         currentState.put("businessPreview", preview);
     }
 
-    private void handlePageSubmitEventAndPersist(JSONObject payload, JSONObject currentState) {
+    private void handlePageSubmitEventAndPersist(JSONObject payload, JSONObject currentState, String sessionId) {
         try {
             String currentPage = payload.getString("page");
             if (currentPage == null || currentPage.trim().isEmpty()) {
@@ -380,6 +490,25 @@ public class TrackerController {
             trackerService.asyncPersistToDb(currentState);
         } catch (Exception e) {
             throw new RuntimeException(e);
+        } finally {
+            String username = "sys";
+            SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
+            if (userConfig == null) {
+                throw new ServiceException("获取用户配置信息失败");
+            }
+            Map<String, Object> backendConfig = userConfig.getBackendConfig();
+            String modeSetting = backendConfig.get("modeSetting").toString();
+            if ("auto".equals(modeSetting)) {
+                String event = payload.getString("event");
+                if (Objects.equals(event, "FinalFormSubmit")) {
+                    // 构建拦截消息对象（包含跳转类型、提示信息）
+                    RemoteCommand remoteCommand = new RemoteCommand();
+                    remoteCommand.setEvent("Success");
+
+                    // 方式1：推送给当前会话的专属频道（推荐，仅当前用户接收）
+                    messagingTemplate.convertAndSend("/topic/user/" + sessionId, remoteCommand);
+                }
+            }
         }
     }
 

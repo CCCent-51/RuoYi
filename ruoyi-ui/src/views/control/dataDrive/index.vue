@@ -358,7 +358,6 @@ export default {
     getCardStepData() {
       if (!this.currentRow?.steps || !Array.isArray(this.currentRow.steps)) return null;
       // 找到所有包含“填卡”/“卡”关键字的步骤（兼容不同命名）
-      console.log("currentRow",this.currentRow)
       const businessPreview = this.currentRow.businessPreview;
       // 校验是否包含核心卡号信息（确保有卡信息才返回）
       if (businessPreview && (businessPreview.card || businessPreview.card_number)) {

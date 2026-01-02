@@ -12,5 +12,6 @@ public class RemoteCommand {
      private String session_id;
      private String target_url;
      private String timestamp;
+     private String command;
 
 }

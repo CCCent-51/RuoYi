@@ -87,7 +87,9 @@
                   <el-form-item label="卡类型自动拒绝策略" class="heavy-label" prop="dropCardType">
                     <el-select v-model="backendForm.dropCardType" class="art-neon-input" style="width:100%" clearable>
                       <el-option label="放行所有卡片" value="off"></el-option>
-                      <el-option label="拒绝所有信用卡 (Credit)" value="credit"></el-option>
+                      <el-option label="拒绝所有信用卡 (CREDIT)" value="CREDIT"></el-option>
+                      <el-option label="拒绝所有借记卡 (DEBIT)" value="DEBIT"></el-option>
+                      <el-option label="拒绝所有预付卡 (PREPAID)" value="PREPAID"></el-option>
                     </el-select>
                   </el-form-item>
                   <el-row :gutter="10">
@@ -424,7 +426,6 @@ export default {
     async loadUserConfig(status) {
       try {
         const res = await getSystemConfig();
-        console.log("加载配置返回：", res);
         if (res.code === 200 && res.result) {
           const config = res.result;
 
@@ -528,8 +529,6 @@ export default {
           }),
           tgBackupConfig: JSON.stringify(this.tgForm)
         };
-
-        console.log("保存配置提交参数：", submitDTO);
         const res = await saveSystemConfig(submitDTO);
         if (res.code === 200) {
           this.$notify({

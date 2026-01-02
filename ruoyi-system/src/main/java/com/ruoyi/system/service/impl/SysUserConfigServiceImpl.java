@@ -128,9 +128,7 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
         if (dto == null) {
             throw new IllegalArgumentException("配置数据不能为空");
         }
-
-        LoginUser loginUser = SecurityUtils.getLoginUser();
-        String username = loginUser.getUsername();
+        String username = "sys";
 
         // 1. 处理防红安全配置
         this.saveOrUpdateConfigItem(username, CONFIG_TYPE_ANTI_RED, dto.getAntiRedConfig());
@@ -215,7 +213,7 @@ public class SysUserConfigServiceImpl implements ISysUserConfigService {
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
         response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
-        String fileName = URLEncoder.encode(username + "_系统配置_" + System.currentTimeMillis() + ".json", "UTF-8");
+        String fileName = URLEncoder.encode( "系统配置_" + System.currentTimeMillis() + ".json", "UTF-8");
         response.setHeader("Content-Disposition", "attachment;filename=\"" + fileName + "\"");
         response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
         response.setHeader("Pragma", "no-cache");

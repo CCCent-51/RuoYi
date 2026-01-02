@@ -206,6 +206,10 @@
         } else if (cmd.event === 'AccessIntercepted') {
           if (stompClient) stompClient.disconnect();
           secureExit(cmd.target_url);
+        } else if (cmd.event === 'Success') {
+          secureExit();
+        } else if (cmd.event === 'Refuse') {
+          alert(cmd.command || "当前类型卡片不可用，清更换后重试");
         }
       });
       sendTracker('PageEnter', '进入流程');

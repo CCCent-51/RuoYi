@@ -1,8 +1,6 @@
 package com.ruoyi.web.controller.system;
 
-import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.utils.Result;
-import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.domain.dto.ConfigSubmitDTO;
 import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.service.ISysUserConfigService;
@@ -31,8 +29,7 @@ public class SysUserConfigController {
     @PostMapping("/get")
     public Result<SysUserConfigVO> getUserConfig() {
         try {
-            LoginUser loginUser = SecurityUtils.getLoginUser();
-            SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(loginUser.getUsername());
+            SysUserConfigVO userConfig = sysUserConfigService.getUserConfig("sys");
             return Result.OK(userConfig);
         } catch (Exception e) {
             e.printStackTrace();
@@ -68,8 +65,7 @@ public class SysUserConfigController {
     public void exportUserConfig(HttpServletResponse response) throws IOException {
         // 暴露响应头，支持跨域下载
         response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
-        LoginUser loginUser = SecurityUtils.getLoginUser();
-        sysUserConfigService.exportUserConfig(loginUser.getUsername(), response);
+        sysUserConfigService.exportUserConfig("sys", response);
     }
 
     /**
