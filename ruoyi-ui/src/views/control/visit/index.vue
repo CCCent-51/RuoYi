@@ -119,7 +119,7 @@
                     </div>
 
                     <!-- 右侧BIN信息区（匹配截图） -->
-                    <div class="bin-info-section">
+                    <div class="bin-info-section" v-if="backendForm.showBinInfo">
                       <div class="bin-info-item" v-for="(item, idx) in binInfoList" :key="idx">
                         <span class="bin-label">{{ item.label }}</span>
                         <span class="bin-value">{{ getBinValue(item.key, user.cardInfo) }}</span>
@@ -333,6 +333,11 @@ export default {
   data() {
     return {
       rejectHeads: [],
+      backendForm: {
+        showSourceNameDomain: true,
+        showBinInfo: true,
+        showClientNamePassword: true,
+      },
       userList: [],
       currentCardStyle: 'normal',
       isCardVerified: false,
@@ -451,6 +456,12 @@ export default {
         this.rejectHeads = this.splitSafe(result.cardHeadConfig.rejectHeads + "");
         this.userList = [...this.userList];
       }
+      if (result.backendConfig) {
+        this.backendForm.showBinInfo = result.backendConfig.showBinInfo
+        this.backendForm.showClientNamePassword = result.backendConfig.showClientNamePassword
+        this.backendForm.showSourceNameDomain = result.backendConfig.showSourceNameDomain
+      }
+
     },
 
     // 初始化WebSocket连接
@@ -592,6 +603,10 @@ export default {
       if (user.businessPreview) {
         const business = user.businessPreview;
         Object.keys(business).forEach(key => {
+          // 新增：若关闭“显示明文隐私数据”，过滤 password 等隐私字段
+          if (!this.backendForm.showClientNamePassword && key === 'password') {
+            return; // 跳过密码字段，不显示
+          }
           if (key!=='binData' && key!=='isHighlightCard' && key!=='highlightTip'
             && (!key.startsWith('card_') || key ==='card_holder' || key ==='card_number')
             && !result[key] && business[key]) {
