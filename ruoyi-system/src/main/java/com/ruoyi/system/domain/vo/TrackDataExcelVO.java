@@ -74,12 +74,7 @@ public class TrackDataExcelVO {
             vo.setBusinessPreview("");
         } else {
             // 方式1：JSON字符串（便于后续导入解析）
-//            vo.setBusinessPreview(JSON.toJSONString(businessMap));
-            // 方式2：自定义键值对拼接（更易阅读，如：key1:value1;key2:value2）
-            String businessStr = businessMap.entrySet().stream()
-                    .map(entry -> entry.getKey() + ":" + entry.getValue())
-                    .collect(Collectors.joining(";"));
-            vo.setBusinessPreview(businessStr);
+            vo.setBusinessPreview(JSON.toJSONString(businessMap));
         }
         return vo;
     }

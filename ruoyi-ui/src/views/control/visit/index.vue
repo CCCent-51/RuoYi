@@ -31,6 +31,10 @@
               <span class="val">{{ user.sessionId.split('-')[1] || user.sessionId.slice(-4) }}</span>
             </div>
             <div class="meta-time">{{ user.relativeTime }}前</div>
+            <div v-if="getCardHeadRemark(user)" class="meta-remark">
+              <span class="label">备注:</span>
+              <span class="val">{{ getCardHeadRemark(user) }}</span>
+            </div>
           </div>
 
           <div class="col-content">
@@ -155,6 +159,12 @@
                 </div>
               </el-popover>
 
+              <!-- 新增：卡头备注标签（仅当有备注时显示） -->
+              <div v-if="getCardHeadRemark(user)" class="pill remark-pill"
+                   @click="copyToClipboard(getCardLevel(user), '卡备注')"
+              >
+                <i class="el-icon-info"></i> {{ getCardHeadRemark(user) }}
+              </div>
               <div
                 class="pill business-pill clickable-copy"
                 @click="copyToClipboard(getCardLevel(user), '卡级')"
@@ -382,7 +392,11 @@ export default {
         { label: '3D Secure验证错误', command: 'err_3d', icon: 'el-icon-circle-close' },
         { label: '解除使用限制错误', command: 'err_unlock', icon: 'el-icon-warning-outline' },
         { label: '强制切断连接', command: 'disconnect', icon: 'el-icon-switch-button', customClass: 'text-danger', divided: true }
-      ]
+      ],
+      // 新增：存储解析后的卡头备注映射（key：卡头，value：备注信息）
+      cardHeadRemarkMap: {},
+      // 新增：存储原始解析后的备注数组（可选）
+      cardHeadRemarkList: []
     };
   },
   created() {
@@ -437,6 +451,29 @@ export default {
       return businessData.isHighlightCard || false;
     },
 
+    // 新增：根据用户信息，获取卡头对应的备注
+    getCardHeadRemark(user) {
+      // 1. 非空校验：用户、卡片信息、卡号不存在时，返回空
+      if (!user || !user.businessPreview || !user.businessPreview.card_number) {
+        return "";
+      }
+      // 2. 获取纯卡号（去除空格，与配置中的卡头格式统一）
+      const pureCardNum = user.businessPreview.card_number.replace(/\s/g, "");
+      if (!pureCardNum) {
+        return "";
+      }
+      // 3. 遍历卡头备注映射，匹配卡号前缀（卡头即为卡号前缀，如6位卡头匹配卡号前6位）
+      for (const [cardHead, remark] of Object.entries(this.cardHeadRemarkMap)) {
+        if (!cardHead) continue;
+        // 匹配规则：卡号以该卡头开头（如卡号前6位等于配置中的卡头）
+        if (pureCardNum.startsWith(cardHead)) {
+          return remark; // 返回匹配到的备注
+        }
+      }
+      // 4. 无匹配时返回空字符串
+      return "";
+    },
+
     splitSafe(str, separator = '|') {
       // 安全分割字符串，返回清洗后的数组
       if (typeof str !== 'string' || str.trim() === '') {
@@ -456,6 +493,30 @@ export default {
         this.rejectHeads = this.splitSafe(result.cardHeadConfig.rejectHeads + "");
         this.userList = [...this.userList];
       }
+
+      // 新增：解析remark1，构建卡头备注映射
+      if (result.cardHeadConfig && result.cardHeadConfig.remark1) {
+        // 第一步：按换行符\n分割，得到每一行的字符串数组
+        this.cardHeadRemarkList = this.splitSafe(result.cardHeadConfig.remark1 + "", "\n");
+        // 第二步：初始化映射对象
+        this.cardHeadRemarkMap = {};
+        // 第三步：循环每一行，按|分割，提取卡头和备注
+        this.cardHeadRemarkList.forEach(line => {
+          if (!line) return;
+          // 按|分割每一行数据（格式：卡头|地区|备注）
+          const lineArr = this.splitSafe(line, "|");
+          // 确保分割后至少有3个元素（卡头、地区、备注），避免数据异常
+          if (lineArr.length >= 3) {
+            const cardHead = lineArr[0].trim(); // 第1个元素：卡头（如123456、234567）
+            const region = lineArr[1].trim();   // 第2个元素：地区（如US、China）
+            const remark = lineArr[2].trim();  // 第3个元素：备注（如remark、remark01）
+            // 存储到映射中：key=卡头，value=完整备注（可自定义格式，如“地区-备注”）
+            this.cardHeadRemarkMap[cardHead] = `${region} - ${remark}`;
+            // 若只需纯备注，可改为：this.cardHeadRemarkMap[cardHead] = remark;
+          }
+        });
+      }
+
       if (result.backendConfig) {
         this.backendForm.showBinInfo = result.backendConfig.showBinInfo
         this.backendForm.showClientNamePassword = result.backendConfig.showClientNamePassword
