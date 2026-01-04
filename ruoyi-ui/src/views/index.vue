@@ -72,6 +72,7 @@
 <script>
 import * as echarts from 'echarts';
 import request from "@/utils/request";
+import {getLaw, getTrend} from "@/api/track/law";
 
 export default {
   name: 'ArtDashboardV2',
@@ -79,7 +80,7 @@ export default {
     return {
       weekChart: null,
       monthChart: null,
-      weekData: [["12-13", 85], ["12-14", 92], ["12-15", 130], ["12-16", 245], ["12-17", 139], ["12-18", 115], ["12-19", 158]],
+      weekData: [],
       totalStats: { totalFish: 4528, totalTarget: 6000, dailyTarget: 200 },
       rawData: {
         allConversion:0,
@@ -94,65 +95,87 @@ export default {
   computed: {
   },
   created() {
-     this.getRawData();
+     this.fetchDashboardData();
   },
   mounted() {
-    this.$nextTick(() => this.initCharts());
+    this.fetchDashboardData();
     window.addEventListener('resize', this.handleResize);
   },
   methods: {
-    async getRawData() {
-      const res = await request({
-        url: '/api/track/law',
-        method: 'get'
-      });
-      this.rawData = res.data;
+    async fetchDashboardData() {
+      const [baseRes, trendRes] = await Promise.all([
+        getLaw(),
+        getTrend() // 调用新接口
+      ]);
+      this.rawData = baseRes.data;
+      this.weekData = trendRes.data;
+      // 4. 数据到位后，初始化或更新图表
+      this.initCharts();
     },
     initCharts() {
-      const primaryColor = '#000000';
-      const commonTooltip = {
-        trigger: 'axis',
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        borderColor: '#e4e7ed',
-        borderWidth: 1,
-        textStyle: { color: '#303133', fontSize: 12 },
-        extraCssText: 'box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px;'
-      };
-
       this.weekChart = echarts.init(document.getElementById('week-line-chart'));
-      this.weekChart.setOption({
-        tooltip: commonTooltip,
-        grid: { left: '2%', right: '2%', bottom: '5%', top: '10%', containLabel: true },
+
+      const option = {
+        tooltip: {
+          trigger: 'axis',
+          // 增强悬浮窗展示，同时看到两个数据
+          formatter: params => {
+            let res = `<div style="font-weight:bold;margin-bottom:4px;">${params[0].name}</div>`;
+            params.forEach(item => {
+              res += `<div>${item.marker} ${item.seriesName}: <span style="float:right;font-weight:bold;margin-left:20px;">${item.value}</span></div>`;
+            });
+            return res;
+          }
+        },
+        legend: { data: ['访问量', '上鱼量'], bottom: 0 }, // 图例
+        grid: { left: '3%', right: '3%', bottom: '10%', top: '10%', containLabel: true },
         xAxis: {
           type: 'category',
-          data: this.weekData.map(i => i[0]),
-          axisLine: { lineStyle: { color: '#e4e7ed' } },
-          axisLabel: { color: '#909399' }
+          data: this.weekData.map(i => i.day),
+          axisLine: { lineStyle: { color: '#e4e7ed' } }
         },
-        yAxis: {
-          type: 'value',
-          splitLine: { lineStyle: { color: '#f0f2f5', type: 'dashed' } },
-          axisLabel: { color: '#b1b3b8' }
-        },
-        series: [{
-          name: '上鱼量',
-          type: 'line',
-          data: this.weekData.map(i => i[1]),
-          smooth: false,
-          symbol: 'circle',
-          symbolSize: 8,
-          lineStyle: { width: 3, color: primaryColor },
-          itemStyle: { color: primaryColor, borderColor: '#fff', borderWidth: 2 },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(79, 172, 254, 0.08)' },
-              { offset: 1, color: 'rgba(79, 172, 254, 0)' }
-            ])
+        yAxis: [
+          {
+            type: 'value',
+            name: '访问',
+            splitLine: { show: false }
+          },
+          {
+            type: 'value',
+            name: '上鱼',
+            splitLine: { lineStyle: { type: 'dashed' } }
           }
-        }]
-      });
+        ],
+        series: [
+          {
+            name: '访问量',
+            type: 'line',
+            yAxisIndex: 0, // 使用左侧坐标轴
+            data: this.weekData.map(i => i.accessCount),
+            smooth: true,
+            itemStyle: { color: '#909399' }, // 灰色表示流量背景
+            lineStyle: { width: 2, type: 'dashed' } // 虚线
+          },
+          {
+            name: '上鱼量',
+            type: 'line',
+            yAxisIndex: 1, // 使用右侧坐标轴
+            data: this.weekData.map(i => i.fishCount),
+            smooth: true,
+            symbolSize: 8,
+            itemStyle: { color: '#000000' }, // 黑色实线表示核心产出
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(0,0,0,0.1)' },
+                { offset: 1, color: 'transparent' }
+              ])
+            }
+          }
+        ]
+      };
+      this.weekChart.setOption(option);
     },
-    refreshAllData() { this.initCharts(); this.$message.success('数据已更新'); },
+    refreshAllData() { this.fetchDashboardData(); this.$message.success('数据已更新'); },
     handleResize() { this.weekChart?.resize(); this.monthChart?.resize(); }
   }
 };

@@ -349,28 +349,6 @@ public class TrackerController {
                             throw new ServiceException("当前卡不可用",1005);
                         }
                     }
-
-                    // ============== 2. 实现：高亮显示的重点卡头（新增标记逻辑） ==============
-                    Object highlightHeads1Obj = cardHeadConfig.get("highlightHeads1");
-                    String highlightHeads1 = highlightHeads1Obj != null ? highlightHeads1Obj.toString() : "";
-                    if (StringUtils.isNotEmpty(highlightHeads1)) {
-                        // 分割高亮卡头（同样处理空字符串和去重）
-                        List<String> highlightBinList = Arrays.stream(highlightHeads1.split("\\|"))
-                                .map(String::trim)
-                                .filter(str -> !str.isEmpty())
-                                .distinct()
-                                .collect(Collectors.toList());
-                        // 判断当前卡号BIN是否在高亮列表中
-                        if (highlightBinList.contains(bin)) {
-                            // 关键：在preview中存储高亮标记，供前端识别
-                            preview.put("isHighlightCard", true);
-                            // 同步更新currentState，确保状态一致
-                            currentState.put("isHighlightCard", true);
-                            // 可选：存储高亮标识，方便前端显示备注
-                            preview.put("highlightTip", "重点卡头");
-                            currentState.put("highlightTip", "重点卡头");
-                        }
-                    }
                 }
 
                 // 避免重复查询：如果当前 preview 里的 bin 没变，就不查了

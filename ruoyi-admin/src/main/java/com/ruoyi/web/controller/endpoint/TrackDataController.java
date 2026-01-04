@@ -11,6 +11,7 @@ import com.ruoyi.system.domain.UserSession;
 import com.ruoyi.system.domain.dto.BinCheckResponseDTO;
 import com.ruoyi.system.domain.dto.TrackDataDTO;
 import com.ruoyi.system.domain.dto.TrackQueryDTO;
+import com.ruoyi.system.domain.dto.TrendDataDto;
 import com.ruoyi.system.service.AccessNumLogService;
 import com.ruoyi.system.service.ITrackDataService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -38,6 +40,13 @@ public class TrackDataController {
 
     private final ITrackDataService trackDataService;
     private final AccessNumLogService accessNumLogService;
+
+    @GetMapping("/trend")
+    public R<List<TrendDataDto>> getTrendData() {
+        List<TrendDataDto> list = trackDataService.getWeeklyTrend();
+
+        return R.ok(list);
+    }
 
     @GetMapping("/law")
     public R<GetTrackerDataDto> numLaw() {

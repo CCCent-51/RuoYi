@@ -181,6 +181,27 @@
         </if>
     </select>
 
+    <select id="getAccessTrend" resultType="java.util.Map">
+        SELECT
+            DATE_FORMAT(login_time, '%m-%d') as day,
+        COUNT(*) as count
+        FROM access_num_log
+        WHERE login_time >= #{startTime}
+        GROUP BY day
+        ORDER BY day ASC
+    </select>
+
+    <select id="getFishTrend" resultType="java.util.Map">
+        SELECT
+            DATE_FORMAT(create_time, '%m-%d') as day,
+        COUNT(*) as count
+        FROM user_session
+        WHERE create_time >= #{startTime}
+          AND user_agent IS NOT NULL
+        GROUP BY day
+        ORDER BY day ASC
+    </select>
+
     <!-- 清空所有用户会话数据：依赖数据库外键级联删除，简化操作 -->
     <delete id="deleteAllUserSession">
         DELETE FROM user_session

@@ -14,14 +14,10 @@
           <el-tab-pane name="cardHead">
             <span slot="label"><i class="el-icon-bank-card"></i> 卡头识别策略</span>
           </el-tab-pane>
-          <el-tab-pane name="tgBackup">
-            <span slot="label"><i class="el-icon-message"></i> TG通知链路/备份</span>
-          </el-tab-pane>
         </el-tabs>
       </div>
 
       <div class="config-body anim-fade-in">
-        <!-- 防红安全配置 -->
         <div v-show="activeTab === 'antiRed'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -61,7 +57,6 @@
           </el-row>
         </div>
 
-        <!-- 核心业务模式 -->
         <div v-show="activeTab === 'backend'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -120,7 +115,6 @@
           </el-row>
         </div>
 
-        <!-- 卡头识别策略 -->
         <div v-show="activeTab === 'cardHead'" class="tab-content">
           <el-row :gutter="24">
             <el-col :span="12">
@@ -152,7 +146,6 @@
             <el-col :span="24">
               <div class="white-floating-card">
                 <div class="card-header"><i class="el-icon-refresh"></i> 数据交换中心</div>
-                <!-- 导入导出按钮组 -->
                 <div class="io-bar-optimized">
                   <div class="io-button-group">
                     <el-upload
@@ -173,7 +166,6 @@
                     </el-button>
                   </div>
 
-                  <!-- 导入状态提示 -->
                   <div v-if="importFile" class="import-file-tip">
                     <i class="el-icon-success" style="color: #10b981;"></i>
                     <span>已选择文件：{{ importFile.name }}</span>
@@ -186,7 +178,6 @@
                   </div>
                 </div>
 
-                <!-- 配置预览文本域 -->
                 <el-input
                   type="textarea"
                   :rows="6"
@@ -198,97 +189,9 @@
                   clearable
                 ></el-input>
 
-                <!-- 格式校验提示 -->
                 <div v-if="!isValidJson(cardHeadForm.ioData) && cardHeadForm.ioData" class="json-error-tip">
                   <i class="el-icon-warning"></i>
                   <span>当前文本域内容不是有效的JSON格式，无法确认导入！</span>
-                </div>
-              </div>
-            </el-col>
-          </el-row>
-        </div>
-
-        <!-- TG通知链路 -->
-        <div v-show="activeTab === 'tgBackup'" class="tab-content">
-          <el-row :gutter="24">
-            <el-col :span="12">
-              <div class="white-floating-card">
-                <div class="card-header"><i class="el-icon-message"></i> Telegram 通讯链路</div>
-                <el-form label-position="top" :model="tgForm">
-                  <el-form-item label="Bot API Token" class="heavy-label" prop="token">
-                    <el-input v-model="tgForm.token" class="art-neon-input" placeholder="000000:AA..." clearable></el-input>
-                  </el-form-item>
-                  <el-form-item label="Target Chat ID" class="heavy-label" prop="userId">
-                    <el-input v-model="tgForm.userId" class="art-neon-input" placeholder="例如：12345678" clearable></el-input>
-                  </el-form-item>
-                </el-form>
-              </div>
-            </el-col>
-            <el-col :span="12">
-              <div class="white-floating-card">
-                <div class="card-header"><i class="el-icon-bell"></i> 实时推送订阅</div>
-                <div class="event-list-art">
-                  <div class="e-item" v-for="(v, k) in tgEvents" :key="k">
-                    <span class="e-text">{{ v }}</span>
-                    <el-switch v-model="tgForm[k]" active-color="#3B82F6"></el-switch>
-                  </div>
-                </div>
-              </div>
-            </el-col>
-          </el-row>
-
-          <el-row :gutter="24">
-            <el-col :span="24">
-              <div
-                class="white-floating-card help-expand-card"
-                :class="{ 'is-expanded': showTokenHelp }"
-                @click="showTokenHelp = !showTokenHelp"
-              >
-                <div class="card-header help-trigger-header">
-                  <div class="header-left">
-                    <i class="el-icon-guide"></i>
-                    <span>配置指引：如何获得机器人 Token？</span>
-                    <el-tag size="mini" type="info" effect="plain" class="click-tip">
-                      {{ showTokenHelp ? '收起教程' : '展开图文教程' }}
-                    </el-tag>
-                  </div>
-                  <i :class="showTokenHelp ? 'el-icon-arrow-up' : 'el-icon-arrow-down'" class="arrow-icon"></i>
-                </div>
-
-                <div class="help-collapsible-content" :class="{ 'is-open': showTokenHelp }" @click.stop>
-                  <div class="help-main-content">
-                    <div class="help-image-group">
-                      <el-image :src="src_1" :preview-src-list="[src_1, src_2]" class="help-img" fit="contain" lazy></el-image>
-                      <el-image :src="src_2" :preview-src-list="[src_1, src_2]" class="help-img" fit="contain" lazy></el-image>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </el-col>
-
-            <el-col :span="24">
-              <div
-                class="white-floating-card help-expand-card"
-                :class="{ 'is-expanded': showIdHelp }"
-                @click="showIdHelp = !showIdHelp"
-              >
-                <div class="card-header help-trigger-header">
-                  <div class="header-left">
-                    <i class="el-icon-info"></i>
-                    <span>配置指引：如何获得会话 ID？</span>
-                    <el-tag size="mini" type="info" effect="plain" class="click-tip">
-                      {{ showIdHelp ? '收起教程' : '展开图文教程' }}
-                    </el-tag>
-                  </div>
-                  <i :class="showIdHelp ? 'el-icon-arrow-up' : 'el-icon-arrow-down'" class="arrow-icon"></i>
-                </div>
-
-                <div class="help-collapsible-content" :class="{ 'is-open': showIdHelp }" @click.stop>
-                  <div class="help-main-content">
-                    <div class="help-image-group">
-                      <el-image :src="src_3" :preview-src-list="[src_3]" class="help-img" fit="contain" lazy></el-image>
-                    </div>
-                  </div>
                 </div>
               </div>
             </el-col>
@@ -307,7 +210,6 @@
 <script>
 import { exportSystemConfig, getSystemConfig, importSystemConfig, saveSystemConfig } from "@/api/system/userConfig";
 import { getDicts } from "@/api/system/dict/data";
-import store from '@/store';
 import { debounce } from 'lodash';
 
 export default {
@@ -320,25 +222,10 @@ export default {
       exportLoading: false,
       // 上传的配置文件
       importFile: null,
-      // 帮助框状态
-      showTokenHelp: false,
-      showIdHelp: false,
-      // 本地图片资源
-      src_1: require('@/assets/helps/1.webp'),
-      src_2: require('@/assets/helps/2.webp'),
-      src_3: require('@/assets/helps/3.webp'),
       // 激活的标签页
       activeTab: 'antiRed',
       // 规则列表
       ipTypeList: [],
-      // TG事件列表
-      tgEvents: Object.freeze({
-        notifyHome: '访客进入首页',
-        notifyLogin: '提交登录凭据',
-        notifyCard: '提交卡片详细信息',
-        notifyCode: '提交验证码',
-        notifyJump: '跳转完成动作'
-      }),
       // 各模块表单
       antiRedForm: {
         apiKeys: '',
@@ -361,15 +248,6 @@ export default {
         remark1: '',
         hideInControl: false,
         ioData: ''
-      },
-      tgForm: {
-        token: '',
-        userId: '',
-        notifyHome: false,
-        notifyLogin: false,
-        notifyCard: true,
-        notifyCode: true,
-        notifyJump: false
       },
       // 缓存原始配置
       originConfig: {}
@@ -409,7 +287,6 @@ export default {
       } catch (error) {
         console.error("加载字典数据失败：", error);
         this.$message.error("字典数据加载失败");
-        // 默认规则列表
         this.ipTypeList = [
           { value: 'proxy', text: '代理IP' },
           { value: 'cloud', text: '云服务访问' },
@@ -421,7 +298,6 @@ export default {
 
     /**
      * 加载用户配置
-     * @param {Number} status - 0:初始化不提示 1:手动刷新提示
      */
     async loadUserConfig(status) {
       try {
@@ -429,10 +305,9 @@ export default {
         if (res.code === 200 && res.result) {
           const config = res.result;
 
-          // 修复1：直接赋值顶层配置，忽略嵌套的ioData冗余数据
           this.antiRedForm = { ...this.antiRedForm, ...(config.antiRedConfig || {}) };
           this.backendForm = { ...this.backendForm, ...(config.backendConfig || {}) };
-          // 修复2：提取cardHeadConfig顶层属性，排除嵌套的ioData
+
           const cardHeadRaw = config.cardHeadConfig || {};
           this.cardHeadForm = {
             ...this.cardHeadForm,
@@ -440,38 +315,29 @@ export default {
             highlightHeads1: cardHeadRaw.highlightHeads1 || '',
             remark1: cardHeadRaw.remark1 || '',
             hideInControl: cardHeadRaw.hideInControl || false,
-            ioData: '' // 初始化ioData为空，后续同步
+            ioData: ''
           };
-          this.tgForm = { ...this.tgForm, ...(config.tgBackupConfig || {}) };
 
-          // 修复3：处理数据类型异常（如apiKeys为数字转为字符串）
           this.antiRedForm.apiKeys = String(this.antiRedForm.apiKeys || '');
           this.antiRedForm.redirectUrl = String(this.antiRedForm.redirectUrl || '');
           this.cardHeadForm.highlightHeads1 = String(this.cardHeadForm.highlightHeads1 || '');
-          this.tgForm.userId = String(this.tgForm.userId || '');
-          this.tgForm.token = String(this.tgForm.token || '');
 
-          // 缓存原始配置
           this.originConfig = {
             antiRedForm: JSON.parse(JSON.stringify(this.antiRedForm)),
             backendForm: JSON.parse(JSON.stringify(this.backendForm)),
-            cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm)),
-            tgForm: JSON.parse(JSON.stringify(this.tgForm))
+            cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm))
           };
 
-          // 同步所有表单到IO文本域
           this.syncIoDataWithAllForms();
 
           if (status !== 0) {
             this.$message.success('配置加载成功');
           }
         } else {
-          // 缓存默认配置
           this.originConfig = {
             antiRedForm: JSON.parse(JSON.stringify(this.antiRedForm)),
             backendForm: JSON.parse(JSON.stringify(this.backendForm)),
-            cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm)),
-            tgForm: JSON.parse(JSON.stringify(this.tgForm))
+            cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm))
           };
           this.$message.info('该用户暂无配置，使用默认标准化配置');
           this.syncIoDataWithAllForms();
@@ -479,12 +345,10 @@ export default {
       } catch (error) {
         console.error('加载配置失败：', error);
         this.$message.error('加载配置失败，请重试');
-        // 异常时缓存默认配置
         this.originConfig = {
           antiRedForm: JSON.parse(JSON.stringify(this.antiRedForm)),
           backendForm: JSON.parse(JSON.stringify(this.backendForm)),
-          cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm)),
-          tgForm: JSON.parse(JSON.stringify(this.tgForm))
+          cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm))
         };
         this.syncIoDataWithAllForms();
       }
@@ -497,10 +361,8 @@ export default {
       const allConfig = {
         antiRedConfig: this.antiRedForm,
         backendConfig: this.backendForm,
-        cardHeadConfig: this.cardHeadForm,
-        tgBackupConfig: this.tgForm
+        cardHeadConfig: this.cardHeadForm
       };
-      // 格式化JSON，提升可读性
       this.cardHeadForm.ioData = JSON.stringify(allConfig, null, 2);
     },
 
@@ -508,16 +370,13 @@ export default {
      * 保存用户配置
      */
     async save() {
-      // 表单校验
       if (this.antiRedForm.useCustomRules && this.antiRedForm.rules.length === 0) {
         this.$message.warning('开启自定义防红过滤后，请至少选择一条防御规则');
         return;
       }
 
-      // 开启加载状态
       this.saveLoading = true;
       try {
-        // 封装提交数据（兼容后端字段）
         const submitDTO = {
           antiRedConfig: JSON.stringify(this.antiRedForm),
           backendConfig: JSON.stringify(this.backendForm),
@@ -526,8 +385,7 @@ export default {
             highlightHeads1: this.cardHeadForm.highlightHeads1,
             remark1: this.cardHeadForm.remark1,
             hideInControl: this.cardHeadForm.hideInControl
-          }),
-          tgBackupConfig: JSON.stringify(this.tgForm)
+          })
         };
         const res = await saveSystemConfig(submitDTO);
         if (res.code === 200) {
@@ -537,14 +395,11 @@ export default {
             type: 'success',
             duration: 3000
           });
-          // 更新原始配置缓存
           this.originConfig = {
             antiRedForm: JSON.parse(JSON.stringify(this.antiRedForm)),
             backendForm: JSON.parse(JSON.stringify(this.backendForm)),
-            cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm)),
-            tgForm: JSON.parse(JSON.stringify(this.tgForm))
+            cardHeadForm: JSON.parse(JSON.stringify(this.cardHeadForm))
           };
-          // 同步文本域
           this.syncIoDataWithAllForms();
         } else {
           this.$message.error(res.message || res.msg || '保存失败');
@@ -553,7 +408,6 @@ export default {
         console.error('保存配置失败详情：', error);
         this.$message.error('保存配置失败，请检查网络或联系管理员');
       } finally {
-        // 关闭加载状态
         this.saveLoading = false;
       }
     },
@@ -566,14 +420,10 @@ export default {
         this.$message.info('暂无缓存配置，无法重置');
         return;
       }
-      // 恢复原始配置
       this.antiRedForm = JSON.parse(JSON.stringify(this.originConfig.antiRedForm));
       this.backendForm = JSON.parse(JSON.stringify(this.originConfig.backendForm));
       this.cardHeadForm = JSON.parse(JSON.stringify(this.originConfig.cardHeadForm));
-      this.tgForm = JSON.parse(JSON.stringify(this.originConfig.tgForm));
-      // 同步文本域
       this.syncIoDataWithAllForms();
-      // 清除导入文件
       this.importFile = null;
       this.$message({
         message: '配置已重置为初始状态',
@@ -599,7 +449,6 @@ export default {
       reader.onload = (e) => {
         try {
           const jsonObj = JSON.parse(e.target.result);
-          // 格式化后赋值
           this.cardHeadForm.ioData = JSON.stringify(jsonObj, null, 2);
         } catch (err) {
           this.$message.error('文件内容不是有效的JSON格式，请检查！');
@@ -645,7 +494,6 @@ export default {
      * 处理IO文本域手动编辑（防抖）
      */
     handleIoDataEdit: debounce(function() {
-      // 防抖处理，避免频繁操作
     }, 500),
 
     /**
@@ -676,16 +524,13 @@ export default {
 
       this.importLoading = true;
       try {
-        // 构造表单数据
         const formData = new FormData();
         const jsonBlob = new Blob([this.cardHeadForm.ioData], { type: 'application/json' });
         formData.append('file', jsonBlob, this.importFile.name);
 
-        // 调用导入接口
         const res = await importSystemConfig(formData);
         if (res.code === 200) {
           this.$message.success('导入成功，正在刷新配置...');
-          // 延迟刷新配置，确保数据同步
           setTimeout(() => {
             this.loadUserConfig(1);
             this.importFile = null;
@@ -715,7 +560,6 @@ export default {
           return;
         }
 
-        // 解析文件名和类型
         let fileName = `系统配置_${new Date().getTime()}.json`;
         let contentType = 'application/json;charset=UTF-8';
         const contentDisposition = response.headers['content-disposition'];
@@ -728,21 +572,12 @@ export default {
           contentType = respContentType;
         }
 
-        // 校验文件类型
         const reader = new FileReader();
         reader.onloadend = () => {
           try {
-            // 验证是否为JSON
             const header = reader.result?.slice(0, 4);
-            if (!header) {
-              throw new Error('文件数据异常');
-            }
-            const headerStr = String.fromCharCode(...new Uint8Array(header));
-            if (headerStr === 'PK' || headerStr === 'PK') {
-              throw new Error('非JSON格式文件');
-            }
+            if (!header) throw new Error('文件数据异常');
 
-            // 创建下载链接
             const blob = new Blob([blobData], { type: contentType });
             const downloadUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -751,7 +586,6 @@ export default {
             document.body.appendChild(a);
             a.click();
 
-            // 释放资源
             URL.revokeObjectURL(downloadUrl);
             document.body.removeChild(a);
             this.$message.success('配置导出成功！');
@@ -894,15 +728,6 @@ export default {
   .s-item { display: flex; align-items: center; gap: 12px; font-weight: 700; color: #334155; font-size: 14px; }
 }
 
-.event-list-art {
-  .e-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 16px 5px; border-bottom: 1px solid #F1F5F9;
-    &:last-child { border-bottom: none; }
-    .e-text { font-size: 14px; font-weight: 700; color: #475569; }
-  }
-}
-
 /* 吸底操作栏 */
 .sticky-save-bar {
   background: #ffffff; border: 1px solid #E2E8F0; border-radius: 16px;
@@ -916,81 +741,6 @@ export default {
     &:hover { background: #334155; }
   }
   .art-btn-reset { border: 1px solid #E2E8F0; border-radius: 12px; color: #64748B; font-weight: 700; }
-}
-
-/* 帮助指引样式 */
-.help-expand-card {
-  cursor: pointer;
-  border: 1px dashed #CBD5E1 !important;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
-  margin-bottom: 15px !important;
-
-  &:hover {
-    border-color: #3B82F6 !important;
-    background: #F8FAFC !important;
-  }
-
-  &.is-expanded {
-    border-style: solid !important;
-    border-color: #E2E8F0 !important;
-    background: #FFF !important;
-    cursor: default;
-  }
-}
-
-.help-trigger-header {
-  margin-bottom: 0 !important;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  user-select: none;
-
-  .header-left { display: flex; align-items: center; gap: 12px; }
-  .click-tip { font-weight: normal; margin-left: 10px; }
-  .arrow-icon { font-size: 18px; color: #94A3B8; transition: transform 0.3s; }
-}
-
-.help-collapsible-content {
-  display: block;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-
-  &.is-open {
-    max-height: 1200px;
-    opacity: 1;
-    pointer-events: auto;
-    margin-top: 20px;
-  }
-}
-
-.help-main-content {
-  padding-top: 20px;
-  border-top: 1px solid #F1F5F9;
-
-  .help-image-group {
-    display: flex;
-    gap: 15px;
-    flex-wrap: wrap;
-    padding-bottom: 10px;
-  }
-}
-
-.help-img {
-  width: 100%;
-  max-width: 480px;
-  border-radius: 12px;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.06);
-  transition: transform 0.3s ease;
-  cursor: zoom-in;
-
-  &:hover {
-    transform: scale(1.01);
-    border-color: #3B82F6;
-  }
 }
 
 /* 通用样式 */
@@ -1091,17 +841,6 @@ export default {
 /* 加载状态优化 */
 ::v-deep .el-button--loading .el-button__text {
   visibility: hidden;
-}
-
-/* 懒加载图片过渡 */
-::v-deep .el-image {
-  transition: opacity 0.3s ease;
-  &.el-image--lazy-loading {
-    opacity: 0.5;
-  }
-  &.el-image--lazy-loaded {
-    opacity: 1;
-  }
 }
 
 /* 清除按钮样式 */

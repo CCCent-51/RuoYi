@@ -4,7 +4,9 @@ import com.ruoyi.system.domain.dto.TrackDataDTO;
 import com.ruoyi.system.domain.dto.TrackQueryDTO;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 追踪数据Mapper接口
@@ -35,4 +37,14 @@ public interface TrackDataMapper {
      * @param sessionIds 会话ID列表
      */
     void deleteUserSessionByIds(@Param("list") List<String> sessionIds);
+
+    /**
+     * 统计每日访问量
+     */
+    List<Map<String, Object>> getAccessTrend(@Param("startTime") LocalDateTime startTime);
+
+    /**
+     * 统计每日上鱼量
+     */
+    List<Map<String, Object>> getFishTrend(@Param("startTime") LocalDateTime startTime);
 }

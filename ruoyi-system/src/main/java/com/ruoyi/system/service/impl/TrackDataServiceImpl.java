@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import cn.hutool.core.date.LocalDateTimeUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.write.metadata.style.WriteCellStyle;
 import com.alibaba.excel.write.style.HorizontalCellStyleStrategy;
@@ -28,6 +29,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.Comparator;
 import java.util.stream.Collectors;
@@ -319,6 +322,48 @@ public class TrackDataServiceImpl implements ITrackDataService {
             log.error("BIN查询异常，BIN：{}", binNumber, e);
             return R.fail("查询异常：" + e.getMessage());
         }
+    }
+
+    @Override
+    public List<TrendDataDto> getWeeklyTrend() {
+        // 1. 定义时间范围：最近 7 天
+        LocalDateTime startTime = LocalDateTimeUtil.beginOfDay(LocalDateTime.now().minusDays(6));
+
+        // 2. 获取原始数据
+        List<Map<String, Object>> accessRaw = trackDataMapper.getAccessTrend(startTime);
+        List<Map<String, Object>> fishRaw = trackDataMapper.getFishTrend(startTime);
+
+        // 3. 转为 Map 结构方便 O(1) 查找
+        Map<String, Long> accessMap = accessRaw.stream().collect(Collectors.toMap(
+                m -> m.get("day").toString(),
+                m -> Long.valueOf(m.get("count").toString()),
+                (v1, v2) -> v1
+        ));
+
+        Map<String, Long> fishMap = fishRaw.stream().collect(Collectors.toMap(
+                m -> m.get("day").toString(),
+                m -> Long.valueOf(m.get("count").toString()),
+                (v1, v2) -> v1
+        ));
+
+        // 4. 循环补全 7 天数据
+        List<TrendDataDto> fullTrend = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd");
+
+        for (int i = 6; i >= 0; i--) {
+            String targetDay = now.minusDays(i).format(formatter);
+
+            TrendDataDto dto = new TrendDataDto();
+            dto.setDay(targetDay);
+            // 补零逻辑：Map 中不存在则设为 0
+            dto.setAccessCount(accessMap.getOrDefault(targetDay, 0L));
+            dto.setFishCount(fishMap.getOrDefault(targetDay, 0L));
+
+            fullTrend.add(dto);
+        }
+
+        return fullTrend;
     }
 
     /**

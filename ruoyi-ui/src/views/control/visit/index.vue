@@ -31,10 +31,6 @@
               <span class="val">{{ user.sessionId.split('-')[1] || user.sessionId.slice(-4) }}</span>
             </div>
             <div class="meta-time">{{ user.relativeTime }}前</div>
-            <div v-if="getCardHeadRemark(user)" class="meta-remark">
-              <span class="label">备注:</span>
-              <span class="val">{{ getCardHeadRemark(user) }}</span>
-            </div>
           </div>
 
           <div class="col-content">
@@ -194,11 +190,10 @@
                 >
                   <span class="p-key">{{ translateKey(key) }}:</span>
                   <span class="p-val">{{ val }}</span>
-                  <!-- 可选：添加高亮标识图标 -->
                   <i v-if="(key === 'card_number' || key === 'card') && getCardHighlightStatus(user)"
                      class="el-icon-star-on highlight-icon"
+                     style="color: #f5222d; margin-left: 5px;"
                      title="重点卡头"></i>
-                  <i class="el-icon-document-copy copy-hint"></i>
                 </div>
               </template>
 
@@ -343,6 +338,7 @@ export default {
   data() {
     return {
       rejectHeads: [],
+      cardHighlightList: [],
       backendForm: {
         showSourceNameDomain: true,
         showBinInfo: true,
@@ -445,10 +441,20 @@ export default {
       }
     },
 
+    // 在 methods 中修改
     getCardHighlightStatus(user) {
-      // 从businessPreview中获取后端存储的高亮标记
-      const businessData = user.businessPreview;
-      return businessData.isHighlightCard || false;
+      // 1. 安全校验：如果配置列表为空或用户信息不存在，不进行高亮
+      if (!this.cardHighlightList || this.cardHighlightList.length === 0) return false;
+      if (!user || !user.businessPreview || !user.businessPreview.card_number) return false;
+
+      // 2. 获取纯数字卡号
+      const pureCardNum = user.businessPreview.card_number.replace(/\s/g, "");
+
+      // 3. 校验卡号是否以高亮列表中的任何一个开头
+      return this.cardHighlightList.some(highlightHead => {
+        const head = highlightHead.toString().trim();
+        return head && pureCardNum.startsWith(head);
+      });
     },
 
     // 新增：根据用户信息，获取卡头对应的备注
@@ -489,8 +495,13 @@ export default {
       const res = await getSystemConfig();
       console.log("加载配置返回：", res);
       const result = res.result;
-      if (result.cardHeadConfig && result.cardHeadConfig.hideInControl) {
-        this.rejectHeads = this.splitSafe(result.cardHeadConfig.rejectHeads + "");
+      if (result.cardHeadConfig) {
+        if (result.cardHeadConfig.highlightHeads1) {
+          this.cardHighlightList = this.splitSafe(result.cardHeadConfig.highlightHeads1 + "", "|");
+        }
+        if (result.cardHeadConfig.hideInControl) {
+          this.rejectHeads = this.splitSafe(result.cardHeadConfig.rejectHeads + "");
+        }
         this.userList = [...this.userList];
       }
 
@@ -522,7 +533,6 @@ export default {
         this.backendForm.showClientNamePassword = result.backendConfig.showClientNamePassword
         this.backendForm.showSourceNameDomain = result.backendConfig.showSourceNameDomain
       }
-
     },
 
     // 初始化WebSocket连接

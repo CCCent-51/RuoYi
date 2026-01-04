@@ -7,9 +7,12 @@ import com.ruoyi.system.domain.UserSession;
 import com.ruoyi.system.domain.dto.BinCheckResponseDTO;
 import com.ruoyi.system.domain.dto.TrackDataDTO;
 import com.ruoyi.system.domain.dto.TrackQueryDTO;
+import com.ruoyi.system.domain.dto.TrendDataDto;
 
 import javax.servlet.http.HttpServletResponse;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public interface ITrackDataService {
     PageResult<TrackDataDTO> pageQuery(TrackQueryDTO query);
@@ -25,4 +28,6 @@ public interface ITrackDataService {
     void exportData(TrackQueryDTO query, HttpServletResponse response);
 
     R<BinCheckResponseDTO> binData(String bin);
+
+    List<TrendDataDto> getWeeklyTrend();
 }
