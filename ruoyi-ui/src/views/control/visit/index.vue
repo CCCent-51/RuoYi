@@ -664,9 +664,9 @@ export default {
       if (user.businessPreview) {
         const business = user.businessPreview;
         Object.keys(business).forEach(key => {
-          // 新增：若关闭“显示明文隐私数据”，过滤 password 等隐私字段
+          // 新增：若关闭“显示明文隐私数据”，password 等隐私字段 展示 *
           if (!this.backendForm.showClientNamePassword && key === 'password') {
-            return; // 跳过密码字段，不显示
+             result[key] = "*********";
           }
           if (key!=='binData' && key!=='isHighlightCard' && key!=='highlightTip'
             && (!key.startsWith('card_') || key ==='card_holder' || key ==='card_number')
