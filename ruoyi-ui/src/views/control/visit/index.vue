@@ -869,14 +869,14 @@ export default {
 
 <style lang="scss" scoped>
 .nx-monitor-v3 {
-  background: #f0f2f5;
+  background: transparent;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 
   // 头部样式
   .monitor-header {
-    background: #fff;
+    background: transparent;
     height: 50px;
     display: flex;
     justify-content: space-between;
@@ -898,7 +898,6 @@ export default {
 
         .version {
           font-size: 10px;
-          background: #eee;
           padding: 2px 5px;
           border-radius: 4px;
           margin-left: 8px;
@@ -914,7 +913,7 @@ export default {
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #ff4d4f;
+          background: transparent;
           display: inline-block;
           margin-right: 5px;
         }
@@ -959,8 +958,8 @@ export default {
 
   // 卡片样式
   .compact-card {
-    background: #fff;
-    border: 1px solid #e8e8e8;
+    background: transparent;
+    border: 2px solid #e8e8e8;
     border-radius: 4px;
     display: flex;
     flex-wrap: wrap;
@@ -969,7 +968,7 @@ export default {
     transition: all 0.2s;
 
     &:hover {
-      border-color: #1890ff;
+      border-color: #92c7ff;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 

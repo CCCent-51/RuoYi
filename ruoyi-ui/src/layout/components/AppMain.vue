@@ -47,18 +47,20 @@ export default {
 <style lang="scss" scoped>
 .app-main {
   background: transparent !important;
-  min-height: calc(100vh - 84px);
+  height: calc(100vh - 50px);
   width: 100%;
   position: relative;
-  overflow: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 15px; // 留出呼吸空间
 }
 
 .fixed-header + .app-main {
+  padding-top: 0;
   overflow-y: auto;
   scrollbar-gutter: auto;
   height: calc(100vh - 50px);
-  min-height: 0px;
+  min-height: 0;
 }
 
 .app-main:has(.copyright) {
@@ -78,7 +80,7 @@ export default {
   .fixed-header + .app-main {
     margin-top: 84px;
     height: calc(100vh - 84px);
-    min-height: 0px;
+    min-height: 0;
   }
 }
 </style>

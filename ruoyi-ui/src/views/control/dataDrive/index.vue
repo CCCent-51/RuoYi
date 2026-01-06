@@ -128,7 +128,7 @@
         </el-table-column>
 
         <el-table-column prop="createTime" label="创建时间" width="190" show-overflow-tooltip></el-table-column>
-        <el-table-column label="操作" width="180" align="right" fixed="right">
+        <el-table-column label="操作" width="180" align="center" fixed="right">
           <template slot-scope="scope">
             <div class="op-group">
               <div class="last-man" v-if="scope.row.lastOperator">最后操作者: {{ scope.row.lastOperator }}</div>
@@ -532,306 +532,158 @@ export default {
   }
 };
 </script>
-
 <style scoped>
+/* 1. 基础容器：设为透明，确保透传 Layout 的背景 */
 .art-data-center {
   padding: 15px;
-  background: #fff;
-  min-height: calc(100vh - 60px);
+  background: transparent; /* 关键：改为透明 */
+  min-height: calc(100vh - 84px); /* 动态计算高度，防止溢出 */
+  box-sizing: border-box;
 }
+
+/* 2. 搜索区优化：半透明白，增加磨砂感 */
 .search-zone {
-  border-bottom: 1px solid #f2f2f2;
-  padding-bottom: 15px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  padding: 20px;
+  border-radius: 12px;
   margin-bottom: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
 }
+
 .filter-row {
   display: flex;
-  align-items: center;
-  margin-bottom: 12px;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 15px;
 }
 .flex-between {
+  display: flex;
+  width: 100%; /* 占满整行 */
   justify-content: space-between;
   align-items: flex-end;
+  gap: 20px;
 }
-.w-120 { width: 120px; }
+.time-picker-item {
+  flex: 1; /* 自动占据剩余所有空间 */
+  min-width: 300px; /* 保证时间选择器有足够的展示宽度 */
+  margin-bottom: 0 !important;
+}
+::v-deep .el-range-editor.el-input__inner {
+  width: 100% !important; /* 让 Element 的时间组件填满父容器 */
+  max-width: 480px; /* 但不要过大，保持美感 */
+}
 .w-180 { width: 180px; }
 .w-240 { width: 240px; }
 
 .switches {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-left: 15px;
+  gap: 10px;
+  padding-bottom: 10px;
+  flex-shrink: 0;
 }
-.s-label {
-  font-size: 12px;
-  color: #909399;
-  white-space: nowrap;
-}
-
+.s-label { font-size: 12px; color: #606266; font-weight: 500; }
 .btns {
   display: flex;
+  flex-shrink: 0; /* 关键：禁止按钮区被挤压 */
   gap: 8px;
+  margin-bottom: 2px; /* 微调与输入框底部的对齐 */
 }
-.b-blue {
-  background: #3b82f6 !important;
-  border-color: #3b82f6 !important;
-}
-.b-orange {
-  background: #f59e0b !important;
-  border-color: #f59e0b !important;
-}
-.b-red {
-  background: #ef4444 !important;
-  border-color: #ef4444 !important;
-  color: #fff !important;
-}
-.b-red-light {
-  background: #fee2e2 !important;
-  border-color: #fecaca !important;
-  color: #ef4444 !important;
+.b-blue { background: #3b82f6 !important; border-color: #3b82f6 !important; }
+.b-orange { background: #f59e0b !important; border-color: #f59e0b !important; }
+.b-red { background: #ef4444 !important; border-color: #ef4444 !important; color: #fff !important; }
+.b-red-light { background: #fee2e2 !important; border-color: #fecaca !important; color: #ef4444 !important; }
+
+/* 3. 表格区穿透优化：彻底透出背景色 */
+.table-zone {
+  background: rgba(255, 255, 255, 0.7); /* 表格容器半透明 */
+  backdrop-filter: blur(10px);
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-/* 表格样式 */
+/* 深度选择器：强制修改 ElementUI 表格内部背景 */
+::v-deep .art-table {
+  background-color: transparent !important;
+}
+::v-deep .art-table tr,
+::v-deep .art-table th {
+  background-color: transparent !important;
+}
+::v-deep .art-table .el-table__row:hover > td {
+  background-color: rgba(var(--current-theme-rgb), 0.1) !important; /* 悬浮时显示主题色淡背景 */
+}
+
+/* 表格内标签样式 */
 .ip-tag {
-  background: #3b82f6;
+  background: var(--current-theme); /* 使用系统主题色 */
   color: #fff;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 12px;
+  box-shadow: 0 2px 6px rgba(var(--current-theme-rgb), 0.3);
 }
-.step-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.tag-unit {
-  margin-bottom: 4px;
-}
+
+.step-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .d-tag {
   display: inline-flex;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgba(0,0,0,0.05);
   border-radius: 4px;
   overflow: hidden;
   cursor: pointer;
-  min-height: 24px;
 }
-.tl {
-  background: #f3f4f6;
-  color: #9ca3af;
-  padding: 2px 8px;
-  font-size: 12px;
-  border-right: 1px solid #e5e7eb;
-  min-width: 65px;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.tr {
-  background: #fff;
-  color: #4b5563;
-  padding: 2px 8px;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-}
-.no-step-tip {
-  font-size: 12px;
-  color: #999;
-  padding: 4px 0;
-}
+.tl { background: rgba(0,0,0,0.05); color: #666; padding: 2px 8px; font-size: 12px; }
+.tr { background: #fff; color: #333; padding: 2px 8px; font-size: 12px; }
 
-/* 空数据样式 */
-.empty-container {
-  padding: 40px 0;
-  text-align: center;
-}
-
-/* 分页样式 */
+/* 分页样式透明化 */
 .pager {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 15px;
-  font-size: 13px;
-  color: #606266;
+  padding: 10px;
 }
+::v-deep .el-pagination button,
+::v-deep .el-pagination .el-pager li {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+}
+/* 4. 预览弹窗样式优化 */
+.m-body { padding: 20px 25px; }
+.info-item { margin-bottom: 18px; }
+.info-item label { display: block; font-weight: bold; font-size: 14px; color: #1d1d1f; margin-bottom: 8px; }
+.ua-text { font-size: 12px; color: #86868b; word-break: break-all; }
 
-.m-body {
-  padding: 20px 25px;
-}
-.info-item {
-  margin-bottom: 18px;
-}
-.info-item label {
-  display: block;
-  font-weight: bold;
-  font-size: 15px;
-  color: #333;
-  margin-bottom: 6px;
-}
-.info-item p {
-  margin: 0;
-  font-size: 14px;
-  color: #333;
-}
-.ua-text {
-  font-size: 12px;
-  color: #666;
-  word-break: break-all;
-}
-
-/* ========== 核心优化样式 ========== */
-/* 1. 数据详情 + 银行卡 横向布局容器（银行卡左，步骤右） */
-.data-card-layout {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  margin-top: 8px;
-}
-
-/* 2. 银行卡容器（左：固定尺寸，防止位移） */
-.bank-card-container {
-  flex: none; /* 不拉伸，保持卡片原始尺寸 */
-  margin-top: 0; /* 对齐步骤列表顶部 */
-}
-
-/* 3. 银行卡样式（核心优化：卡号完整一行展示，不省略） */
+/* 银行卡布局（保持您之前的核心逻辑） */
+.data-card-layout { display: flex; align-items: flex-start; gap: 20px; margin-top: 8px; }
 .bank-card-normal {
-  width: 360px;
-  height: 210px; /* 固定高度，避免卡号换行导致容器高度变化 */
-  background: #1a1a2e; /* 深色背景，与访问控制页面一致 */
-  border-radius: 12px;
+  width: 360px; height: 210px;
+  background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1a 100%);
+  border-radius: 15px;
   padding: 20px;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  position: relative; /* 用于芯片和品牌的绝对定位 */
-  box-sizing: border-box; /* 内边距不影响容器总高度 */
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  position: relative;
 }
-
-/* 银行卡芯片 */
 .card-chip {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  width: 60px;
-  height: 45px;
+  width: 50px; height: 38px;
   background: linear-gradient(145deg, #d4b86a 0%, #f9e272 50%, #b8860b 100%);
   border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
-
-/* 银行卡品牌（右上角） */
-.card-brand {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  font-size: 24px;
-  font-weight: bold;
-  color: #fff;
-}
-
-/* 银行卡号（核心优化：完整展示 + 不换行 + 不省略，一行显示） */
 .card-number-display {
-  font-family: 'OCR A Std', 'Courier New', monospace;
-  font-size: 22px; /* 适当缩小字体，确保完整卡号一行放下 */
-  font-weight: 700;
-  letter-spacing: 2px; /* 适当减小字间距，节省横向空间 */
-  margin-top: 70px; /* 固定位置，避免芯片遮挡 */
+  font-family: 'Courier New', monospace;
+  font-size: 22px;
+  margin-top: 60px;
   text-align: center;
-  white-space: nowrap; /* 关键1：禁止文本换行，强制一行显示 */
-  /* 移除省略相关属性，确保卡号完整展示 */
-  overflow: visible; /* 关键2：溢出可见，不隐藏卡号内容 */
-  text-overflow: unset; /* 关键3：取消省略号，展示完整文本 */
-  width: 100%; /* 继承容器宽度，确保居中对齐 */
+  letter-spacing: 2px;
 }
+.card-footer-info { display: flex; justify-content: space-between; margin-top: 30px; }
+.info-block .label { font-size: 9px; color: rgba(255,255,255,0.5); text-transform: uppercase; }
+.info-block .value { font-size: 13px; font-weight: 600; }
 
-/* 银行卡底部信息（固定位置，不随卡号变化位移） */
-.card-footer-info {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 25px; /* 固定间距，防止卡号变化导致底部信息下移 */
-  font-size: 14px;
-  width: 100%;
-}
-
-.card-footer-info .info-block {
-  flex: 1;
-  text-align: center;
-}
-
-.card-footer-info .info-block .label {
-  display: block;
-  font-size: 10px;
-  color: #888;
-  margin-bottom: 5px;
-}
-
-.card-footer-info .info-block .value {
-  font-weight: bold;
-  letter-spacing: 1px;
-  color: #fff;
-}
-
-/* 4. 步骤列表容器（右：竖列展示 + 固定宽度，布局整齐） */
-.step-list-container {
-  display: flex;
-  flex-direction: column;
-  gap: 8px; /* 竖列间距 */
-  width: 220px; /* 固定宽度，保证布局整齐 */
-}
-
-/* 5. 步骤按钮（竖列样式 + 修正顺序，不反转） */
-.step-btn-vertical {
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-  margin: 0 !important; /* 清除原有水平间距 */
-}
-
-/* 弹层样式（保持不变） */
-.pop-content {
-  font-size: 12px;
-}
-.pop-kv {
-  display: flex;
-  margin-bottom: 4px;
-  font-size: 12px;
-  border: 1px solid #f0f0f0;
-}
-.pop-kv .k {
-  background: #f9f9f9;
-  padding: 2px 8px;
-  width: 80px;
-  color: #999;
-  border-right: 1px solid #f0f0f0;
-}
-.pop-kv .v {
-  padding: 2px 8px;
-  color: #333;
-  flex: 1;
-  word-break: break-all;
-}
-/* 历史数据项样式 */
-.data-item {
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px dashed #eee;
-}
-.data-item:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-.data-item-header {
-  font-weight: bold;
-  font-size: 12px;
-  color: #666;
-  margin-bottom: 4px;
-}
+.step-list-container { display: flex; flex-direction: column; gap: 8px; width: 200px; }
+.step-btn-vertical { width: 100%; justify-content: space-between; margin: 0 !important; }
 </style>

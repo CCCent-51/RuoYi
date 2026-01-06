@@ -2,12 +2,13 @@
   <div class="access-config-container">
     <div class="action-bar">
       <div class="bar-left">
-        <el-button size="small" @click="handleRefresh" :loading="loading">刷新</el-button>
-        <el-button type="primary" size="small" class="btn-blue" @click="handleAdd">新增配置</el-button>
+        <el-button size="small" icon="el-icon-refresh" @click="handleRefresh" :loading="loading">刷新</el-button>
+        <el-button type="primary" size="small" class="btn-blue-solid" icon="el-icon-plus" @click="handleAdd">新增配置</el-button>
         <el-button
           type="danger"
           size="small"
-          class="btn-red-plain"
+          class="btn-red-plain-new"
+          icon="el-icon-delete"
           :disabled="!selectedRows.length"
           @click="handleBatchDelete"
         >批量删除</el-button>
@@ -32,12 +33,8 @@
         </div>
       </div>
 
-      <div class="bar-center">
-        <span class="warn-text">域名访问配置管理（含国家黑名单/设备拦截/IP类型拦截）</span>
-      </div>
-
       <div class="bar-right">
-        <el-button type="primary" size="small" class="btn-blue" @click="handleSearch">搜索</el-button>
+        <el-button type="primary" size="small" class="btn-search-blue" icon="el-icon-search" @click="handleSearch">搜索</el-button>
       </div>
     </div>
 
@@ -47,7 +44,8 @@
         :data="pagedData"
         style="width: 100%"
         @selection-change="handleSelectionChange"
-        class="custom-table"
+        class="custom-table-refined"
+        stripe
       >
         <el-table-column type="selection" width="50" align="center" />
 
@@ -55,7 +53,7 @@
 
         <el-table-column prop="domainName" label="域名" align="center" min-width="200" show-overflow-tooltip>
           <template slot-scope="scope">
-            <span class="domain-tag" title="点击复制域名" @click="copyText(scope.row.domainName)">
+            <span class="domain-click-tag" title="点击复制域名" @click="copyText(scope.row.domainName)">
               {{ scope.row.domainName }}
             </span>
           </template>
@@ -63,7 +61,7 @@
 
         <el-table-column label="配置状态" align="center" width="100">
           <template slot-scope="scope">
-            <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
+            <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="mini" effect="dark">
               {{ scope.row.status === 1 ? '启用' : '禁用' }}
             </el-tag>
           </template>
@@ -76,9 +74,8 @@
                 v-for="(country, index) in scope.row.countryBlackList"
                 :key="index"
                 size="mini"
-                class="country-tag"
+                class="inner-country-tag"
               >
-                <!-- 回显字典标签（中文），如果后端存的是value -->
                 {{ getDictLabel('country', country) }}
               </el-tag>
             </div>
@@ -93,7 +90,7 @@
                 v-for="(client, index) in scope.row.clientInterceptList"
                 :key="index"
                 size="mini"
-                class="client-tag"
+                class="inner-client-tag"
               >
                 {{ getDictLabel('client', client) }}
               </el-tag>
@@ -109,7 +106,7 @@
                 v-for="(ipType, index) in scope.row.ipTypeInterceptList"
                 :key="index"
                 size="mini"
-                class="ip-type-tag"
+                class="inner-ip-tag"
               >
                 {{ getDictLabel('ipType', ipType) }}
               </el-tag>
@@ -122,34 +119,28 @@
 
         <el-table-column prop="createTime" label="创建时间" align="center" width="180">
           <template slot-scope="scope">
-            {{ scope.row.createTime ? formatDate(scope.row.createTime) : '-' }}
+            <span class="time-dim">{{ scope.row.createTime ? formatDate(scope.row.createTime) : '-' }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" align="center" width="180" fixed="right">
+        <el-table-column label="操作" align="center" width="220" fixed="right" class-name="fixed-op-column">
           <template slot-scope="scope">
-            <el-button
-              type="text"
-              class="btn-edit"
-              @click="handleEdit(scope.row)"
-            >
-              编辑
-            </el-button>
-            <el-button
-              type="text"
-              class="btn-toggle"
-              :style="{color: scope.row.status === 1 ? '#d92550' : '#28a745'}"
-              @click="handleToggleStatus(scope.row)"
-            >
-              {{ scope.row.status === 1 ? '禁用' : '启用' }}
-            </el-button>
-            <el-button
-              type="text"
-              class="btn-delete"
-              @click="handleDelete(scope.row)"
-            >
-              删除
-            </el-button>
+            <div class="solid-op-container">
+              <el-button type="text" class="btn-op-edit" @click="handleEdit(scope.row)">
+                编辑
+              </el-button>
+              <el-button
+                type="text"
+                class="btn-op-toggle"
+                :style="{color: scope.row.status === 1 ? '#d92550' : '#28a745', background: scope.row.status === 1 ? '#fff1f1' : '#f0fff4'}"
+                @click="handleToggleStatus(scope.row)"
+              >
+                {{ scope.row.status === 1 ? '禁用' : '启用' }}
+              </el-button>
+              <el-button type="text" class="btn-op-delete" @click="handleDelete(scope.row)">
+                删除
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -167,150 +158,77 @@
       </div>
     </div>
 
-    <!-- 新增/编辑配置弹窗 -->
     <el-dialog
       :title="dialogMode === 'add' ? '新增域名访问配置' : '编辑域名访问配置'"
       :visible.sync="dialogVisible"
-      width="650px"
+      width="720px"
       append-to-body
       :close-on-click-modal="false"
+      custom-class="art-modern-dialog"
     >
-      <el-form :model="form" label-width="100px" size="small" ref="configForm">
-        <el-form-item label="配置名称" prop="configName" :rules="[{required: true, message: '请输入配置名称', trigger: 'blur'}]">
-          <el-input v-model="form.configName" placeholder="请输入配置名称（如：百度域名配置）"></el-input>
-        </el-form-item>
-        <el-form-item label="域名" prop="domainName" :rules="[{required: true, message: '请输入域名', trigger: 'blur'}]">
-          <el-input v-model="form.domainName" placeholder="请输入完整域名（如：www.baidu.com）"></el-input>
-        </el-form-item>
+      <el-form :model="form" label-width="120px" size="small" ref="configForm" class="dialog-form-layout">
+        <div class="form-section-title">核心信息</div>
+        <div class="form-row-grid">
+          <el-form-item label="配置名称" prop="configName" :rules="[{required: true, message: '请输入配置名称', trigger: 'blur'}]">
+            <el-input v-model="form.configName" placeholder="如：百度域名配置"></el-input>
+          </el-form-item>
+          <el-form-item label="域名" prop="domainName" :rules="[{required: true, message: '请输入域名', trigger: 'blur'}]">
+            <el-input v-model="form.domainName" placeholder="如：www.baidu.com"></el-input>
+          </el-form-item>
+        </div>
+
         <el-form-item label="办公网站地址" prop="officeWebAddress">
           <el-input v-model="form.officeWebAddress" placeholder="可选，输入办公网站地址"></el-input>
         </el-form-item>
-        <el-form-item label="IP类型检查开关">
-          <el-switch
-            v-model="form.checkIpType"
-            active-value="1"
-            inactive-value="0"
-            active-text="开启"
-            inactive-text="关闭"
-          />
-        </el-form-item>
-        <el-form-item label="IPregistry API开关">
-          <el-switch
-            v-model="form.openIpregistry"
-            active-value="1"
-            inactive-value="0"
-            active-text="开启"
-            inactive-text="关闭"
-          />
-        </el-form-item>
 
-        <!-- 国家黑名单配置：替换为多选el-select -->
+        <div class="form-section-title">拦截策略</div>
         <el-form-item label="国家黑名单">
-          <div class="select-tag-wrapper">
-            <!-- 多选下拉选择器：绑定表单数组，直接选择字典数据 -->
-            <el-select
-              v-model="form.countryBlackList"
-              multiple
-              collapse-tags
-              size="small"
-              placeholder="请选择国家（可多选）"
-              style="width: 100%"
-            >
-              <el-option
-                v-for="item in countryNameList"
-                :key="item.value"
-                :label="item.text"
-                :value="item.value"
-              />
-            </el-select>
-            <!-- 保留标签展示（可选，el-select已自带collapse-tags折叠标签） -->
-            <div class="tag-list" style="margin-top: 8px;">
-              <el-tag
-                v-for="(item, index) in form.countryBlackList"
-                :key="index"
-                closable
-                size="mini"
-                class="country-tag"
-                @close="removeTag('country', index)"
-              >
-                {{ getDictLabel('country', item) }}
-              </el-tag>
-            </div>
+          <el-select v-model="form.countryBlackList" multiple collapse-tags style="width: 100%" placeholder="请选择国家（可多选）">
+            <el-option v-for="item in countryNameList" :key="item.value" :label="item.text" :value="item.value" />
+          </el-select>
+          <div class="tip-text">提示：勾选国家后自动添加，点击标签可快速删除</div>
+          <div class="modern-tag-wall">
+            <el-tag v-for="(item, index) in form.countryBlackList" :key="index" closable size="mini" class="country-tag-refined" @close="removeTag('country', index)">
+              {{ getDictLabel('country', item) }}
+            </el-tag>
           </div>
-          <div class="tip-text">提示：勾选国家后自动添加，点击标签关闭按钮可删除</div>
         </el-form-item>
 
-        <!-- 设备拦截配置：替换为多选el-select -->
-        <el-form-item label="设备拦截列表">
-          <div class="select-tag-wrapper">
-            <el-select
-              v-model="form.clientInterceptList"
-              multiple
-              collapse-tags
-              size="small"
-              placeholder="请选择设备类型（可多选）"
-              style="width: 100%"
-            >
-              <el-option
-                v-for="item in equipmentTypeList"
-                :key="item.value"
-                :label="item.text"
-                :value="item.value"
-              />
+        <div class="form-row-grid">
+          <el-form-item label="设备拦截列表">
+            <el-select v-model="form.clientInterceptList" multiple collapse-tags style="width: 100%" placeholder="选择设备">
+              <el-option v-for="item in equipmentTypeList" :key="item.value" :label="item.text" :value="item.value" />
             </el-select>
-            <div class="tag-list" style="margin-top: 8px;">
-              <el-tag
-                v-for="(item, index) in form.clientInterceptList"
-                :key="index"
-                closable
-                size="mini"
-                class="client-tag"
-                @close="removeTag('client', index)"
-              >
-                {{ getDictLabel('client', item) }}
-              </el-tag>
-            </div>
-          </div>
-          <div class="tip-text">提示：勾选设备类型后自动添加，点击标签关闭按钮可删除</div>
-        </el-form-item>
+          </el-form-item>
+          <el-form-item label="IP类型拦截列表">
+            <el-select v-model="form.ipTypeInterceptList" multiple collapse-tags style="width: 100%" placeholder="选择IP类型">
+              <el-option v-for="item in ipTypeList" :key="item.value" :label="item.text" :value="item.value" />
+            </el-select>
+          </el-form-item>
+        </div>
 
-        <!-- IP类型拦截配置：替换为多选el-select -->
-        <el-form-item label="IP类型拦截列表">
-          <div class="select-tag-wrapper">
-            <el-select
-              v-model="form.ipTypeInterceptList"
-              multiple
-              collapse-tags
-              size="small"
-              placeholder="请选择IP类型（可多选）"
-              style="width: 100%"
-            >
-              <el-option
-                v-for="item in ipTypeList"
-                :key="item.value"
-                :label="item.text"
-                :value="item.value"
-              />
-            </el-select>
-            <div class="tag-list" style="margin-top: 8px;">
-              <el-tag
-                v-for="(item, index) in form.ipTypeInterceptList"
-                :key="index"
-                closable
-                size="mini"
-                class="ip-type-tag"
-                @close="removeTag('ipType', index)"
-              >
-                {{ getDictLabel('ipType', item) }}
-              </el-tag>
-            </div>
+        <div class="form-section-title">高级设置</div>
+        <div class="switch-grid">
+          <div class="switch-item-card">
+            <span class="s-label">IP类型检查</span>
+            <el-switch v-model="form.checkIpType" active-value="1" inactive-value="0" />
           </div>
-          <div class="tip-text">提示：勾选IP类型后自动添加，点击标签关闭按钮可删除</div>
-        </el-form-item>
+          <div class="switch-item-card">
+            <span class="s-label">Ipregistry API</span>
+            <el-switch v-model="form.openIpregistry" active-value="1" inactive-value="0" />
+          </div>
+          <div class="switch-item-card">
+            <span class="s-label">初始状态</span>
+            <el-radio-group v-model="form.status">
+              <el-radio label="1">启用</el-radio>
+              <el-radio label="0">禁用</el-radio>
+            </el-radio-group>
+          </div>
+        </div>
       </el-form>
-      <div slot="footer">
-        <el-button size="small" @click="handleDialogCancel">取消</el-button>
-        <el-button size="small" type="primary" class="btn-blue" @click="submitForm" :loading="submitLoading">确定</el-button>
+      <div slot="footer" class="dialog-footer">
+        <el-button size="small" @click="handleDialogCancel" round>取消</el-button>
+        <el-button size="small" type="primary" class="btn-submit-glow" @click="submitForm" :loading="submitLoading" round>确定保存</el-button>
       </div>
     </el-dialog>
   </div>
@@ -439,7 +357,7 @@ export default {
         if (response.code === 200) {
           var result = response.result;
           this.allTableData = result.records || [];
-          this.totalCount = result.total || 0;
+          this.totalCount = result.total;
         } else {
           this.$message.error('配置数据查询失败：' + (response.msg || '未知错误'));
           this.allTableData = [];
@@ -733,179 +651,114 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 1. 基础布局容器 */
 .access-config-container {
-  padding: 10px;
-  background-color: #f8f9fa;
-  min-height: calc(100vh - 50px);
+  padding: 20px;
+  background-color: transparent;
+  min-height: calc(100vh - 40px);
 }
 
-/* 操作栏样式 */
+/* 2. 操作栏美化 */
 .action-bar {
   display: flex;
   align-items: center;
-  background: #fff;
-  padding: 12px 15px;
-  border: 1px solid #ebeef5;
-  border-bottom: none;
-  gap: 15px;
+  justify-content: space-between;
+  background: transparent;
+  padding: 15px 25px;
+  border-radius: 12px 12px 0 0;
+  border: 1px solid #e8e8e8;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  gap: 20px;
 
-  .bar-left {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-  }
-
+  .bar-left { display: flex; align-items: center; gap: 15px; }
   .search-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .label {
-      font-size: 13px;
-      color: #333;
-      white-space: nowrap;
-    }
-  }
-
-  .bar-center {
-    flex: 1;
-    text-align: center;
-
-    .warn-text {
-      color: #3f6ad8;
-      font-size: 13px;
-      font-weight: 500;
-    }
-  }
-
-  .bar-right {
-    display: flex;
-    gap: 5px;
+    display: flex; align-items: center; gap: 8px;
+    .label { font-size: 13px; font-weight: 600; color: #555; white-space: nowrap; }
   }
 }
 
-/* 按钮样式 */
-.btn-blue {
-  background-color: #3f6ad8;
-  border-color: #3f6ad8;
+/* 3. 表格与操作列：修复重叠 */
+.table-wrapper {
+  background: transparent;
+  border-radius: 0 0 12px 12px;
+  border: 1px solid #e8e8e8;
+  border-top: none;
+  overflow: hidden;
 }
 
-.btn-red-plain {
-  background-color: #f8d7da;
-  border-color: #f5c6cb;
-  color: #721c24;
+/* 核心修复：操作列增加实色背景和投影，防止透明穿透 */
+::v-deep .fixed-op-column {
+  background-color: #ffffff !important;
+  box-shadow: -4px 0 10px rgba(0,0,0,0.06);
 }
 
-.btn-edit {
-  color: #3f6ad8;
-  background-color: #eef2ff;
-  padding: 5px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-
-  &:hover {
-    background-color: #dbeafe;
-  }
-}
-
-.btn-toggle {
-  padding: 5px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  background-color: #f5f5f5;
-
-  &:hover {
-    opacity: 0.8;
-  }
-}
-
-.btn-delete {
-  color: #d92550;
-  background-color: #fff1f1;
-  padding: 5px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  margin-left: 5px;
-
-  &:hover {
-    background-color: #ffe4e4;
-  }
-}
-
-/* 标签样式 */
-.domain-tag {
-  background-color: #3f6ad8;
-  color: #fff;
-  padding: 2px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-
-  &:hover {
-    opacity: 0.9;
-  }
-}
-
-.country-tag {
-  background-color: #d63384;
-  color: #fff;
-  margin: 2px;
-}
-
-.client-tag {
-  background-color: #28a745;
-  color: #fff;
-  margin: 2px;
-}
-
-.ip-type-tag {
-  background-color: #ffc107;
-  color: #212529;
-  margin: 2px;
-}
-
-.empty-text {
-  color: #999;
-  font-size: 12px;
-}
-
-/* 多选select+标签容器样式 */
-.select-tag-wrapper {
-  width: 100%;
-
-  .tag-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-}
-
-/* 表格样式 */
-.custom-table {
-  ::v-deep th {
-    background-color: #f8f9fa !important;
-    color: #333;
-    height: 45px;
-  }
-
-  ::v-deep .el-table__row {
-    height: 60px;
-  }
-}
-
-/* 弹窗样式 */
-.tip-text {
-  font-size: 12px;
-  color: #999;
-  margin-top: 5px;
-}
-
-/* 分页样式 */
-.pagination-container {
-  padding: 15px;
-  background: #fff;
-  border: 1px solid #ebeef5;
+.solid-op-container {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
 }
+
+.btn-op-edit, .btn-op-toggle, .btn-op-delete {
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  transition: all 0.3s;
+  &:hover { filter: brightness(0.9); transform: translateY(-1px); }
+}
+
+.btn-op-edit { color: #3f6ad8; background: #eef2ff; }
+.btn-op-delete { color: #d92550; background: #fff1f1; }
+
+/* 4. 标签风格优化 */
+.domain-click-tag {
+  background: #3f6ad8; color: #fff;
+  padding: 3px 10px; border-radius: 6px;
+  cursor: pointer; font-weight: 500;
+  &:hover { box-shadow: 0 3px 6px rgba(63, 106, 216, 0.3); }
+}
+
+.inner-country-tag { background: #fdf2f7; color: #d63384; border-color: #fbcce1; margin: 2px; }
+.inner-client-tag { background: #f0fff4; color: #28a745; border-color: #c6f6d5; margin: 2px; }
+.inner-ip-tag { background: #fffaf0; color: #d69e2e; border-color: #fef3c7; margin: 2px; }
+
+/* 5. Dialog 深度美化 */
+::v-deep .art-modern-dialog {
+  border-radius: 16px !important;
+  overflow: hidden;
+  .el-dialog__header { background: #f8f9fb; padding: 20px 25px; border-bottom: 1px solid #eee; }
+  .el-dialog__title { font-weight: bold; color: #333; }
+  .el-dialog__body { padding: 25px 35px; }
+}
+
+.form-section-title {
+  font-size: 14px; font-weight: 800; color: #3f6ad8;
+  margin: 20px 0 15px 0; padding-left: 10px;
+  border-left: 4px solid #3f6ad8;
+  &:first-child { margin-top: 0; }
+}
+
+.form-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.modern-tag-wall { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.switch-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
+  .switch-item-card {
+    background: #f8f9fb; padding: 12px; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    border: 1px solid #eee;
+    .s-label { font-size: 12px; font-weight: bold; color: #666; }
+  }
+}
+
+/* 按钮发光效果 */
+.btn-blue-solid { background: #3f6ad8; border: none; color: #fff; }
+.btn-search-blue { background: linear-gradient(135deg, #4f7df5 0%, #3f6ad8 100%); border: none; }
+.btn-submit-glow {
+  background: #3f6ad8; border: none; padding: 10px 25px !important;
+  box-shadow: 0 4px 12px rgba(63, 106, 216, 0.4);
+}
+.time-dim { color: #999; font-size: 12px; }
+.tip-text { font-size: 11px; color: #bbb; margin-top: 4px; }
 </style>

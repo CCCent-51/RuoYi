@@ -191,77 +191,84 @@ export default {
   }
 };
 </script>
-
 <style lang="scss" scoped>
+/* 1. 核心容器：强制占满 100% 宽度，去掉左右限制 */
 .market-view-wrapper {
-  background: #fff;
-  padding: 20px;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
+/* 2. 操作栏：采用 Flex 布局并拉伸 */
 .market-action-bar {
+  flex: none;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(10px);
+  padding: 16px 24px;
+  border-radius: 12px;
   margin-bottom: 20px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.4);
 
   .action-left {
     display: flex;
-    gap: 12px;
-  }
+    flex: 1; // 让左侧搜索区可以自动拉伸
+    gap: 15px;
+    align-items: center;
 
-  .art-select, .art-input {
-    width: 220px;
-  }
-
-  .query-btn {
-    background-color: #3f6ad8;
-    border-color: #3f6ad8;
+    /* 适当增加输入框宽度，让其在大屏下不显得局促 */
+    .art-select, .art-input {
+      width: 280px;
+      max-width: 25%; // 在小屏下自动适配
+    }
   }
 }
 
-/* 表格内部样式增强 */
+/* 3. 表格容器：锁定宽度 100% */
+.viewport-container {
+  flex: 1;
+  width: 100%; // 强制占满
+  min-height: 0;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 4. 表格穿透优化：确保表格内容列自适应撑开 */
 .market-art-table {
-  border: 1px solid #ebeef5;
+  background-color: transparent !important;
+  width: 100% !important;
+
+  ::v-deep .el-table__header-wrapper,
+  ::v-deep .el-table__body-wrapper {
+    width: 100% !important;
+  }
 
   ::v-deep th {
-    background-color: #fafafa !important;
-    color: #333;
-    font-weight: 600;
+    background: rgba(var(--current-theme-rgb), 0.03) !important;
+    padding: 16px 0;
+  }
+
+  ::v-deep td {
+    padding: 14px 0;
   }
 }
 
-/* 绿色版本标签 */
-.version-tag {
-  background-color: #69c027;
-  color: #fff;
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-family: 'Courier New', monospace;
-  font-weight: bold;
-}
-
-.url-link {
-  color: #3f6ad8;
-  text-decoration: none;
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-/* 下载按钮 */
-.download-btn {
-  background-color: #3f6ad8;
-  border-color: #3f6ad8;
-  border-radius: 4px;
-
-  &:hover {
-    background-color: #3458b8;
-    border-color: #3458b8;
-  }
-}
-
+/* 5. 页脚美化 */
 .market-footer {
-  margin-top: 20px;
+  flex: none;
+  padding: 15px 24px;
+  background: rgba(255, 255, 255, 0.3);
   display: flex;
   justify-content: flex-end;
 }

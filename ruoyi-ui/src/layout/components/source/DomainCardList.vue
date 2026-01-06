@@ -159,111 +159,188 @@ export default {
 };
 </script>
 
-<style scoped lang="scss">
+<style lang="scss" scoped>
+/* 1. 容器布局：采用响应式网格 */
 .domain-cards-container {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
-  padding: 16px;
-  background-color: #fff;
+  gap: 20px;
+  padding: 10px 2px;
 }
 
-.ecommerce-card {
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
-  height: 280px;
-  display: flex;
-  flex-direction: column;
-  &:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-
-  ::v-deep .el-card__body {
-    padding: 16px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+/* 2. 空状态样式 */
+.empty-card {
+  grid-column: 1 / -1;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  border: 1px dashed rgba(var(--current-theme-rgb), 0.3);
+  .empty-state {
+    padding: 60px 0;
+    text-align: center;
+    color: #909399;
+    i { font-size: 48px; margin-bottom: 15px; opacity: 0.5; }
   }
 }
 
+/* 3. 核心卡片样式：玻璃拟态 */
+.ecommerce-card {
+  background: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(15px);
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.08) !important;
+  transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 4px;
+    background: linear-gradient(90deg, var(--current-theme), transparent);
+    opacity: 0;
+    transition: 0.3s;
+  }
+
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 15px 45px -10px rgba(var(--current-theme-rgb), 0.15) !important;
+    border-color: rgba(var(--current-theme-rgb), 0.3) !important;
+    &::before { opacity: 1; }
+  }
+}
+
+/* 4. 卡片头部排版 */
 .card-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 20px;
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+
   .header-left {
     display: flex;
-    gap: 8px;
-    .site-tag { background: #3f6ad8; color: #fff; padding: 4px 10px; border-radius: 4px; font-size: 13px; }
-    .version-tag { background: #69c027; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
-  }
-  .header-right {
-    display: flex;
-    gap: 12px;
-    color: #999;
-    .icon-btn { cursor: pointer; font-size: 18px; &:hover { color: #3f6ad8; } }
-  }
-}
-
-.card-content {
-  flex: 1;
-  .desc-line { color: #666; font-size: 14px; margin-bottom: 20px; }
-}
-
-.address-section {
-  border-top: 1px solid #f5f5f5;
-  padding-top: 12px;
-  .address-label {
-    display: flex;
     align-items: center;
-    gap: 8px;
-    color: #333;
-    font-size: 13px;
-    margin-bottom: 8px;
-    .copy-btn-box {
-      border: 1px solid #e0e0e0;
-      border-radius: 4px;
-      padding: 2px 6px;
-      cursor: pointer;
-      color: #666;
-      background: #fafafa;
-      &:hover { background: #f0f0f0; color: #3f6ad8; }
+    gap: 10px;
+    .site-tag {
+      font-size: 16px;
+      font-weight: 800;
+      color: #1d1d1f;
+      letter-spacing: -0.5px;
+    }
+    .version-tag {
+      background: rgba(var(--current-theme-rgb), 0.1);
+      color: var(--current-theme);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
     }
   }
-  .link-item a { color: #3f6ad8; text-decoration: none; font-size: 13px; }
-}
 
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  margin-top: auto;
-  .footer-btn {
-    border-radius: 20px;
-    padding: 8px 20px;
-    &.primary-lite { margin-left: auto; }
+  .header-right {
+    display: flex;
+    gap: 8px;
+    .icon-btn {
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.03);
+      color: #666;
+      cursor: pointer;
+      transition: all 0.2s;
+      &:hover {
+        background: rgba(var(--current-theme-rgb), 0.1);
+        color: var(--current-theme);
+        transform: rotate(15deg);
+      }
+    }
   }
 }
 
-/* 弹窗特有样式 */
-.dialog-content {
-  padding: 10px 0;
-  .dialog-url-item {
+/* 5. 卡片内容区 */
+.card-content {
+  padding: 20px;
+  flex: 1;
+  .desc-line {
+    color: #636e72;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    min-height: 40px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* 6. 链接/地址区块优化 */
+.address-section {
+  background: rgba(var(--current-theme-rgb), 0.04);
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--current-theme-rgb), 0.05);
+
+  .address-label {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid #f5f5f5;
-    &:last-child { border-bottom: none; }
+    margin-bottom: 10px;
+    span { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; }
 
-    .dialog-link {
-      color: #3f6ad8;
+    .copy-btn-box {
+      color: var(--current-theme);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px;
+      &:hover { transform: scale(1.2); }
+    }
+  }
+
+  .link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    .link-item a {
+      color: #2d3436;
       text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
       word-break: break-all;
-      flex: 1;
-      margin-right: 15px;
+      &:hover { color: var(--current-theme); text-decoration: underline; }
+    }
+  }
+}
+
+/* 7. 底部按钮组 */
+.card-footer {
+  padding: 16px 20px;
+  display: flex;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.02);
+
+  .footer-btn {
+    flex: 1;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.3s;
+
+    &.el-button--primary {
+      background: var(--current-theme) !important;
+      border: none;
+      box-shadow: 0 4px 12px rgba(var(--current-theme-rgb), 0.2);
+      &:hover { box-shadow: 0 6px 16px rgba(var(--current-theme-rgb), 0.4); }
     }
 
-    .dialog-copy-icon {
-      color: #999;
-      cursor: pointer;
-      &:hover { color: #3f6ad8; }
+    &.el-button--default {
+      background: #fff !important;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      color: #555;
+      &:hover { color: var(--current-theme); border-color: var(--current-theme); }
     }
   }
 }

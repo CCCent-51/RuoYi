@@ -514,6 +514,9 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
         }).collect(Collectors.toList());
 
         voPage.setRecords(voList);
+        voPage.setTotal(voList.size());
+        voPage.setCurrent(page.getCurrent());
+        voPage.setSize(page.getSize());
         return voPage;
     }
 

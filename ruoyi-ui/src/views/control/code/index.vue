@@ -142,7 +142,7 @@ export default {
 .minimal-bg {
   position: absolute; /* 改为 absolute，随页面滚动 */
   top: 0; left: 0; width: 100%; height: 100%;
-  background: radial-gradient(circle at top left, #F5F8FF 0%, #FFFFFF 50%);
+  background: transparent;
   z-index: 0;
   pointer-events: none;
 }
@@ -158,7 +158,7 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 0 30px;
-  background: rgba(255, 255, 255, 0.85);
+  background: transparent;
   backdrop-filter: blur(12px);
   border-bottom: 1px solid #F0F2F5;
   /* 确保在页面内部吸顶，不遮盖全局 Navbar */

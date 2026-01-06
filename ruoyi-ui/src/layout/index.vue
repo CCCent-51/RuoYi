@@ -68,8 +68,13 @@ export default {
   position: relative; height: 100%; width: 100%;
 }
 .main-container {
-  min-height: 100%; transition: margin-left .28s, background-color .3s;
-  margin-left: #{$base-sidebar-width}; position: relative;
+  height: 100vh; // 强制等于视口高度
+  overflow: hidden; // 禁止外层容器滚动
+  transition: margin-left .28s, background-color .3s;
+  margin-left: #{$base-sidebar-width};
+  position: relative;
+  display: flex;
+  flex-direction: column; // 纵向排列 header 和 main
 }
 .fixed-header {
   position: fixed; top: 0; right: 0; z-index: 9;

@@ -616,7 +616,7 @@ export default {
 /* 基础布局与背景 */
 .system-config-page {
   min-height: 100vh;
-  background: #F8FAFC;
+  background: transparent;
   padding: 30px;
   position: relative;
   overflow-x: hidden;
@@ -624,7 +624,8 @@ export default {
 
 .minimal-bg {
   position: absolute; top: 0; left: 0; width: 100%; height: 260px;
-  background: linear-gradient(180deg, #EFF6FF 0%, #F8FAFC 100%); z-index: 0;
+  background: transparent;
+  z-index: 0;
 }
 
 .main-content {

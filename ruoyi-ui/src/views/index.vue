@@ -183,14 +183,21 @@ export default {
 <style lang="scss" scoped>
 /* 保持你原有的所有样式不变 */
 .dashboard-wrapper {
-  padding: 24px;
-  background-color: #f4f7f9;
-  min-height: 100vh;
+  padding: 20px;
+  background-color: transparent;
+  min-height: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.main-content-panel {
+  /* 确保内部 Row 不会撑开额外高度 */
+  height: 100%;
 }
 
 .art-style-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 12px;
@@ -268,6 +275,10 @@ export default {
   &:hover { border-color: #409eff; color: #409eff; }
 }
 
-.chart-box { height: 320px; }
+.chart-box {
+  /* 使用响应式高度或确保总高度受控 */
+  height: calc(100vh - 350px);
+  min-height: 280px;
+}
 .fluid-bg-mini { position: absolute; top: -10%; right: -10%; width: 50%; height: 50%; background: radial-gradient(circle, rgba(79,172,254,0.1) 0%, transparent 70%); filter: blur(30px); }
 </style>
