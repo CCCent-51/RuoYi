@@ -98,7 +98,6 @@ export default {
      this.fetchDashboardData();
   },
   mounted() {
-    this.fetchDashboardData();
     window.addEventListener('resize', this.handleResize);
   },
   methods: {

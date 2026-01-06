@@ -493,7 +493,6 @@ export default {
     // 调用方式（简化getSysUserConfig中的逻辑）
     async getSysUserConfig() {
       const res = await getSystemConfig();
-      console.log("加载配置返回：", res);
       const result = res.result;
       if (result.cardHeadConfig) {
         if (result.cardHeadConfig.highlightHeads1) {

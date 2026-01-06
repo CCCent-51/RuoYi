@@ -25,6 +25,7 @@
 </template>
 
 <script>
+// ... (JS 部分逻辑保持不变，确保 hasOneShowingChild 逻辑正确)
 import path from 'path'
 import { isExternal } from '@/utils/validate'
 import Item from './Item'
@@ -36,19 +37,9 @@ export default {
   components: { Item, AppLink },
   mixins: [FixiOSBug],
   props: {
-    // route object
-    item: {
-      type: Object,
-      required: true
-    },
-    isNest: {
-      type: Boolean,
-      default: false
-    },
-    basePath: {
-      type: String,
-      default: ''
-    }
+    item: { type: Object, required: true },
+    isNest: { type: Boolean, default: false },
+    basePath: { type: String, default: '' }
   },
   data() {
     this.onlyOneChild = null
@@ -56,44 +47,73 @@ export default {
   },
   methods: {
     hasOneShowingChild(children = [], parent) {
-      if (!children) {
-        children = []
-      }
+      if (!children) children = [];
       const showingChildren = children.filter(item => {
-        if (item.hidden) {
-          return false
-        }
-        // Temp set(will be used if only has one showing child)
-        this.onlyOneChild = item
-        return true
+        if (item.hidden) return false;
+        this.onlyOneChild = item;
+        return true;
       })
-
-      // When there is only one child router, the child router is displayed by default
-      if (showingChildren.length === 1) {
-        return true
-      }
-
-      // Show parent if there are no child router to display
+      if (this.item.alwaysShow) return false;
+      if (showingChildren.length === 1) return true;
       if (showingChildren.length === 0) {
-        this.onlyOneChild = { ... parent, path: '', noShowingChildren: true }
-        return true
+        this.onlyOneChild = { ... parent, path: '', noShowingChildren: true };
+        return true;
       }
-
-      return false
+      return false;
     },
     resolvePath(routePath, routeQuery) {
-      if (isExternal(routePath)) {
-        return routePath
-      }
-      if (isExternal(this.basePath)) {
-        return this.basePath
-      }
+      if (isExternal(routePath)) return routePath;
+      if (isExternal(this.basePath)) return this.basePath;
       if (routeQuery) {
-        let query = JSON.parse(routeQuery)
-        return { path: path.resolve(this.basePath, routePath), query: query }
+        let query = JSON.parse(routeQuery);
+        return { path: path.resolve(this.basePath, routePath), query: query };
       }
-      return path.resolve(this.basePath, routePath)
+      return path.resolve(this.basePath, routePath);
     }
   }
 }
 </script>
+
+<style lang="scss" scoped>
+::v-deep {
+  /* 统一菜单项和子菜单标题的基础样式 */
+  .el-menu-item, .el-submenu__title {
+    height: 48px !important;
+    line-height: 48px !important;
+    margin: 4px 8px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    // 关键：不要在这里写具体的颜色，让它继承外层的配置
+    color: inherit !important;
+
+    i, span {
+      color: inherit !important;
+    }
+
+    &:hover {
+      background-color: rgba(144, 147, 153, 0.1) !important;
+    }
+  }
+
+  /* 激活状态：这个需要固定颜色 */
+  .el-menu-item.is-active {
+    background-color: var(--prev-color-primary, #1890ff) !important;
+    color: #ffffff !important; // 激活时强制白色
+    font-weight: bold;
+
+    i, span {
+      color: #ffffff !important;
+    }
+  }
+
+  /* 解决子菜单箭头的颜色 */
+  .el-submenu__icon-arrow {
+    color: inherit !important;
+  }
+}
+
+/* 针对子菜单缩进 */
+.nest-menu ::v-deep .el-menu-item {
+  padding-left: 50px !important;
+}
+</style>
