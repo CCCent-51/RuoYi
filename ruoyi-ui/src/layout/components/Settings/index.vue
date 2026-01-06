@@ -1,83 +1,40 @@
 <template>
-  <el-drawer size="280px" :visible="showSettings" :with-header="false" :append-to-body="true" :before-close="closeSetting" :lock-scroll="false">
+  <el-drawer size="300px" :visible="showSettings" :with-header="false" :append-to-body="true" :before-close="closeSetting">
     <div class="drawer-container">
-      <div>
-        <div class="setting-drawer-content">
-          <div class="setting-drawer-title">
-            <h3 class="drawer-title">主题风格设置</h3>
-          </div>
-          <div class="setting-drawer-block-checbox">
-            <div class="setting-drawer-block-checbox-item" @click="handleTheme('theme-dark')">
-              <img src="@/assets/images/dark.svg" alt="dark">
-              <div v-if="sideTheme === 'theme-dark'" class="setting-drawer-block-checbox-selectIcon" style="display: block;">
-                <i aria-label="图标: check" class="anticon anticon-check">
-                  <svg viewBox="64 64 896 896" data-icon="check" width="1em" height="1em" :fill="theme" aria-hidden="true" focusable="false" class="">
-                    <path d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"/>
-                  </svg>
-                </i>
-              </div>
-            </div>
-            <div class="setting-drawer-block-checbox-item" @click="handleTheme('theme-light')">
-              <img src="@/assets/images/light.svg" alt="light">
-              <div v-if="sideTheme === 'theme-light'" class="setting-drawer-block-checbox-selectIcon" style="display: block;">
-                <i aria-label="图标: check" class="anticon anticon-check">
-                  <svg viewBox="64 64 896 896" data-icon="check" width="1em" height="1em" :fill="theme" aria-hidden="true" focusable="false" class="">
-                    <path d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"/>
-                  </svg>
-                </i>
-              </div>
-            </div>
-          </div>
+      <div class="setting-drawer-content">
+        <h3 class="drawer-title">侧边栏风格适配</h3>
 
-          <div class="drawer-item">
-            <span>主题颜色</span>
-            <theme-picker style="float: right;height: 26px;margin: -3px 8px 0 0;" @change="themeChange" />
+        <div class="theme-grid">
+          <div v-for="item in sideThemes" :key="item.value"
+               class="theme-item" :class="{'active': sideTheme === item.value}"
+               @click="handleTheme(item.value)">
+            <div class="preview" :class="item.value + '-preview'"></div>
+            <span>{{ item.label }}</span>
           </div>
+        </div>
+
+        <el-divider/>
+
+        <div class="drawer-item">
+          <span>系统主题色</span>
+          <theme-picker style="float: right;" @change="themeChange" />
         </div>
 
         <el-divider/>
 
         <h3 class="drawer-title">系统布局配置</h3>
 
-        <div class="drawer-item">
-          <span>开启 TopNav</span>
-          <el-switch v-model="topNav" class="drawer-switch" />
-        </div>
-
-        <div class="drawer-item">
-          <span>开启 Tags-Views</span>
-          <el-switch v-model="tagsView" class="drawer-switch" />
-        </div>
-
-        <div class="drawer-item">
-          <span>显示页签图标</span>
-          <el-switch v-model="tagsIcon" :disabled="!tagsView" class="drawer-switch" />
-        </div>
-
-        <div class="drawer-item">
-          <span>固定 Header</span>
-          <el-switch v-model="fixedHeader" class="drawer-switch" />
-        </div>
-
-        <div class="drawer-item">
-          <span>显示 Logo</span>
-          <el-switch v-model="sidebarLogo" class="drawer-switch" />
-        </div>
-
-        <div class="drawer-item">
-          <span>动态标题</span>
-          <el-switch v-model="dynamicTitle" class="drawer-switch" />
-        </div>
-
-        <div class="drawer-item">
-          <span>底部版权</span>
-          <el-switch v-model="footerVisible" class="drawer-switch" />
+        <div class="drawer-item" v-for="(val, key) in layoutOptions" :key="key">
+          <span>{{ val.label }}</span>
+          <el-switch v-model="layoutModels[key]" class="drawer-switch" />
         </div>
 
         <el-divider/>
 
-        <el-button size="small" type="primary" plain icon="el-icon-document-add" @click="saveSetting">保存配置</el-button>
-        <el-button size="small" plain icon="el-icon-refresh" @click="resetSetting">重置配置</el-button>
+        <div class="btn-group">
+          <el-button size="small" type="primary" icon="el-icon-document-add" @click="saveSetting">保存配置</el-button>
+          <el-button size="small" icon="el-icon-refresh" @click="resetSetting">重置</el-button>
+        </div>
       </div>
     </div>
   </el-drawer>
@@ -88,211 +45,138 @@ import ThemePicker from '@/components/ThemePicker'
 
 export default {
   components: { ThemePicker },
-  expose: ['openSetting'],
   data() {
     return {
       theme: this.$store.state.settings.theme,
       sideTheme: this.$store.state.settings.sideTheme,
-      showSettings: false
+      showSettings: false,
+      sideThemes: [
+        { label: '极简白', value: 'theme-light' },
+        { label: '海港蓝', value: 'theme-sea' },
+        { label: '森野绿', value: 'theme-green' },
+        { label: '霞光橙', value: 'theme-orange' },
+        { label: '深邃蓝', value: 'theme-dark' },
+        { label: '酷炫黑', value: 'theme-black' },
+        { label: '午夜紫', value: 'theme-purple' }
+      ],
+      layoutOptions: {
+        topNav: { label: '开启 TopNav' },
+        tagsView: { label: '开启 Tags-Views' },
+        fixedHeader: { label: '固定 Header' },
+        sidebarLogo: { label: '显示 Logo' },
+        dynamicTitle: { label: '动态标题' }
+      }
     }
   },
   computed: {
-    fixedHeader: {
-      get() {
-        return this.$store.state.settings.fixedHeader
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'fixedHeader',
-          value: val
-        })
-      }
+    // 动态计算属性绑定 Vuex
+    layoutModels: {
+      get() { return this.$store.state.settings },
+      set(val) { /* 通过 changeSetting 修改 */ }
     },
-    topNav: {
-      get() {
-        return this.$store.state.settings.topNav
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'topNav',
-          value: val
-        })
-        if (!val) {
-          this.$store.dispatch('app/toggleSideBarHide', false)
-          this.$store.commit("SET_SIDEBAR_ROUTERS", this.$store.state.permission.defaultRoutes)
-        }
+    // 为每个开关创建独立的计算属性（简写逻辑）
+    ...['topNav', 'tagsView', 'fixedHeader', 'sidebarLogo', 'dynamicTitle'].reduce((acc, key) => {
+      acc[key] = {
+        get() { return this.$store.state.settings[key] },
+        set(val) { this.$store.dispatch('settings/changeSetting', { key, value: val }) }
       }
-    },
-    tagsView: {
-      get() {
-        return this.$store.state.settings.tagsView
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'tagsView',
-          value: val
-        })
-      }
-    },
-    tagsIcon: {
-      get() {
-        return this.$store.state.settings.tagsIcon
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'tagsIcon',
-          value: val
-        })
-      }
-    },
-    sidebarLogo: {
-      get() {
-        return this.$store.state.settings.sidebarLogo
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'sidebarLogo',
-          value: val
-        })
-      }
-    },
-    dynamicTitle: {
-      get() {
-        return this.$store.state.settings.dynamicTitle
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'dynamicTitle',
-          value: val
-        })
-        this.$store.dispatch('settings/setTitle', this.$store.state.settings.title)
-      }
-    },
-    footerVisible: {
-      get() {
-        return this.$store.state.settings.footerVisible
-      },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'footerVisible',
-          value: val
-        })
-      }
-    }
+      return acc
+    }, {})
   },
   methods: {
     themeChange(val) {
-      this.$store.dispatch('settings/changeSetting', {
-        key: 'theme',
-        value: val
-      })
+      this.$store.dispatch('settings/changeSetting', { key: 'theme', value: val })
       this.theme = val
     },
     handleTheme(val) {
-      this.$store.dispatch('settings/changeSetting', {
-        key: 'sideTheme',
-        value: val
-      })
+      this.$store.dispatch('settings/changeSetting', { key: 'sideTheme', value: val })
       this.sideTheme = val
     },
-    openSetting() {
-      this.showSettings = true
-    },
-    closeSetting(){
-      this.showSettings = false
-    },
+    openSetting() { this.showSettings = true },
+    closeSetting() { this.showSettings = false },
     saveSetting() {
-      this.$modal.loading("正在保存到本地，请稍候...")
-      this.$cache.local.set(
-        "layout-setting",
-        `{
-            "topNav":${this.topNav},
-            "tagsView":${this.tagsView},
-            "tagsIcon":${this.tagsIcon},
-            "fixedHeader":${this.fixedHeader},
-            "sidebarLogo":${this.sidebarLogo},
-            "dynamicTitle":${this.dynamicTitle},
-            "footerVisible":${this.footerVisible},
-            "sideTheme":"${this.sideTheme}",
-            "theme":"${this.theme}"
-          }`
-      )
-      setTimeout(this.$modal.closeLoading(), 1000)
+      this.$modal.loading("配置已同步...")
+      const settings = {
+        sideTheme: this.sideTheme,
+        theme: this.theme,
+        topNav: this.topNav,
+        tagsView: this.tagsView,
+        fixedHeader: this.fixedHeader,
+        sidebarLogo: this.sidebarLogo,
+        dynamicTitle: this.dynamicTitle
+      }
+      this.$cache.local.set("layout-setting", JSON.stringify(settings))
+      setTimeout(() => this.$modal.closeLoading(), 500)
     },
     resetSetting() {
-      this.$modal.loading("正在清除设置缓存并刷新，请稍候...")
       this.$cache.local.remove("layout-setting")
-      setTimeout("window.location.reload()", 1000)
+      window.location.reload()
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-  .setting-drawer-content {
-    .setting-drawer-title {
-      margin-bottom: 12px;
-      color: rgba(0, 0, 0, .85);
-      font-size: 14px;
-      line-height: 22px;
-      font-weight: bold;
+.drawer-container {
+  padding: 24px;
+  .drawer-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    color: #333;
+  }
+  .drawer-item {
+    padding: 12px 0;
+    font-size: 14px;
+    color: #666;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  .theme-item {
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 8px;
+    transition: all 0.2s;
+    text-align: center;
+    &:hover { background: #f8f9fa; }
+    &.active {
+      border-color: #1890ff;
+      background: rgba(24, 144, 255, 0.05);
+      span { color: #1890ff; font-weight: bold; }
     }
-
-    .setting-drawer-block-checbox {
-      display: flex;
-      justify-content: flex-start;
-      align-items: center;
-      margin-top: 10px;
-      margin-bottom: 20px;
-
-      .setting-drawer-block-checbox-item {
-        position: relative;
-        margin-right: 16px;
-        border-radius: 2px;
-        cursor: pointer;
-
-        img {
-          width: 48px;
-          height: 48px;
-        }
-
-        .setting-drawer-block-checbox-selectIcon {
-          position: absolute;
-          top: 0;
-          right: 0;
-          width: 100%;
-          height: 100%;
-          padding-top: 15px;
-          padding-left: 24px;
-          color: #1890ff;
-          font-weight: 700;
-          font-size: 14px;
-        }
+    .preview {
+      height: 45px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      border: 1px solid #eee;
+      position: relative;
+      &::before {
+        content: ''; position: absolute; left: 0; width: 30%; height: 100%; border-radius: 4px 0 0 4px;
       }
     }
+    .theme-light-preview { background: #f5f7f9; &::before { background: #fff; } }
+    .theme-dark-preview { background: #f5f7f9; &::before { background: #304156; } }
+    .theme-black-preview { background: #f5f7f9; &::before { background: #001529; } }
+    .theme-purple-preview { background: #f5f7f9; &::before { background: #2d004d; } }
+    .theme-sea-preview { background: #f0f5ff; &::before { background: #1890ff; opacity: 0.7; } }
+    .theme-green-preview { background: #f5f7f9; &::before { background: #1b3d32; } }
+    .theme-orange-preview { background: #f5f7f9; &::before { background: #4d2600; } }
+    span { font-size: 12px; }
   }
+}
 
-  .drawer-container {
-    padding: 20px;
-    font-size: 14px;
-    line-height: 1.5;
-    word-wrap: break-word;
-
-    .drawer-title {
-      margin-bottom: 12px;
-      color: rgba(0, 0, 0, .85);
-      font-size: 14px;
-      line-height: 22px;
-    }
-
-    .drawer-item {
-      color: rgba(0, 0, 0, .65);
-      font-size: 14px;
-      padding: 12px 0;
-    }
-
-    .drawer-switch {
-      float: right
-    }
-  }
+.btn-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  .el-button { flex: 1; }
+}
 </style>
