@@ -3,6 +3,9 @@ package com.ruoyi.framework.web.service;
 import javax.annotation.Resource;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.anji.captcha.model.common.ResponseModel;
+import com.anji.captcha.model.vo.CaptchaVO;
+import com.anji.captcha.service.CaptchaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -45,6 +48,9 @@ public class SysLoginService
     private AuthenticationManager authenticationManager;
 
     @Autowired
+    private CaptchaService captchaService;
+
+    @Autowired
     private RedisCache redisCache;
     
     @Autowired
@@ -55,17 +61,20 @@ public class SysLoginService
 
     /**
      * 登录验证
-     * 
-     * @param username 用户名
-     * @param password 密码
-     * @param code 验证码
-     * @param uuid 唯一标识
+     *
      * @return 结果
      */
-    public String login(String username, String password, String code, String uuid)
+    public String login(String username, String password, String captchaVerification)
     {
-        // 验证码校验
-        validateCaptcha(username, code, uuid);
+        // 1. 构造验证参数
+        CaptchaVO captchaVO = new CaptchaVO();
+        captchaVO.setCaptchaVerification(captchaVerification);
+
+        // 2. 二次校验
+        ResponseModel responseModel = captchaService.verification(captchaVO);
+        if (!responseModel.isSuccess()) {
+            throw new CaptchaException("验证码无效或已过期");
+        }
         // 登录前置校验
         loginPreCheck(username, password);
         // 用户验证
@@ -99,35 +108,6 @@ public class SysLoginService
         recordLoginInfo(loginUser.getUserId());
         // 生成token
         return tokenService.createToken(loginUser);
-    }
-
-    /**
-     * 校验验证码
-     * 
-     * @param username 用户名
-     * @param code 验证码
-     * @param uuid 唯一标识
-     * @return 结果
-     */
-    public void validateCaptcha(String username, String code, String uuid)
-    {
-        boolean captchaEnabled = configService.selectCaptchaEnabled();
-        if (captchaEnabled)
-        {
-            String verifyKey = CacheConstants.CAPTCHA_CODE_KEY + StringUtils.nvl(uuid, "");
-            String captcha = redisCache.getCacheObject(verifyKey);
-            if (captcha == null)
-            {
-                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, MessageUtils.message("user.jcaptcha.expire")));
-                throw new CaptchaExpireException();
-            }
-            redisCache.deleteObject(verifyKey);
-            if (!code.equalsIgnoreCase(captcha))
-            {
-                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, MessageUtils.message("user.jcaptcha.error")));
-                throw new CaptchaException();
-            }
-        }
     }
 
     /**

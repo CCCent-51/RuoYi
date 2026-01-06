@@ -23,7 +23,7 @@ service.interceptors.request.use(async config => {
   }
 
   // 这里的白名单不需要拦截授权校验
-  const licenseWhiteList = ['/login', '/getInfo', '/getRouters', '/captchaImage', '/license/activate', '/license/refresh'];
+  const licenseWhiteList = ['/login', '/getInfo', '/getRouters', '/captcha/get', '/captcha/check', '/license/activate', '/license/refresh'];
   const isCheckingLicense = !licenseWhiteList.some(url => config.url.includes(url));
 
   if (isCheckingLicense) {

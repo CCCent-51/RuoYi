@@ -11,8 +11,23 @@ ruoyi:
   # 获取ip地址开关
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证
-  captchaType: math
-
+#  captchaType: math
+aj:
+  captcha:
+    # 验证码类型：blockPuzzle（滑块）、clickWord（文字点选）
+    type: blockPuzzle
+    # 右下角水印文字
+    water-mark: HAI_MANAGER
+    # 校验误差容错值
+    slip-offset: 5
+    # 缓存类型：redis
+    cache-type: redis
+    aes-status: false
+    click-word:
+      enabled: false
+    jigsaw:
+      original-path: classpath:images/jigsaw/original
+      sliding-block-path: classpath:images/jigsaw/slidingBlock
 # 开发环境配置
 server:
   # 服务器的HTTP端口，默认为8080

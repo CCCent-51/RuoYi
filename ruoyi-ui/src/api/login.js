@@ -1,12 +1,11 @@
 import request from '@/utils/request'
 
 // 登录方法
-export function login(username, password, code, uuid) {
+export function login(username, password, captchaVerification) {
   const data = {
     username,
     password,
-    code,
-    uuid
+    captchaVerification
   }
   return request({
     url: '/login',
@@ -47,14 +46,21 @@ export function logout() {
   })
 }
 
-// 获取验证码
-export function getCodeImg() {
+
+// 获取滑块验证码
+export function reqGet(data) {
   return request({
-    url: '/captchaImage',
-    headers: {
-      isToken: false
-    },
-    method: 'get',
-    timeout: 20000
+    url: '/captcha/get',
+    method: 'post', // 注意：AJ-Captcha 默认 get 接口通常也是 POST 请求发送参数
+    data: data
+  })
+}
+
+// 校验滑块验证码
+export function reqCheck(data) {
+  return request({
+    url: '/captcha/check',
+    method: 'post',
+    data: data
   })
 }
