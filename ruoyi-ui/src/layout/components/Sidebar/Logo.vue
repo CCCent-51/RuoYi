@@ -107,6 +107,11 @@ export default {
       height: 32px;
       vertical-align: middle;
       margin-right: 12px;
+      transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      &:hover {
+        transform: rotate(5deg) scale(1.1); // 旋转并放大
+        filter: drop-shadow(0 0 8px rgba(var(--theme-rgb), 0.5));
+      }
     }
 
     & .sidebar-title {

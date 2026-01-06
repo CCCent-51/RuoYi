@@ -53,7 +53,12 @@
               <span class="value">{{ licenseStats.backendOnline || 0 }}</span>
             </div>
             <div class="art-progress">
-              <div class="progress-bar" :style="{ width: downloadPercent, backgroundColor: settings.theme }"></div>
+              <div class="progress-bar"
+                   :style="{
+                   width: internalPercent,
+                   backgroundColor: settings.theme
+                 }">
+              </div>
             </div>
           </div>
 
@@ -150,10 +155,26 @@ export default {
       stompClient: null,
       hardwareFingerprint: '',
       activationCode: '',
-      activating: false
+      activating: false,
+      internalPercent: '0%',
     }
   },
-  mounted() { this.initOnlineStats(); this.initFingerprint(); },
+  watch: {
+    targetPercent(newVal) {
+      this.internalPercent = newVal;
+    }
+  },
+  mounted() {
+    this.internalPercent = '0%';
+    this.$nextTick(() => {
+      // 延迟 500ms 触发，给用户一个缓冲时间观察动画
+      setTimeout(() => {
+        this.internalPercent = this.targetPercent;
+      }, 500);
+    });
+    this.initOnlineStats();
+    this.initFingerprint();
+  },
   beforeDestroy() { this.cleanupOnlineStats(); },
   methods: {
     ...mapActions("license", ["getActivationDetail", "activateLicense"]),
@@ -208,6 +229,7 @@ export default {
   // 主题配色逻辑
   &.theme-light {
     background-color: #ffffff !important;
+    --menu-text: #666;
     ::v-deep .el-menu { background-color: #ffffff !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #333 !important; }
     .label { color: #666; }
@@ -216,6 +238,7 @@ export default {
   }
 
   &.theme-dark {
+    --menu-text: #abb1ba;
     background-color: #304156 !important;
     ::v-deep .el-menu { background-color: #304156 !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #bfcbd9 !important; }
@@ -225,6 +248,7 @@ export default {
   }
 
   &.theme-black {
+    --menu-text: #abb1ba;
     background-color: #001529 !important;
     ::v-deep .el-menu { background-color: #001529 !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #bfcbd9 !important; }
@@ -234,6 +258,7 @@ export default {
   }
 
   &.theme-purple {
+    --menu-text: #c0b3d8;
     background-color: #1a0b2e !important;
     ::v-deep .el-menu { background-color: #1a0b2e !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #d1c4e9 !important; }
@@ -243,6 +268,7 @@ export default {
   }
 
   &.theme-sea {
+    --menu-text: #40a9ff;
     background-color: #f0f5ff !important;
     ::v-deep .el-menu { background-color: #f0f5ff !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #003a8c !important; }
@@ -252,6 +278,7 @@ export default {
 
   // --- 新增：森野绿 (深色系) ---
   &.theme-green {
+    --menu-text: #95de64;
     background-color: #1b3d32 !important;
     ::v-deep .el-menu { background-color: #1b3d32 !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #d9f7be !important; }
@@ -261,6 +288,7 @@ export default {
 
   // --- 新增：霞光橙 (深色系/暖色) ---
   &.theme-orange {
+    --menu-text: #ffbb96;
     background-color: #4d2600 !important;
     ::v-deep .el-menu { background-color: #4d2600 !important; border: none; }
     ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #ffd8bf !important; }
@@ -330,7 +358,15 @@ export default {
       color: #fff; border: none;
       box-shadow: 0 4px 10px rgba(var(--theme-rgb), 0.3);
     }
-    &:hover { filter: brightness(1.1); }
+    &:hover {
+      transform: translateY(-2px); // 按钮整体上浮
+      filter: brightness(1.1);
+
+      i {
+        animation: icon-bounce 0.5s ease;
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.5));
+      }
+    }
   }
 }
 
@@ -343,16 +379,84 @@ export default {
     .label { font-size: 11px; font-weight: 500; }
     .value { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
   }
+  .label {
+    color: var(--menu-text) !important; // 使用变量，确保深浅主题都清晰
+    opacity: 0.9;
+  }
+  .value {
+    color: #ffffff !important; // 数字保持纯白高亮
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
   .art-progress {
-    height: 5px; background: rgba(var(--theme-rgb), 0.1); border-radius: 10px; overflow: hidden;
-    .progress-bar { height: 100%; transition: width 1s ease-in-out; border-radius: 10px; }
+    height: 6px; // 稍微加粗一点点，更有质感
+    background: rgba(var(--theme-rgb), 0.1);
+    border-radius: 10px;
+    margin-top: 8px;
+    overflow: hidden;
+    position: relative;
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 10px;
+      /* 核心：1.5秒的超丝滑过渡动画 */
+      transition: width 1.2s ease-out;
+      position: relative;
+      box-shadow: 0 0 10px rgba(var(--theme-rgb), 0.5);
+
+      /* 增加一个流光掠过的效果 */
+      &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.4) 50%,
+            rgba(255, 255, 255, 0) 100%
+        );
+        animation: progress-shimmer 2s infinite;
+      }
+    }
+  }
+
+  /* 定义流光动画 */
+  @keyframes progress-shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
   }
 }
 
 /* 底部信息 */
 .art-footer-info {
-  font-size: 10px; opacity: 0.8; margin-bottom: 12px;
-  .info-item { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px; // 每一项之间的间距
+
+  // 关键：确保这里能读取到变量，并设置基础字体大小
+  color: var(--menu-text, #fff) !important;
+  opacity: 0.8;
+  font-size: 11px;
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    i {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 }
 
 /* 触发按钮 */

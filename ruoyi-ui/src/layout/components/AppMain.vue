@@ -46,11 +46,12 @@ export default {
 
 <style lang="scss" scoped>
 .app-main {
-  /* 50= navbar  50  */
-  min-height: calc(100vh - 50px);
+  background: transparent !important;
+  min-height: calc(100vh - 84px);
   width: 100%;
   position: relative;
   overflow: hidden;
+  padding: 15px; // 留出呼吸空间
 }
 
 .fixed-header + .app-main {
@@ -95,5 +96,13 @@ export default {
 ::-webkit-scrollbar-thumb {
   background-color: #c0c0c0;
   border-radius: 3px;
+}
+/* 全局补丁：针对业务页面内部不生效的问题 */
+.app-wrapper:not(.theme-light) {
+  .app-main .el-card {
+    /* 如果不是极简白主题，让卡片带一点点透明度或调整边框，看起来更沉浸 */
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(0,0,0,0.05);
+  }
 }
 </style>

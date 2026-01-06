@@ -106,7 +106,8 @@ export default {
   height: 50px;
   overflow: hidden;
   position: relative;
-  background: #fff;
+  /* 移除原来的写死背景，交由 Layout 全局控制 */
+  background: inherit;
   box-shadow: 0 1px 4px rgba(0,21,41,.08);
 
   .hamburger-container {
@@ -150,7 +151,7 @@ export default {
       padding: 0 8px;
       height: 100%;
       font-size: 18px;
-      color: #5a5e66;
+      //color: #5a5e66;
       vertical-align: text-bottom;
 
       &.hover-effect {

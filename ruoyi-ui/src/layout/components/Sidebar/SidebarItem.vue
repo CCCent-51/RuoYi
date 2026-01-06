@@ -76,39 +76,51 @@ export default {
 
 <style lang="scss" scoped>
 ::v-deep {
-  /* 统一菜单项和子菜单标题的基础样式 */
+  /* 针对菜单项的 Hover 反馈 */
   .el-menu-item, .el-submenu__title {
-    height: 48px !important;
-    line-height: 48px !important;
-    margin: 4px 8px !important;
-    border-radius: 8px !important;
-    font-size: 14px !important;
-    // 关键：不要在这里写具体的颜色，让它继承外层的配置
-    color: inherit !important;
-
-    i, span {
-      color: inherit !important;
-    }
+    // 基础过渡效果
+    transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
 
     &:hover {
-      background-color: rgba(144, 147, 153, 0.1) !important;
+      /* 1. 图标发光效果：利用我们之前定义的 --theme-rgb 变量 */
+      .svg-icon, i {
+        color: var(--settings-theme, #1890ff) !important;
+        // 核心：基于主题色的外发光
+        filter: drop-shadow(0 0 5px rgba(var(--theme-rgb), 0.8));
+        /* 2. 调用弹跳动画 */
+        animation: icon-bounce 0.5s ease;
+      }
+
+      /* 3. 文字也轻微右移，增加推入感 */
+      span {
+        display: inline-block;
+        transform: translateX(4px);
+        transition: transform 0.3s ease;
+        color: var(--settings-theme, #1890ff) !important;
+      }
     }
   }
 
-  /* 激活状态：这个需要固定颜色 */
+  /* 激活状态的图标增强：保持常亮发光 */
   .el-menu-item.is-active {
-    background-color: var(--prev-color-primary, #1890ff) !important;
-    color: #ffffff !important; // 激活时强制白色
-    font-weight: bold;
-
-    i, span {
-      color: #ffffff !important;
+    .svg-icon, i {
+      filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
     }
   }
+}
 
-  /* 解决子菜单箭头的颜色 */
-  .el-submenu__icon-arrow {
-    color: inherit !important;
+@keyframes icon-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-4px) scale(1.1); // 向上弹并轻微放大
+  }
+  50% {
+    transform: translateY(0) scale(0.9); // 回落时轻微压缩，增加弹性感
+  }
+  80% {
+    transform: translateY(-1px) scale(1.02);
   }
 }
 

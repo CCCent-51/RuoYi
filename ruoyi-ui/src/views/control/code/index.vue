@@ -134,7 +134,6 @@ export default {
 <style lang="scss" scoped>
 /* 1. 容器：不再使用 fixed 全屏，而是使用 min-height 确保 Navbar 正常显示 */
 .art-full-wrapper {
-  background: #FFFFFF;
   min-height: calc(100vh - 50px); /* 假设 Navbar 高度为 50px，根据实际调整 */
   width: 100%;
   position: relative;

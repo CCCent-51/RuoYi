@@ -2,8 +2,12 @@
   <el-breadcrumb class="app-breadcrumb" separator="/">
     <transition-group name="breadcrumb">
       <el-breadcrumb-item v-for="(item, index) in levelList" :key="item.path">
-        <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect">{{ item.meta.title }}</span>
-        <a v-else @click.prevent="handleLink(item)">{{ item.meta.title }}</a>
+        <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect">
+          {{ item.meta.title }}
+        </span>
+        <a v-else @click.prevent="handleLink(item)" class="redirect-link">
+          {{ item.meta.title }}
+        </a>
       </el-breadcrumb-item>
     </transition-group>
   </el-breadcrumb>
@@ -18,7 +22,6 @@ export default {
   },
   watch: {
     $route(route) {
-      // if you go to the redirect page, do not update the breadcrumbs
       if (route.path.startsWith('/redirect/')) {
         return
       }
@@ -30,11 +33,10 @@ export default {
   },
   methods: {
     getBreadcrumb() {
-      // only show routes with meta.title
       let matched = []
       const router = this.$route
       const pathNum = this.findPathNum(router.path)
-      // multi-level menu
+
       if (pathNum > 2) {
         const reg = /\/\w+/gi
         const pathList = router.path.match(reg).map((item, index) => {
@@ -45,7 +47,7 @@ export default {
       } else {
         matched = router.matched.filter(item => item.meta && item.meta.title)
       }
-      // 判断是否为首页
+
       if (!this.isDashboard(matched[0])) {
         matched = [{ path: "/index", meta: { title: "首页" } }].concat(matched)
       }
@@ -72,9 +74,7 @@ export default {
     },
     isDashboard(route) {
       const name = route && route.name
-      if (!name) {
-        return false
-      }
+      if (!name) return false
       return name.trim() === 'Index'
     },
     handleLink(item) {
@@ -95,9 +95,33 @@ export default {
   font-size: 14px;
   line-height: 50px;
   margin-left: 8px;
+
+  /* 当前页面文字（no-redirect） */
   .no-redirect {
-    color: #97a8be;
+    // 默认黑色，但优先使用变量
+    color: var(--breadcrumb-active, #333) !important;
     cursor: text;
+    font-weight: 600;
+    transition: color 0.3s;
+  }
+
+  /* 可点击的层级（如：首页） */
+  .redirect-link {
+    // 默认灰色，但优先使用变量
+    color: var(--breadcrumb-text, #97a8be) !important;
+    font-weight: 400;
+    transition: color 0.3s;
+
+    &:hover {
+      color: var(--current-theme) !important;
+      cursor: pointer;
+    }
+  }
+
+  /* 分隔符 / */
+  ::v-deep .el-breadcrumb__separator {
+    color: var(--breadcrumb-text, #97a8be) !important;
+    opacity: 0.6;
   }
 }
 </style>
