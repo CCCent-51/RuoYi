@@ -177,16 +177,12 @@
           </el-form-item>
         </div>
 
-        <el-form-item label="办公网站地址" prop="officeWebAddress">
-          <el-input v-model="form.officeWebAddress" placeholder="可选，输入办公网站地址"></el-input>
-        </el-form-item>
-
         <div class="form-section-title">拦截策略</div>
         <el-form-item label="国家黑名单">
           <el-select v-model="form.countryBlackList" multiple collapse-tags style="width: 100%" placeholder="请选择国家（可多选）">
             <el-option v-for="item in countryNameList" :key="item.value" :label="item.text" :value="item.value" />
           </el-select>
-          <div class="tip-text">提示：勾选国家后自动添加，点击标签可快速删除</div>
+          <div class="tip-text">提示：勾选后自动添加，点击标签可快速删除</div>
           <div class="modern-tag-wall">
             <el-tag v-for="(item, index) in form.countryBlackList" :key="index" closable size="mini" class="country-tag-refined" @close="removeTag('country', index)">
               {{ getDictLabel('country', item) }}
@@ -199,11 +195,21 @@
             <el-select v-model="form.clientInterceptList" multiple collapse-tags style="width: 100%" placeholder="选择设备">
               <el-option v-for="item in equipmentTypeList" :key="item.value" :label="item.text" :value="item.value" />
             </el-select>
+            <div class="modern-tag-wall">
+              <el-tag v-for="(item, index) in form.clientInterceptList" :key="index" closable size="mini" class="country-tag-refined" @close="removeTag('client', index)">
+                {{ getDictLabel('client', item) }}
+              </el-tag>
+            </div>
           </el-form-item>
           <el-form-item label="IP类型拦截列表">
             <el-select v-model="form.ipTypeInterceptList" multiple collapse-tags style="width: 100%" placeholder="选择IP类型">
               <el-option v-for="item in ipTypeList" :key="item.value" :label="item.text" :value="item.value" />
             </el-select>
+            <div class="modern-tag-wall">
+              <el-tag v-for="(item, index) in form.ipTypeInterceptList" :key="index" closable size="mini" class="country-tag-refined" @close="removeTag('ipType', index)">
+                {{ getDictLabel('ipType', item) }}
+              </el-tag>
+            </div>
           </el-form-item>
         </div>
 
@@ -266,7 +272,7 @@ export default {
         officeWebAddress: '',
         checkIpType: '0',
         openIpregistry: '1',
-        status: '1',
+        status: '0',
         countryBlackList: [], // 直接绑定多选select的v-model
         clientInterceptList: [],
         ipTypeInterceptList: []
@@ -412,7 +418,7 @@ export default {
         officeWebAddress: formData.officeWebAddress || '',
         checkIpType: formData.checkIpType ? String(formData.checkIpType) : '0',
         openIpregistry: formData.openIpregistry ? String(formData.openIpregistry) : '0',
-        status: formData.status ? String(formData.status) : '1',
+        status: String(formData.status),
         // 直接赋值数组，适配多选select
         countryBlackList: formData.countryBlackList || [],
         clientInterceptList: formData.clientInterceptList || [],
