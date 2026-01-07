@@ -1,34 +1,56 @@
 <template>
   <el-dialog
-    :title="'配置 '+domainData.title"
+    :title="dialogTitle"
     :visible.sync="localVisible"
-    width="900px"
+    width="1050px"
+    custom-class="fancy-wizard-dialog"
     :close-on-click-modal="false"
     append-to-body
     @close="handleClose"
   >
-    <el-menu :default-active="activeStep" class="el-menu-demo" mode="horizontal" @select="handleSelect">
-      <el-menu-item index="0">域名管理</el-menu-item>
-      <el-menu-item index="1">前台配置</el-menu-item>
-    </el-menu>
-    <div class="wizard-content">
-      <WizardStep1_DomainMgmt
-        v-if="activeStep === '0'"
-        :domain-data="localConfig"
-        @update-data="updateData"
-      />
+    <div class="wizard-main-container">
+      <div class="wizard-sidebar">
+        <div class="sidebar-header">
+          <i class="el-icon-setting"></i>
+          <span>配置中心</span>
+        </div>
+        <div
+          v-for="(step, index) in steps"
+          :key="index"
+          :class="['step-nav-item', { active: activeStep === String(index) }]"
+          @click="activeStep = String(index)"
+        >
+          <div class="nav-icon"><i :class="step.icon"></i></div>
+          <div class="nav-body">
+            <div class="nav-title">{{ step.title }}</div>
+            <div class="nav-desc">{{ step.desc }}</div>
+          </div>
+          <i class="el-icon-arrow-right nav-arrow"></i>
+        </div>
+      </div>
 
-      <WizardStep2_FrontendConfig
-        v-else-if="activeStep === '1'"
-        :domain-data="localConfig"
-        @update-data="updateData"
-      />
+      <div class="wizard-content-wrapper">
+        <keep-alive>
+          <WizardStep1_DomainMgmt
+            v-if="activeStep === '0'"
+            :domain-data="localConfig"
+            @update-data="updateData"
+          />
+          <WizardStep2_FrontendConfig
+            v-else-if="activeStep === '1'"
+            :domain-data="localConfig"
+            @update-data="updateData"
+          />
+        </keep-alive>
+      </div>
     </div>
 
-    <span slot="footer" class="dialog-footer">
-      <el-button @click="handleClose">取 消</el-button>
-      <el-button type="success" @click="handleSubmit">提 交</el-button>
-    </span>
+    <div slot="footer" class="wizard-footer">
+      <el-button @click="handleClose" round>取 消</el-button>
+      <el-button type="primary" @click="handleSubmit" round class="save-btn">
+        保存并应用配置
+      </el-button>
+    </div>
   </el-dialog>
 </template>
 
@@ -38,69 +60,51 @@ import WizardStep2_FrontendConfig from './WizardStep2_FrontendConfig.vue';
 
 export default {
   name: 'DomainConfigWizard',
-  components: {
-    WizardStep1_DomainMgmt,
-    WizardStep2_FrontendConfig,
-  },
+  components: { WizardStep1_DomainMgmt, WizardStep2_FrontendConfig },
   props: {
-    visible: {
-      type: Boolean,
-      default: false,
-    },
-    domainData: {
-      type: Object,
-      default: () => ({}),
-    },
+    visible: Boolean,
+    domainData: { type: Object, default: () => ({}) }
   },
   data() {
     return {
       localVisible: this.visible,
       activeStep: "0",
-      // 删除 internalData，统一使用 localConfig
-      localConfig: this.getDefaultConfig(), // 初始化为默认配置
-      isDataReady: false,
+      localConfig: this.getDefaultConfig(),
+      steps: [
+        { title: '域名与拦截', desc: '入口配置及访问控制', icon: 'el-icon-link' },
+        { title: '前台交互', desc: '文案、支付与验证码', icon: 'el-icon-monitor' }
+      ]
     };
   },
   watch: {
     visible(val) {
+      this.localVisible = val;
       if (val) {
         this.activeStep = "0";
-        this.localVisible = val;
-        // 打开时重新初始化数据
         this.initializeConfig(this.domainData);
       }
     },
-    localVisible(newVal) {
-      this.$emit('update:visible', newVal);
+    localVisible(val) {
+      this.$emit('update:visible', val);
     },
     domainData: {
       deep: true,
-      immediate: true,
       handler(newVal) {
-        this.initializeConfig(newVal);
+        if (this.visible) this.initializeConfig(newVal);
       }
     }
   },
   computed: {
     dialogTitle() {
-      if (!this.isDataReady) return '配置向导';
-      return this.localConfig?.title ? `配置 - ${this.localConfig.title}` : '新建配置';
+      return this.localConfig.title ? `管理资产：${this.localConfig.title}` : '配置向导';
     }
   },
   methods: {
     initializeConfig(newData) {
-      this.isDataReady = false;
-
-      if (!newData || Object.keys(newData).length === 0) {
-        this.localConfig = this.getDefaultConfig();
-      } else {
-        // 深拷贝传入的数据
-        this.localConfig = {
-          ...this.getDefaultConfig(), // 先使用默认值
-          ...JSON.parse(JSON.stringify(newData)) // 再用传入数据覆盖
-        };
-      }
-      this.isDataReady = true;
+      // 深度拷贝，防止直接修改外部 props
+      const base = this.getDefaultConfig();
+      const source = JSON.parse(JSON.stringify(newData || {}));
+      this.localConfig = { ...base, ...source };
     },
     getDefaultConfig() {
       return {
@@ -109,46 +113,109 @@ export default {
         version: '',
         frontendEntry: '',
         frontendUrl: [],
-        countryWhitelist: [],
-        useIpRegistry: false,
+        useIpRegistry: true,
         blockComputer: false,
         blockIOS: false,
         blockAndroid: false,
-        certificateEmail: '',
-        errorMessage: '',
         deductionNote: '',
         currencySymbol: '$',
-        deductionAmount: '1',
-        successMessage: '',
-        successRedirectUrl: '',
-        verificationCodes: [],
+        deductionAmount: '1.00',
+        verificationCode: '1',
         enableLoginSync: false
       };
     },
-    handleSelect(key, keyPath) {
-      this.activeStep = key
-    },
     handleClose() {
-      this.$emit('update:visible', false);
+      this.localVisible = false;
     },
     updateData(key, value) {
-      // 接收子组件更新的数据
-      this.$set(this.localConfig, key, value);
+      // 支持路径式更新 (例如 updateData('config', {a:1}))
+      if (typeof key === 'string' && value !== undefined) {
+        this.$set(this.localConfig, key, value);
+      } else if (typeof key === 'object') {
+        // 支持批量对象合并
+        this.localConfig = { ...this.localConfig, ...key };
+      }
     },
     handleSubmit() {
-      this.$emit('save', this.localConfig);
-      this.$message.success('配置已提交！');
+      this.$emit('save', JSON.parse(JSON.stringify(this.localConfig)));
+      this.$message.success('配置已保存到本地');
       this.handleClose();
     },
   },
 };
 </script>
 
-<style scoped>
-.wizard-content {
-  min-height: 400px;
+<style lang="scss">
+.fancy-wizard-dialog {
+  border-radius: 20px !important;
+  overflow: hidden;
+  .el-dialog__header { padding: 0; display: none; }
+  .el-dialog__body { padding: 0 !important; }
 }
-.dialog-footer {
-  min-width: 100px; /* 统一按钮宽度 */
+
+.wizard-main-container {
+  display: flex;
+  height: 650px;
+  background: #fff;
+
+  .wizard-sidebar {
+    width: 280px;
+    background: #f8fafc;
+    border-right: 1px solid #f1f5f9;
+    padding: 30px 0;
+
+    .sidebar-header {
+      padding: 0 30px 20px;
+      font-size: 20px; font-weight: 800; color: #1e293b;
+      display: flex; align-items: center; gap: 10px;
+      i { color: #409eff; }
+    }
+
+    .step-nav-item {
+      padding: 20px 30px; display: flex; align-items: center; cursor: pointer;
+      position: relative; transition: all 0.3s;
+
+      &.active {
+        background: #fff;
+        &::before {
+          content: ''; position: absolute; left: 0; top: 20%; height: 60%;
+          width: 4px; background: #409eff; border-radius: 0 4px 4px 0;
+        }
+        .nav-icon { background: #409eff; color: #fff; }
+        .nav-title { color: #409eff; }
+        .nav-arrow { opacity: 1; transform: translateX(0); }
+      }
+
+      .nav-icon {
+        width: 40px; height: 40px; border-radius: 12px; background: #e2e8f0;
+        display: flex; align-items: center; justify-content: center;
+        margin-right: 15px; font-size: 18px; color: #64748b;
+      }
+
+      .nav-body {
+        flex: 1;
+        .nav-title { font-size: 15px; font-weight: 700; color: #475569; }
+        .nav-desc { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+      }
+
+      .nav-arrow { color: #409eff; opacity: 0; transform: translateX(-10px); transition: 0.3s; }
+    }
+  }
+
+  .wizard-content-wrapper { flex: 1; overflow-y: auto; padding: 40px; background: #fff; }
+}
+
+.wizard-footer {
+  padding: 20px 40px; border-top: 1px solid #f1f5f9; text-align: right;
+  .save-btn { padding: 12px 35px; font-weight: 700; box-shadow: 0 4px 15px rgba(64, 158, 255, 0.2); }
+}
+
+/* 统一动画 */
+.step-content-anim {
+  animation: fadeInRight 0.4s ease-out;
+}
+@keyframes fadeInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 </style>

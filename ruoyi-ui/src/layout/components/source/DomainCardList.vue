@@ -1,15 +1,15 @@
 <template>
   <div class="domain-cards-container">
-    <el-card v-if="domainList.length === 0" class="empty-card">
+    <el-card v-if="domains.length === 0" class="empty-card">
       <div class="empty-state">
-        <i class="el-icon-folder-opened"></i>
-        <p>暂无源码下载</p>
+        <i class="el-icon-receiving"></i>
+        <p>暂无已安装资产，请前往源码市场下载</p>
       </div>
     </el-card>
 
     <el-card
       v-else
-      v-for="domain in domainList"
+      v-for="domain in domains"
       :key="domain.id"
       shadow="never"
       class="ecommerce-card"
@@ -20,36 +20,49 @@
           <span class="version-tag">{{ domain.version }}</span>
         </div>
         <div class="header-right">
-          <i class="el-icon-delete icon-btn" @click="removeCode(domain.id)"></i>
-          <i class="el-icon-setting icon-btn" @click="$emit('open-config', domain)"></i>
+          <el-tooltip content="移除资产" placement="top">
+            <i class="el-icon-delete icon-btn" @click="handleRemove(domain)"></i>
+          </el-tooltip>
+          <el-tooltip content="配置中心" placement="top">
+            <i class="el-icon-setting icon-btn" @click="$emit('open-config', domain)"></i>
+          </el-tooltip>
         </div>
       </div>
 
       <div class="card-content">
-        <div class="desc-line">{{ domain.remark || '暂无描述' }}</div>
+        <div class="mini-phone-box">
+          <div class="phone-frame">
+            <el-image
+              :src="domain.cover"
+              fit="cover"
+              :preview-src-list="[domain.cover]"
+            >
+              <div slot="error" class="image-slot"><i class="el-icon-mobile-phone"></i></div>
+            </el-image>
+          </div>
+        </div>
+
+        <div class="desc-line">{{ domain.remark || '系统运行中，监控已实时同步。' }}</div>
 
         <div class="address-section">
           <div class="address-label">
-            <span>{{ domain.frontendUrl && domain.frontendUrl.length > 0 ? '访问地址' : '未配置域名' }}</span>
-            <div class="copy-btn-box" @click="showUrlList(domain)">
-              <i class="el-icon-document-copy"></i>
-            </div>
+            <span>入口域名监控 ({{ domain.domain_list ? domain.domain_list.length : 0 }})</span>
+            <div class="monitor-tip">实时刷新</div>
           </div>
 
-          <div class="address-links-wrapper">
-            <div v-if="!domain.frontendUrl || domain.frontendUrl.length === 0" class="no-domain-text">
-              暂无访问链接
+          <div class="address-scroll-area">
+            <div v-if="!domain.domain_list || domain.domain_list.length === 0" class="no-domain-text">
+              等待配置域名...
             </div>
-            <div
-              v-else
-              class="link-item"
-            >
-              <div
-                v-for="(frontendUrl, index) in domain.frontendUrl"
-                :key="index">
-                <a :href="frontendUrl" target="_blank" @click.prevent="visitLink(frontendUrl)">
-                  {{ frontendUrl }}
-                </a>
+            <div v-else class="link-item-wrapper">
+              <div v-for="(urlObj, index) in domain.domain_list" :key="index" class="link-row">
+                <el-tooltip
+                  :content="urlObj.is_online ? `在线 - 延迟 ${urlObj.response_ms || 0}ms` : '离线 - 无法访问'"
+                  placement="left"
+                >
+                  <span :class="['status-dot', urlObj.is_online ? 'online' : 'offline']"></span>
+                </el-tooltip>
+                <a :href="'http://' + urlObj.full_url" target="_blank" class="url-text">{{ urlObj.full_url }}</a>
               </div>
             </div>
           </div>
@@ -57,30 +70,20 @@
       </div>
 
       <div class="card-footer">
-        <el-button size="medium" class="footer-btn" @click="$emit('update-frontend', domain)">
-          更新
-        </el-button>
-        <el-button size="medium" class="footer-btn primary-lite" @click="$emit('apply-certificate', domain)">
-          申请证书
-        </el-button>
+        <el-button
+          size="medium"
+          class="footer-btn"
+          icon="el-icon-refresh"
+          @click="$emit('update-code', domain.id)"
+        >更新代码</el-button>
+        <el-button
+          size="medium"
+          class="footer-btn primary-lite"
+          icon="el-icon-lock"
+          @click="$emit('apply-ssl', domain.id)"
+        >申请证书</el-button>
       </div>
     </el-card>
-
-    <el-dialog
-      title="地址列表"
-      :visible.sync="dialogVisible"
-      width="400px"
-      append-to-body
-      custom-class="address-dialog"
-    >
-      <div class="dialog-content">
-        <div v-for="(url, index) in currentUrls" :key="index" class="dialog-url-item">
-          <a :href="url" target="_blank" class="dialog-link">{{ url }}</a>
-          <i class="el-icon-document-copy dialog-copy-icon" @click="copyLink(url)"></i>
-        </div>
-        <div v-if="currentUrls.length === 0" class="dialog-empty">暂无可用地址</div>
-      </div>
-    </el-dialog>
   </div>
 </template>
 
@@ -88,260 +91,116 @@
 export default {
   name: 'DomainCardList',
   props: {
-    currentPage: { type: Number, default: 1 },
-    pageSize: { type: Number, default: 12 },
+    // 严格从父组件 index.vue 接收数据，不在此处生成 Mock
     domains: { type: Array, default: () => [] }
   },
-  data() {
-    return {
-      allDomains: this.generateTestData(), // 抽离成方法
-      dialogVisible: false,
-      currentUrls: []
-    };
-  },
-  computed: {
-    domainList() {
-      const currentPage = Number(this.currentPage) || 1;
-      const pageSize = Number(this.pageSize) || 12;
-      const startIndex = (currentPage - 1) * pageSize;
-      const data = this.domains.length > 0 ? this.domains : this.allDomains;
-      return data.slice(startIndex, startIndex + pageSize);
-    },
-    total() {
-      return this.domains.length > 0 ? this.domains.length : this.allDomains.length;
-    }
-  },
   methods: {
-    // 新增：打开弹窗
-    showUrlList(domain) {
-      this.currentUrls = domain.frontendUrl || [];
-      this.dialogVisible = true;
-    },
-
-    // 保持原功能不变
-    async copyLink(url) {
-      if(!url) return;
-      try {
-        await navigator.clipboard.writeText(url);
-        this.$message.success('复制成功');
-      } catch (err) {
-        const textArea = document.createElement('textarea');
-        textArea.value = url;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        this.$message.success('复制成功');
-      }
-    },
-    removeCode(id) {
-      this.$confirm('确定要删除吗？', '提示', { type: 'warning' }).then(() => {
-        this.allDomains = this.allDomains.filter(item => item.id !== id);
-        this.$message.success('删除成功');
-      });
-    },
-    visitLink(url) {
-      window.open(url, '_blank');
-    },
-    generateTestData() {
-      // 保持数据生成逻辑
-      return [
-        { id: 1, title: '亚马逊amazon无账单', version: "v1.0.2", frontendUrl: ['https://51chk.com/zon.jp'], remark: "https://www.amazon.co.jp/" },
-        { id: 2, title: 'JCB引导版', version: "v1.0.2", frontendUrl: ['https://productims.com/ncpnjuup'], remark: "https://my.jcb.co.jp" },
-        { id: 3, title: '日本aupay', version: "v1.0.2", frontendUrl: [], remark: "暂无描述" }
-      ];
+    handleRemove(domain) {
+      this.$confirm(`确定要移除资产 "${domain.title}" 吗？此操作不可撤销。`, '安全警示', {
+        confirmButtonText: '确定移除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        roundButton: true
+      }).then(() => {
+        this.$emit('remove-asset', domain.id);
+      }).catch(() => {});
     }
-  },
-  watch: {
-    total(newVal) { this.$emit('total-changed', newVal); }
-  },
-  mounted() { this.$emit('total-changed', this.total); }
+  }
 };
 </script>
 
 <style lang="scss" scoped>
-/* 1. 容器布局：采用响应式网格 */
 .domain-cards-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 20px;
-  padding: 10px 2px;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 24px;
 }
 
-/* 2. 空状态样式 */
-.empty-card {
-  grid-column: 1 / -1;
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(10px);
-  border-radius: 16px;
-  border: 1px dashed rgba(var(--current-theme-rgb), 0.3);
-  .empty-state {
-    padding: 60px 0;
-    text-align: center;
-    color: #909399;
-    i { font-size: 48px; margin-bottom: 15px; opacity: 0.5; }
-  }
-}
-
-/* 3. 核心卡片样式：玻璃拟态 */
 .ecommerce-card {
-  background: rgba(255, 255, 255, 0.7) !important;
-  backdrop-filter: blur(15px);
+  background: #ffffff !important;
   border-radius: 20px !important;
-  border: 1px solid rgba(255, 255, 255, 0.5) !important;
-  box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.08) !important;
-  transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 4px;
-    background: linear-gradient(90deg, var(--current-theme), transparent);
-    opacity: 0;
-    transition: 0.3s;
-  }
-
+  border: 1px solid #eef2f6 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05) !important;
+  transition: all 0.3s ease;
   &:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 15px 45px -10px rgba(var(--current-theme-rgb), 0.15) !important;
-    border-color: rgba(var(--current-theme-rgb), 0.3) !important;
-    &::before { opacity: 1; }
+    transform: translateY(-5px);
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.1) !important;
   }
 }
 
-/* 4. 卡片头部排版 */
 .card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 18px 20px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-
+  display: flex; justify-content: space-between; align-items: center; padding: 24px 24px 12px;
   .header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    .site-tag {
-      font-size: 16px;
-      font-weight: 800;
-      color: #1d1d1f;
-      letter-spacing: -0.5px;
-    }
-    .version-tag {
-      background: rgba(var(--current-theme-rgb), 0.1);
-      color: var(--current-theme);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: bold;
-    }
+    display: flex; align-items: center; gap: 10px;
+    .site-tag { font-size: 17px; font-weight: 800; color: #0f172a; }
+    .version-tag { background: #f1f5f9; color: #64748b; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
   }
-
   .header-right {
-    display: flex;
-    gap: 8px;
-    .icon-btn {
-      width: 32px; height: 32px;
-      display: flex; align-items: center; justify-content: center;
-      border-radius: 8px;
-      background: rgba(0, 0, 0, 0.03);
-      color: #666;
-      cursor: pointer;
-      transition: all 0.2s;
-      &:hover {
-        background: rgba(var(--current-theme-rgb), 0.1);
-        color: var(--current-theme);
-        transform: rotate(15deg);
-      }
+    display: flex; gap: 10px;
+    .icon-btn { cursor: pointer; color: #94a3b8; font-size: 18px; transition: 0.2s; &:hover { color: #3b82f6; } }
+  }
+}
+
+/* 核心改动：状态灯样式 */
+.status-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-right: 10px;
+  position: relative;
+  &.online {
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+    &::after {
+      content: ''; position: absolute; width: 100%; height: 100%;
+      border-radius: 50%; background: inherit; animation: pulse 2s infinite;
     }
   }
+  &.offline { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
 }
 
-/* 5. 卡片内容区 */
-.card-content {
-  padding: 20px;
-  flex: 1;
-  .desc-line {
-    color: #636e72;
-    font-size: 13px;
-    line-height: 1.6;
-    margin-bottom: 20px;
-    min-height: 40px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2.5); opacity: 0; }
 }
 
-/* 6. 链接/地址区块优化 */
 .address-section {
-  background: rgba(var(--current-theme-rgb), 0.04);
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(var(--current-theme-rgb), 0.05);
-
+  background: #f8fafc; padding: 16px; border-radius: 16px; border: 1px solid #f1f5f9;
   .address-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    span { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; }
-
-    .copy-btn-box {
-      color: var(--current-theme);
-      cursor: pointer;
-      font-size: 14px;
-      padding: 4px;
-      &:hover { transform: scale(1.2); }
-    }
-  }
-
-  .link-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    .link-item a {
-      color: #2d3436;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 500;
-      word-break: break-all;
-      &:hover { color: var(--current-theme); text-decoration: underline; }
-    }
+    display: flex; justify-content: space-between; margin-bottom: 12px;
+    span { font-size: 12px; color: #64748b; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+    .monitor-tip { font-size: 11px; color: #3b82f6; font-weight: bold; }
   }
 }
 
-/* 7. 底部按钮组 */
-.card-footer {
-  padding: 16px 20px;
-  display: flex;
-  gap: 12px;
-  background: rgba(0, 0, 0, 0.02);
-
-  .footer-btn {
-    flex: 1;
-    border-radius: 10px;
-    font-weight: 600;
-    transition: all 0.3s;
-
-    &.el-button--primary {
-      background: var(--current-theme) !important;
-      border: none;
-      box-shadow: 0 4px 12px rgba(var(--current-theme-rgb), 0.2);
-      &:hover { box-shadow: 0 6px 16px rgba(var(--current-theme-rgb), 0.4); }
-    }
-
-    &.el-button--default {
-      background: #fff !important;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      color: #555;
-      &:hover { color: var(--current-theme); border-color: var(--current-theme); }
-    }
+.address-scroll-area {
+  max-height: 100px; overflow-y: auto;
+  .link-row {
+    display: flex; align-items: center; margin-bottom: 8px;
+    .url-text { font-size: 13px; color: #1e293b; font-weight: 600; text-decoration: none; &:hover { color: #3b82f6; } }
   }
+}
+
+/* 手机预览模型 */
+.mini-phone-box {
+  float: right; margin-left: 15px;
+  .phone-frame {
+    width: 65px; aspect-ratio: 9/19; background: #000; border-radius: 12px; padding: 4px; border: 2px solid #1e293b;
+    .el-image { width: 100%; height: 100%; border-radius: 8px; display: block; }
+  }
+}
+
+.card-footer {
+  padding: 12px 24px 24px; display: flex; gap: 12px;
+  .footer-btn {
+    flex: 1; border-radius: 12px; font-weight: 700; height: 42px;
+    &.primary-lite { background: #eff6ff; color: #3b82f6; border: none; &:hover { background: #dbeafe; } }
+  }
+}
+
+.empty-card {
+  grid-column: 1 / -1; padding: 80px 0; text-align: center; border-radius: 20px;
+  .empty-state i { font-size: 60px; color: #e2e8f0; margin-bottom: 20px; }
+  .empty-state p { color: #94a3b8; font-weight: 600; }
 }
 </style>

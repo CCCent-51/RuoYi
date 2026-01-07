@@ -1,78 +1,64 @@
 <template>
-  <div class="step-payment-config">
-    <div class="config-container">
-      <div class="form-item">
-        <div class="form-label">支付界面扣款说明</div>
+  <div class="step-content-anim">
+    <div class="content-section">
+      <div class="section-header">支付与界面文案</div>
+
+      <div class="field-item">
+        <label>扣款说明 (支持 HTML)</label>
         <el-input
-          v-model="config.deductionNote"
+          :value="domainData.deductionNote"
           type="textarea"
-          :rows="3"
-          placeholder="不设置将使用默认文案"
-          class="form-input"
+          :rows="2"
+          placeholder="请输入在支付页面显示的说明文本..."
+          @input="(val) => $emit('update-data', 'deductionNote', val)"
         />
       </div>
 
-      <div class="form-row">
-        <div class="form-col">
-          <div class="form-label">货币单位</div>
+      <div class="flex-row">
+        <div class="field-item flex-1">
+          <label>货币符号</label>
           <el-input
-            v-model="config.currencySymbol"
-            placeholder="不设置将使用默认单位"
-            class="form-input"
+            :value="domainData.currencySymbol"
+            placeholder="$"
+            @input="(val) => $emit('update-data', 'currencySymbol', val)"
           />
         </div>
-        <div class="form-col">
-          <div class="form-label">支付价格</div>
+        <div class="field-item flex-1">
+          <label>支付金额</label>
           <el-input
-            v-model="config.deductionAmount"
-            placeholder="不设置将使用默认价格"
-            class="form-input"
+            :value="domainData.deductionAmount"
+            placeholder="1.00"
+            @input="(val) => $emit('update-data', 'deductionAmount', val)"
           />
         </div>
       </div>
+    </div>
 
-      <div class="form-item">
-        <div class="form-label">完成界面文案</div>
-        <el-input
-          v-model="config.successMessage"
-          type="textarea"
-          :rows="3"
-          placeholder="不设置将使用默认文案"
-          class="form-input"
-        />
-      </div>
+    <div class="content-section">
+      <div class="section-header">验证与同步</div>
 
-      <div class="form-item">
-        <div class="form-label">完成界面跳转地址</div>
-        <el-input
-          v-model="config.successRedirectUrl"
-          placeholder="完成后跳转的地址，不设置将使用默认地址。例：https://www.google.com/"
-          class="form-input"
-        />
-      </div>
-
-      <div class="form-item">
-        <div class="form-label">自定义验证码</div>
-        <div class="verification-code-section">
+      <div class="field-item">
+        <label>验证码样式选择</label>
+        <div class="code-selector">
           <div
-            v-for="(code, index) in config.verificationCodes"
-            :key="index"
-            class="code-box"
-            :class="{ active: activeCode === index }"
-            @click="selectCode(index)"
+            v-for="c in ['1', '2', '3']"
+            :key="c"
+            :class="['code-item', { active: domainData.verificationCode === c }]"
+            @click="$emit('update-data', 'verificationCode', c)"
           >
-            {{ code }}
+            {{ c }}
           </div>
         </div>
       </div>
 
-      <div class="form-item checkbox-group">
-        <el-checkbox v-model="config.enableLoginSync">
-          开启登录同步 <i class="el-icon-info-outline info-icon"></i>
+      <div class="feature-switch-box">
+        <el-checkbox
+          :value="domainData.enableLoginSync"
+          @change="(val) => $emit('update-data', 'enableLoginSync', val)"
+        >
+          开启登录态实时同步
         </el-checkbox>
-        <el-checkbox v-model="config.showExtraInfo">
-          显示额外信息 <i class="el-icon-info-outline info-icon"></i>
-        </el-checkbox>
+        <p class="hint-text">开启后，用户的登录、支付及实时验证信息将自动同步至控制台后台。</p>
       </div>
     </div>
   </div>
@@ -80,111 +66,45 @@
 
 <script>
 export default {
-  name: 'WizardStep2_PaymentConfig',
-  props: ['domainData'],
-  data() {
-    return {
-      activeCode: null,
-      config: {
-        deductionNote: '',
-        currencySymbol: '',
-        deductionAmount: '',
-        successMessage: '',
-        successRedirectUrl: '',
-        verificationCodes: ['1', '2'],
-        enableLoginSync: false,
-        showExtraInfo: false
-      }
-    };
-  },
-  methods: {
-    selectCode(index) {
-      this.activeCode = this.activeCode === index ? null : index;
-    }
-  },
-  watch: {
-    config: {
-      deep: true,
-      handler(newVal) {
-        this.$emit('update-data', 'step2_config', newVal);
-      }
-    }
+  name: 'WizardStep2_FrontendConfig',
+  props: {
+    domainData: { type: Object, required: true }
   }
 };
 </script>
 
 <style scoped lang="scss">
-.step-payment-config {
-  padding: 30px 20px;
-  background-color: #fff;
+.section-header {
+  font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 20px;
+  display: flex; align-items: center;
+  &::before { content: ''; width: 4px; height: 18px; background: #10b981; border-radius: 10px; margin-right: 10px; }
+}
 
-  .config-container {
-    max-width: 900px;
-    margin: 0 auto;
-  }
+.flex-row { display: flex; gap: 20px; }
+.flex-1 { flex: 1; }
 
-  .form-item {
-    margin-bottom: 25px;
-  }
+.field-item {
+  margin-bottom: 20px;
+  label { display: block; font-size: 13px; font-weight: 700; color: #64748b; margin-bottom: 8px; }
+}
 
-  .form-label {
-    font-size: 14px;
-    color: #606266;
-    margin-bottom: 12px;
-  }
-
-  .form-row {
-    display: flex;
-    gap: 20px;
-    margin-bottom: 25px;
-    .form-col {
-      flex: 1;
+.code-selector {
+  display: flex; gap: 12px;
+  .code-item {
+    width: 45px; height: 45px; border-radius: 10px; border: 2px solid #f1f5f9;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-weight: 800; color: #64748b; transition: 0.2s;
+    &:hover { border-color: #409eff; }
+    &.active {
+      background: #409eff; color: #fff; border-color: #409eff;
+      box-shadow: 0 4px 10px rgba(64, 158, 255, 0.3);
     }
   }
+}
 
-  .form-input {
-    ::v-deep .el-input__inner,
-    ::v-deep .el-textarea__inner {
-      border: 1px solid #dcdfe6;
-      border-radius: 4px;
-      padding: 10px 15px;
-      &::placeholder {
-        color: #c0c4cc;
-      }
-    }
-  }
-
-  .verification-code-section {
-    display: flex;
-    gap: 15px;
-    .code-box {
-      width: 45px;
-      height: 45px;
-      line-height: 45px;
-      text-align: center;
-      border: 1px solid #dcdfe6;
-      border-radius: 4px;
-      cursor: pointer;
-      color: #606266;
-      transition: all 0.2s;
-      &:hover { border-color: #409eff; }
-      &.active {
-        border-color: #409eff;
-        background-color: #fff;
-        box-shadow: 0 0 4px rgba(64, 158, 255, 0.2);
-      }
-    }
-  }
-
-  .checkbox-group {
-    display: flex;
-    gap: 30px;
-    margin-top: 30px;
-    .info-icon {
-      color: #333;
-      font-weight: bold;
-      margin-left: 4px;
-    }
-  }
+.feature-switch-box {
+  background: #f0fdf4; border: 1px solid #dcfce7; padding: 20px; border-radius: 15px;
+  .el-checkbox { font-weight: 700; color: #166534; }
+  .hint-text { font-size: 12px; color: #15803d; margin-top: 8px; margin-bottom: 0; }
 }
 </style>
