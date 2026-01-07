@@ -1,31 +1,76 @@
 package com.ruoyi.web.controller.license;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.pagehelper.PageHelper;
 import com.ruoyi.common.constant.LicenseConstants;
+import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.SysLicense;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.system.domain.SysLicense;
 import com.ruoyi.common.core.domain.request.ActivationRequest;
 import com.ruoyi.common.core.domain.response.ActivationResponse;
+import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.aes.AESUtil;
+import com.ruoyi.system.domain.dto.SysLicenseDTO;
 import com.ruoyi.system.service.impl.SysLicenseServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
+
+import static com.ruoyi.common.utils.PageUtils.startPage;
 
 @RestController
 @RequestMapping("/api")
-public class LicenseController {
+public class LicenseController extends BaseController {
 
     private static final Logger log = LoggerFactory.getLogger(LicenseController.class);
     @Autowired
     private SysLicenseServiceImpl licenseService;
+
+    @PreAuthorize("@ss.hasPermi('system:license:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(SysLicenseDTO sysLicenseDTO) {
+        LambdaQueryWrapper<SysLicense> wrapper = new LambdaQueryWrapper<>();
+        if (Objects.nonNull(sysLicenseDTO.getBoundHardwareHash())) {
+            wrapper.eq(SysLicense::getBoundHardwareHash,sysLicenseDTO.getBoundHardwareHash());
+        }
+        if (Objects.nonNull(sysLicenseDTO.getIsActive())) {
+            wrapper.eq(SysLicense::getIsActive,sysLicenseDTO.getIsActive());
+        }
+        PageHelper.startPage(sysLicenseDTO.getPageNum(), sysLicenseDTO.getPageSize());
+        List<SysLicense> list = licenseService.selectLicenseList(wrapper);
+        return getDataTable(list);
+    }
+
+    /**
+     * 后台手动生成激活码
+     */
+    @PreAuthorize("@ss.hasPermi('system:license:generate')")
+    @PostMapping("/generate")
+    public R<Void> generate(@RequestBody SysLicense sysLicense) {
+        try {
+            // sysLicense 包含：activationExpiryDate, durationDays, maxDownloads, remark
+            licenseService.generateAndSaveLicense(
+                    sysLicense.getActivationExpiryDate(),
+                    sysLicense.getDurationDays(),
+                    sysLicense.getMaxDownloads(),
+                    sysLicense.getRemark()
+            );
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail("生成失败：" + e.getMessage());
+        }
+    }
 
     /**
      * 🚨 管理侧接口：用于生成测试激活码 (非正式部署接口)
@@ -36,7 +81,7 @@ public class LicenseController {
             Calendar cal = Calendar.getInstance();
             cal.add(Calendar.DAY_OF_YEAR, expireDays); // K 必须在 expireDays 天内激活
 
-            SysLicense license = licenseService.generateAndSaveLicense(cal.getTime(), duration, maxDownloads);
+            SysLicense license = licenseService.generateAndSaveLicense(cal.getTime(), duration, maxDownloads, "测试激活码");
             String fullCode = license.getCodeData() + LicenseConstants.K_SEPARATOR + license.getCodeSignature();
             return R.ok("激活码生成成功，请保存！", fullCode);
         } catch (Exception e) {
@@ -112,12 +157,14 @@ public class LicenseController {
             licenseService.updateLicense(newLicense); // 更新激活码 K 的状态
 
             // 7. 颁发 License Token T
-            String tokenPayload = String.format("{\"license\":%d,\"hash\":\"%s\",\"expiry\":\"%s\"}",
-                    newLicense.getId(), newLicense.getBoundHardwareHash(), tokenExpiry.toString());
+            JSONObject payload = new JSONObject();
+            payload.put("hash", hardwareHash);
+            payload.put("expiry", tokenExpiry.getTime());
+            payload.put("serverTime", System.currentTimeMillis());
+            String encryptedToken = AESUtil.encrypt(payload.toJSONString(), LicenseConstants.CLIENT_SIDE_AES_KEY);
 
-            String encryptedTokenT = AESUtil.encrypt(tokenPayload, LicenseConstants.CLIENT_SIDE_AES_KEY);
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-            return R.ok(encryptedTokenT,"激活成功！授权时间已更新到：" + sdf.format(tokenExpiry));
+            return R.ok(encryptedToken,"激活成功！授权时间已更新到：" + sdf.format(tokenExpiry));
 
         } catch (Exception e) {
             log.error("activate license error", e);
@@ -146,6 +193,11 @@ public class LicenseController {
             if (!Objects.equals(activeLicense.getBoundHardwareHash(), hardwareHash)) {
                 // 理论上不应该发生，但作为安全检查保留
                 return R.ok(false);
+            }
+
+            if (activeLicense.getIsActive() == 2) {
+                log.warn("指纹为 {} 的设备尝试使用已被吊销的授权。", hardwareHash);
+                return R.ok(false); // 即使没过期，状态为2也不允许通过
             }
 
             // b. 以数据库记录的 TokenExpiryDate 为准进行时效性检查
@@ -221,6 +273,45 @@ public class LicenseController {
             return R.ok(null,"次数扣减成功，允许下载");
         } else {
             return R.fail("下载次数已用尽或授权过期！");
+        }
+    }
+
+    /**
+     * 删除激活码
+     */
+    @PreAuthorize("@ss.hasPermi('system:license:remove')") // 建议增加 RuoYi 权限控制
+    @DeleteMapping("/remove/{id}")
+    public R<Void> remove(@PathVariable Long id) {
+        try {
+            licenseService.removeLicense(id);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail("操作失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 吊销激活码
+     */
+    @PreAuthorize("@ss.hasPermi('system:license:revoke')") // 建议增加 RuoYi 权限控制
+    @PutMapping("/revoke/{id}")
+    public R<Void> revoke(@PathVariable Long id) {
+        try {
+            licenseService.revokeLicense(id);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail("操作失败：" + e.getMessage());
+        }
+    }
+
+    @PutMapping("/updateRemark")
+    public R<Void> updateRemark(@RequestBody SysLicense sysLicense) {
+        if (sysLicense.getId() == null) return R.fail("ID不能为空");
+        try {
+            licenseService.updateLicenseRemark(sysLicense.getId(), sysLicense.getRemark());
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail("修改失败：" + e.getMessage());
         }
     }
 

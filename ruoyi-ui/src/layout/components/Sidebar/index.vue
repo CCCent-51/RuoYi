@@ -65,7 +65,7 @@
           <div class="art-footer-info">
             <div class="info-item">
               <i class="el-icon-date"></i>
-              <span>到期: {{ licenseStats.tokenExpiryDate || '2026-12-20' }}</span>
+              <span>到期: {{ licenseStats.tokenExpiryDate || '未激活' }}</span>
             </div>
             <div class="info-item">
               <i class="el-icon-download"></i>

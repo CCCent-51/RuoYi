@@ -1,12 +1,11 @@
 package com.ruoyi.system.mapper;
 
-import com.ruoyi.common.core.domain.SysLicense;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.system.domain.SysLicense;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
 
-
-public interface LicenseMapper {
+public interface LicenseMapper extends BaseMapper<SysLicense> {
 
     // 根据 CodeData 查找许可证 (K 的数据段)
     SysLicense findByCodeData(@Param("codeData") String codeData);
@@ -15,7 +14,7 @@ public interface LicenseMapper {
 
     SysLicense findById(@Param("licenseId") long licenseId);
 
-    void updateById(SysLicense license);
+    int updateById(SysLicense license);
 
     SysLicense findActiveByHardwareHash(@Param("hardwareHash") String hardwareHash, @Param("isActive") int isActive);
 }

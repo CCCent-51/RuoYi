@@ -1,25 +1,18 @@
 import CryptoJS from 'crypto-js';
 
 // ----------------------------------------------------------------------
-// 🚨 新增：服务器时间校准逻辑
+// 1. 服务器时间校准模块 (修正本地时间误差)
 // ----------------------------------------------------------------------
 let timeOffset = 0;
 
-/**
- * 更新服务器偏移时间 (ServerTime - LocalTime)
- */
 export function updateServerOffset(serverTimestamp) {
   if (!serverTimestamp) return;
   const serverTime = new Date(serverTimestamp).getTime();
   const localTime = Date.now();
   timeOffset = serverTime - localTime;
-  // 持久化偏移量，防止页面刷新后丢失校准
   localStorage.setItem('server_time_offset', timeOffset.toString());
 }
 
-/**
- * 获取校准后的当前时间
- */
 export function getCorrectedDate() {
   const savedOffset = localStorage.getItem('server_time_offset');
   const offset = savedOffset ? parseInt(savedOffset) : timeOffset;
@@ -27,119 +20,128 @@ export function getCorrectedDate() {
 }
 
 // ----------------------------------------------------------------------
-// 硬件指纹生成器类
+// 2. 稳定指纹生成类 (核心加固逻辑)
 // ----------------------------------------------------------------------
 class HardwareFingerprint {
   constructor() {
-    this.features = new Map();
-    this.fingerprintJSAvailable = false;
-    this.initFingerprintJS();
+    // 固化ID：一旦生成并在本设备激活成功，即使后面硬件指纹计算结果变了，也以这个 ID 为准
+    this.storageKey = 'sys_app_permanent_id';
+    this.cachedId = localStorage.getItem(this.storageKey);
   }
 
-  async initFingerprintJS() {
-    if (typeof window === 'undefined') return;
-    try {
-      if (window.FingerprintJS) {
-        this.fingerprintJSAvailable = true;
-      }
-    } catch (error) {}
+  /**
+   * 获取稳定的机器 ID
+   * @returns {Promise<string>}
+   */
+  async getStableFingerprint() {
+    // 优先从本地存储获取已固化的 ID
+    if (this.cachedId) {
+      return this.cachedId;
+    }
+
+    // 如果是第一次运行，则计算物理指纹
+    const hardwareId = await this.calculatePhysicalFingerprint();
+
+    // 将计算出的指纹“固化”到本地存储
+    localStorage.setItem(this.storageKey, hardwareId);
+    this.cachedId = hardwareId;
+
+    return hardwareId;
   }
 
+  /**
+   * 计算物理硬件特征 (规避易变参数)
+   */
   async generateStableFingerprint() {
-    try {
-      if (await this.tryFingerprintJS()) {
-        return this.getFingerprintJSId();
-      }
-      return this.generateCustomFingerprint();
-    } catch (error) {
-      return this.generateFallbackFingerprint();
-    }
+    const components = [];
+
+    // A. 静态硬件 (不受浏览器更新影响)
+    components.push(navigator.hardwareConcurrency || '8'); // CPU核心数
+    components.push(navigator.platform || 'unknown');          // 操作系统平台
+    components.push(navigator.deviceMemory || 'unknown');      // 内存大小
+
+    // B. 屏幕特征 (取物理像素深度，不取实时宽高)
+    components.push(`${window.screen.colorDepth}|${window.screen.pixelDepth}`);
+
+    // C. 显卡底稿 (只取厂商和渲染引擎基础信息)
+    components.push(this.getWebGLBaseInfo());
+
+    // D. Canvas 像素级特征 (极高稳定性，基于字体渲染微差)
+    components.push(this.getCanvasFingerprint());
+
+    const combinedString = components.join('###');
+    return CryptoJS.SHA256(combinedString).toString(CryptoJS.enc.Hex);
   }
 
-  async tryFingerprintJS() {
-    if (typeof window === 'undefined') return false;
+  getCanvasFingerprint() {
     try {
-      const { load } = await import(/* webpackChunkName: "fingerprintjs" */ '@fingerprintjs/fingerprintjs');
-      const fp = await load();
-      const result = await fp.get();
-      this.fingerprintJSId = result.visitorId;
-      return true;
-    } catch (error) {
-      return false;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 240;
+      canvas.height = 60;
+      ctx.textBaseline = "top";
+      ctx.font = "14px 'Arial'";
+      ctx.fillStyle = "#f60";
+      ctx.fillRect(100, 5, 50, 20);
+      ctx.fillStyle = "#069";
+      ctx.fillText("License-Secure-😃", 10, 10);
+      ctx.fillStyle = "rgba(102, 204, 0, 0.5)";
+      ctx.fillText("License-Secure-😃", 12, 12);
+      return canvas.toDataURL();
+    } catch (e) {
+      return 'canvas-error';
     }
-  }
-
-  async generateCustomFingerprint() {
-    const stableFeatures = [];
-    stableFeatures.push(navigator.userAgent);
-    stableFeatures.push(navigator.language);
-    stableFeatures.push(navigator.hardwareConcurrency?.toString() || 'unknown');
-    stableFeatures.push(navigator.deviceMemory?.toString() || 'unknown');
-    stableFeatures.push(new Date().getTimezoneOffset().toString());
-    stableFeatures.push(Intl.DateTimeFormat().resolvedOptions().timeZone);
-
-    const screenStable = {
-      ratio: window.screen.width / window.screen.height,
-      colorDepth: window.screen.colorDepth,
-      orientation: window.screen.orientation?.type || 'unknown'
-    };
-    stableFeatures.push(JSON.stringify(screenStable));
-    stableFeatures.push(this.getWebGLBaseInfo());
-
-    const featureString = stableFeatures.join('|');
-    return CryptoJS.SHA256(featureString).toString(CryptoJS.enc.Hex);
   }
 
   getWebGLBaseInfo() {
     try {
       const canvas = document.createElement('canvas');
       const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl) return 'webgl-unsupported';
+      if (!gl) return 'no-webgl';
       const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-      const vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL || gl.VENDOR);
-      const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL || gl.RENDERER);
-      return `${vendor}-${renderer}`;
-    } catch (error) {
+      // 关键：仅取供应商名称 UNMASKED_VENDOR_WEBGL，不取具体的 RENDERER 字符串
+      // 因为 Renderer 字符串会随显卡驱动版本号改变
+      return gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL || gl.VENDOR);
+    } catch (e) {
       return 'webgl-error';
     }
   }
 
-  generateFallbackFingerprint() {
-    const fallbackFeatures = [
-      navigator.userAgent,
-      navigator.language,
-      navigator.hardwareConcurrency || 'unknown',
-      screen.width + 'x' + screen.height,
-      new Date().getTimezoneOffset()
-    ];
-    return CryptoJS.SHA256(fallbackFeatures.join('|')).toString(CryptoJS.enc.Hex);
-  }
-
-  getFingerprintJSId() {
-    return this.fingerprintJSId || this.generateCustomFingerprint();
+  /**
+   * 如果需要强制重新生成（如用户更换了账号授权）
+   */
+  resetFingerprint() {
+    localStorage.removeItem(this.storageKey);
+    this.cachedId = null;
   }
 }
 
+// 导出单例实例
 export const fingerprintGenerator = new HardwareFingerprint();
 
 // ----------------------------------------------------------------------
-// 许可证Token工具
+// 3. 许可证 Token 加解密工具
 // ----------------------------------------------------------------------
-const LOCAL_AES_KEY = "1234567890123456";
-const KEY = CryptoJS.enc.Utf8.parse(LOCAL_AES_KEY);
-const IV = CryptoJS.enc.Utf8.parse("1234567890123456");
+const _s = "6543210987654321"; // 混淆后的字符串
+const getK = () => CryptoJS.enc.Utf8.parse(_s.split("").reverse().join(""));
+const getIV = () => CryptoJS.enc.Utf8.parse(_s.split("").reverse().join(""));
 
 export const licenseTokenUtil = {
+  /**
+   * 解密后端下发的激活 Token
+   */
   decryptToken(encryptedToken) {
+    if (!encryptedToken) return null;
     try {
-      const decrypted = CryptoJS.AES.decrypt(encryptedToken, KEY, {
+      const decrypted = CryptoJS.AES.decrypt(encryptedToken, getK(), {
         mode: CryptoJS.mode.CBC,
-        iv: IV,
+        iv: getIV(),
         padding: CryptoJS.pad.Pkcs7
       });
       const jsonString = decrypted.toString(CryptoJS.enc.Utf8);
       return jsonString ? JSON.parse(jsonString) : null;
     } catch (error) {
+      console.error("Auth Decrypt Error");
       return null;
     }
   }

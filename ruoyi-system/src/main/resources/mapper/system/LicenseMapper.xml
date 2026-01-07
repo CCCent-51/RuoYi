@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.LicenseMapper">
 
-    <resultMap type="com.ruoyi.common.core.domain.SysLicense" id="SysLicenseResult">
+    <resultMap type="com.ruoyi.system.domain.SysLicense" id="SysLicenseResult">
         <id     property="id"                   column="id" />
         <result property="codeData"             column="code_data" />
         <result property="codeSignature"        column="code_signature" />
@@ -12,6 +12,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="durationDays"         column="duration_days" />
         <result property="productId"            column="product_id" />
         <result property="boundHardwareHash"    column="bound_hardware_hash" />
+        <result property="licenseCode"    column="license_code" />
         <result property="isActive"             column="is_active" />
         <result property="activationDate"       column="activation_date" />
         <result property="tokenExpiryDate"      column="token_expiry_date" />
@@ -24,7 +25,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="remainingDownloads"   column="remaining_downloads" />
     </resultMap>
 
-    <insert id="save" parameterType="com.ruoyi.common.core.domain.SysLicense"
+    <sql id="licese">
+        id, code_data, code_signature, activation_expiry_date, duration_days,
+            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
+            create_by, create_time, update_by, update_time, remark, max_downloads, remaining_downloads
+    </sql>
+
+    <insert id="save" parameterType="com.ruoyi.system.domain.SysLicense"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sys_license (
             code_data,
@@ -53,7 +60,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                  )
     </insert>
 
-    <update id="updateById" parameterType="com.ruoyi.common.core.domain.SysLicense">
+    <update id="updateById" parameterType="com.ruoyi.system.domain.SysLicense">
         UPDATE `sys_license`
         <set>
             <if test="codeData != null and codeData != ''">
@@ -114,9 +121,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="findByCodeData" parameterType="String" resultMap="SysLicenseResult">
         SELECT
-            id, code_data, code_signature, activation_expiry_date, duration_days,
-            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
-            create_by, create_time, update_by, update_time, remark
+            <include refid="licese"/>
         FROM sys_license
         WHERE code_data = #{codeData}
             LIMIT 1
@@ -124,18 +129,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="findById" parameterType="Long" resultMap="SysLicenseResult">
         SELECT
-            id, code_data, code_signature, activation_expiry_date, duration_days,
-            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
-            create_by, create_time, update_by, update_time, remark
+            <include refid="licese"/>
         FROM sys_license
         WHERE id = #{licenseId}
     </select>
 
     <select id="findActiveByHardwareHash" resultMap="SysLicenseResult">
         SELECT
-            id, code_data, code_signature, activation_expiry_date, duration_days,
-            product_id, bound_hardware_hash, is_active, activation_date, token_expiry_date,
-            create_by, create_time, update_by, update_time, remark, max_downloads, remaining_downloads
+            <include refid="licese"/>
         FROM sys_license
         WHERE
             bound_hardware_hash = #{hardwareHash}

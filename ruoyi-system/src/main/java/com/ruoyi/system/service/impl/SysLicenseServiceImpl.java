@@ -1,9 +1,11 @@
 package com.ruoyi.system.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.constant.LicenseConstants;
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.SysLicense;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.system.domain.SysLicense;
 import com.ruoyi.common.core.domain.request.ActivationRequest;
 import com.ruoyi.common.core.domain.response.ActivationResponse;
 import com.ruoyi.common.utils.aes.AESUtil;
@@ -29,7 +31,7 @@ public class SysLicenseServiceImpl {
     /**
      * 生成带下载限制的激活码
      */
-    public SysLicense generateAndSaveLicense(Date expiryDate, int durationDays, int maxDownloads) throws Exception {
+    public SysLicense generateAndSaveLicense(Date expiryDate, int durationDays, int maxDownloads, String remark) throws Exception {
         // 1. 构造 Data 元数据
         String uniqueId = java.util.UUID.randomUUID().toString();
         Map<String, Object> dataMap = new HashMap<>();
@@ -56,6 +58,7 @@ public class SysLicenseServiceImpl {
         // [新增] 初始化下载次数
         license.setMaxDownloads(maxDownloads);
         license.setRemainingDownloads(maxDownloads); // 初始时，剩余 = 总量
+        license.setRemark(remark);
 
         licenseMapper.save(license);
 
@@ -223,5 +226,45 @@ public class SysLicenseServiceImpl {
                 .remainingDownloads(license.getRemainingDownloads()) // [新增]
                 .build();
         return R.ok(response);
+    }
+
+    /**
+     * 吊销/禁用许可证
+     *
+     * @param id       数据库ID
+     */
+    public void revokeLicense(Long id) {
+        SysLicense license = licenseMapper.findById(id);
+        if (license != null) {
+            // 将状态设为 2，表示永久禁用
+            license.setIsActive(2);
+            String username = SecurityUtils.getUsername();
+            license.setUpdateBy(username);
+            license.setUpdateTime(new Date());
+            license.setRemark(license.getRemark() + " [已吊销]");
+            licenseMapper.updateById(license);
+            log.warn("许可证 ID: {} 已被管理员吊销。", id);
+        }
+    }
+
+    public List<SysLicense> selectLicenseList(LambdaQueryWrapper<SysLicense> wrapper) {
+        List<SysLicense> sysLicenses = licenseMapper.selectList(wrapper);
+        if (sysLicenses != null) {
+            return sysLicenses;
+        }
+        return new ArrayList<>();
+    }
+
+    public void removeLicense(Long id) {
+        licenseMapper.deleteById(id);
+    }
+
+    public void updateLicenseRemark(Long id, String remark) {
+        SysLicense license = licenseMapper.findById(id);
+        if (license != null) {
+            license.setRemark(remark);
+            license.setUpdateTime(new Date());
+            licenseMapper.updateById(license);
+        }
     }
 }

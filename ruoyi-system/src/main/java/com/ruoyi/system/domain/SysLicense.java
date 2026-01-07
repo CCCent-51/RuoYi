@@ -1,19 +1,23 @@
-package com.ruoyi.common.core.domain;
+package com.ruoyi.system.domain;
 
 import java.io.Serializable;
 import java.util.Date;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
  * 许可证表 sys_license
  *
  * @author ruoyi
  */
+@TableName(value = "sys_license")
 public class SysLicense implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    @TableId(type = IdType.AUTO)
     private Long id;
 
     /** K 的 Data 部分 (Base64编码的元数据) */
