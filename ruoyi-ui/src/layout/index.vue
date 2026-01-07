@@ -88,31 +88,27 @@ export default {
 /* --- 全局主题个性化定制方案 --- */
 
 /* 1. 核心配色变量定义 (增加层级感) */
-/* 逻辑：Nav 颜色比 Sidebar 稍浅 5%，文字对比度增强 */
-.theme-light  { --nav-bg: #ffffff; --nav-text: #333; --menu-text: #666; --menu-active: #f0f7ff; }
-.theme-dark   { --nav-bg: #3a4b5f; --nav-text: #ffffff; --menu-text: #afbac7; --menu-active: rgba(24, 144, 255, 0.15); }
-.theme-black  { --nav-bg: #142334; --nav-text: #ffffff; --menu-text: #a6adb4; --menu-active: rgba(255, 255, 255, 0.1); }
-.theme-purple { --nav-bg: #261245; --nav-text: #ffffff; --menu-text: #b1a0cf; --menu-active: rgba(138, 43, 226, 0.2); }
-.theme-sea    { --nav-bg: #f5f8ff; --nav-text: #003a8c; --menu-text: #597ef7; --menu-active: #e6f7ff; }
-.theme-green  { --nav-bg: #244d3f; --nav-text: #ffffff; --menu-text: #a7c4ba; --menu-active: rgba(66, 185, 131, 0.15); }
-.theme-orange { --nav-bg: #5d320a; --nav-text: #ffffff; --menu-text: #d4b59a; --menu-active: rgba(255, 165, 0, 0.15); }
+/* --- 七彩光谱主题变量定义 --- */
+// 赤 (Red)
+.theme-red    { --nav-bg: #a21010; --nav-text: #ffffff; --menu-text: #ffcccc; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #fff5f5; --theme-rgb: 162, 16, 16; }
+// 橙 (Orange)
+.theme-orange { --nav-bg: #d46b08; --nav-text: #ffffff; --menu-text: #ffe7ba; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #fffbe6; --theme-rgb: 212, 107, 8; }
+// 黄 (Yellow)
+.theme-yellow { --nav-bg: #ad8b00; --nav-text: #ffffff; --menu-text: #fffbe6; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #fffdf0; --theme-rgb: 173, 139, 0; }
+// 绿 (Green)
+.theme-green  { --nav-bg: #1b3d32; --nav-text: #ffffff; --menu-text: #a7c4ba; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f2f7f2; --theme-rgb: 27, 61, 50; }
+// 蓝 (Blue)
+.theme-sea    { --nav-bg: #1890ff; --nav-text: #ffffff; --menu-text: #e6f7ff; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f0f5ff; --theme-rgb: 24, 144, 255; }
+// 靛 (Indigo) - 新增
+.theme-indigo { --nav-bg: #2f54eb; --nav-text: #ffffff; --menu-text: #adc6ff; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f0f2ff; --theme-rgb: 47, 84, 235; }
+// 紫 (Purple)
+.theme-purple { --nav-bg: #512da8; --nav-text: #ffffff; --menu-text: #d1c4e9; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f5f3f7; --theme-rgb: 81, 45, 168; }
 
-.theme-light, .theme-sea {
-  --breadcrumb-text: #97a8be;   /* 浅灰 */
-  --breadcrumb-active: #333333; /* 深黑 */
+/* 统一应用深色模式文字判断 */
+.theme-red, .theme-orange, .theme-yellow, .theme-green, .theme-sea, .theme-indigo, .theme-purple {
+  --breadcrumb-text: rgba(255, 255, 255, 0.7);
+  --breadcrumb-active: #ffffff;
 }
-/* --- 2. 深色主题：文字用浅色/白色 --- */
-.theme-dark, .theme-black, .theme-purple, .theme-green, .theme-orange {
-  --breadcrumb-text: rgba(255, 255, 255, 0.65); /* 半透明白 */
-  --breadcrumb-active: #ffffff;                 /* 纯白 */
-}
-.theme-light  { --app-main-bg: #f0f2f5; }
-.theme-sea    { --app-main-bg: #f5f8ff; }
-.theme-dark   { --app-main-bg: #f0f2f5; }
-.theme-purple { --app-main-bg: #f5f3f7; }
-.theme-green  { --app-main-bg: #f2f7f2; }
-.theme-orange { --app-main-bg: #f7f4f0; }
-.theme-black  { --app-main-bg: #f0f2f5; }
 
 /* 顺便优化一下这些主题下 Navbar 的文字颜色 */
 .theme-light, .theme-sea { --nav-text: #333; }

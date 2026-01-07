@@ -86,7 +86,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="45"></el-table-column>
-        <el-table-column prop="sessionId" label="会话ID" width="120" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="id" label="会话ID" width="120" show-overflow-tooltip></el-table-column>
         <el-table-column prop="domain" label="域名" width="150" show-overflow-tooltip></el-table-column>
         <el-table-column label="IP" width="140">
           <template slot-scope="scope">
@@ -683,7 +683,38 @@ export default {
 .card-footer-info { display: flex; justify-content: space-between; margin-top: 30px; }
 .info-block .label { font-size: 9px; color: rgba(255,255,255,0.5); text-transform: uppercase; }
 .info-block .value { font-size: 13px; font-weight: 600; }
-
+.pop-content {
+  font-size: 12px;
+}
+.data-item {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #eee;
+}
+.data-item:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.data-item-header {
+  font-weight: bold;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 4px;
+}
+.pop-kv .k {
+  background: #f9f9f9;
+  padding: 2px 8px;
+  width: 80px;
+  color: #999;
+  border-right: 1px solid #f0f0f0;
+}
+.pop-kv .v {
+  padding: 2px 8px;
+  color: #333;
+  flex: 1;
+  word-break: break-all;
+}
 .step-list-container { display: flex; flex-direction: column; gap: 8px; width: 200px; }
 .step-btn-vertical { width: 100%; justify-content: space-between; margin: 0 !important; }
 </style>

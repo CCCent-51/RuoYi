@@ -58,43 +58,47 @@ export default {
   transition: background-color 0.3s; // 增加平滑切换效果
 
   /* 核心：根据主题类名分发颜色 */
+  /* --- 七彩光谱主题 (赤橙黄绿蓝靛紫) --- */
 
-  // 1. 极简白
-  &.theme-light {
-    background-color: #ffffff !important;
-    .sidebar-title { color: #333 !important; }
-  }
-
-  // 2. 深邃蓝
-  &.theme-dark {
-    background-color: #304156 !important;
+  // 1. 赤 (theme-red) - 保持深红，质感高级
+  &.theme-red {
+    background-color: #a21010 !important;
     .sidebar-title { color: #ffffff !important; }
   }
 
-  // 3. 酷炫黑
-  &.theme-black {
-    background-color: #001529 !important;
-    .sidebar-title { color: #ffffff !important; }
-  }
-
-  // 4. 午夜紫
-  &.theme-purple {
-    background-color: #1a0b2e !important;
-    .sidebar-title { color: #ffffff !important; }
-  }
-
-  &.theme-sea {
-    background-color: #f0f5ff !important;
-    .sidebar-title { color: #003a8c !important; }
-  }
-
-  &.theme-green {
-    background-color: #1b3d32 !important;
-    .sidebar-title { color: #ffffff !important; }
-  }
-
+  // 2. 橙 (theme-orange) - 调亮，不再是深褐色
   &.theme-orange {
-    background-color: #4d2600 !important;
+    background-color: #d46b08 !important; // 橙色
+    .sidebar-title { color: #ffffff !important; }
+  }
+
+  // 3. 黄 (theme-yellow) - 采用明黄色，注意：这里文字用深色才清晰
+  &.theme-yellow {
+    background-color: #ad8b00 !important; // 明黄
+    .sidebar-title { color: #333333 !important; } // 黄色背景配深色字
+  }
+
+  // 4. 绿 (theme-green) - 翠绿色，比之前的森野绿更明亮
+  &.theme-green {
+    background-color: #1b3d32 !important; // 翠绿
+    .sidebar-title { color: #ffffff !important; }
+  }
+
+  // 5. 蓝 (theme-sea) - 标准海港蓝
+  &.theme-sea {
+    background-color: #1890ff !important; // 蓝
+    .sidebar-title { color: #ffffff !important; }
+  }
+
+  // 6. 靛 (theme-indigo) - [新增] 介于蓝紫之间的高级色
+  &.theme-indigo {
+    background-color: #2f54eb !important; // 靛青
+    .sidebar-title { color: #ffffff !important; }
+  }
+
+  // 7. 紫 (theme-purple) - 标准紫罗兰
+  &.theme-purple {
+    background-color: #512da8 !important; // 紫
     .sidebar-title { color: #ffffff !important; }
   }
 

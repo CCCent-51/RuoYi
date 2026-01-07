@@ -269,4 +269,8 @@ public class RedisCache
     public void deleteCacheSetMember(String activeSessionsKey, String sessionId) {
         redisTemplate.opsForSet().remove(activeSessionsKey, sessionId);
     }
+
+    public Long increment(final String key) {
+        return redisTemplate.opsForValue().increment(key);
+    }
 }

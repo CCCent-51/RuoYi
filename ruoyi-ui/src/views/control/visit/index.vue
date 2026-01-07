@@ -28,7 +28,7 @@
           <div class="col-meta">
             <div class="meta-id">
               <span class="label">编号:</span>
-              <span class="val">{{ user.sessionId.split('-')[1] || user.sessionId.slice(-4) }}</span>
+              <span class="val">{{ user.id }}</span>
             </div>
             <div class="meta-time">{{ user.relativeTime }}前</div>
           </div>
@@ -584,6 +584,8 @@ export default {
 
     // 更新用户列表
     updateUserList(data) {
+
+      console.log("data",data)
       // 先校验入参是否有效
       if (!data || typeof data !== 'object') {
         console.warn('updateUserList入参无效：', data);

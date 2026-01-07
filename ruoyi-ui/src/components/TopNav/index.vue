@@ -3,6 +3,10 @@
     :default-active="activeMenu"
     mode="horizontal"
     @select="handleSelect"
+    :background-color="currentNavTheme.bgColor"
+    :text-color="currentNavTheme.textColor"
+    :active-text-color="theme"
+    class="topmenu-el-menu"
   >
     <template v-for="(item, index) in topMenus">
       <el-menu-item :style="{'--theme': theme}" :index="item.path" :key="index" v-if="index < visibleNumber">
@@ -50,6 +54,24 @@ export default {
   computed: {
     theme() {
       return this.$store.state.settings.theme
+    },
+    sideTheme() {
+      return this.$store.state.settings.sideTheme;
+    },
+    currentNavTheme() {
+      const themeMap = {
+        'theme-light':  { bgColor: '#ffffff', textColor: '#666666' },
+        'theme-dark':   { bgColor: '#304156', textColor: '#bfcbd9' },
+        'theme-black':  { bgColor: '#000000', textColor: '#bfcbd9' },
+        'theme-red':    { bgColor: '#a21010', textColor: '#ffffff' }, // 赤
+        'theme-orange': { bgColor: '#d46b08', textColor: '#ffffff' }, // 橙
+        'theme-yellow': { bgColor: '#ad8b00', textColor: '#333333' }, // 黄 (深色字)
+        'theme-green':  { bgColor: '#1b3d32', textColor: '#ffffff' }, // 绿
+        'theme-sea':    { bgColor: '#1890ff', textColor: '#ffffff' }, // 蓝
+        'theme-indigo': { bgColor: '#2f54eb', textColor: '#ffffff' }, // 靛
+        'theme-purple': { bgColor: '#512da8', textColor: '#ffffff' }  // 紫
+      };
+      return themeMap[this.sideTheme] || themeMap['theme-light'];
     },
     // 顶部显示菜单
     topMenus() {
@@ -167,27 +189,41 @@ export default {
 </script>
 
 <style lang="scss">
+.el-menu.el-menu--horizontal {
+  border-bottom: none !important;
+}
 .topmenu-container.el-menu--horizontal > .el-menu-item {
-  float: left;
   height: 50px !important;
   line-height: 50px !important;
-  color: #999093 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
+  padding: 0 12px !important;
+  margin: 0 5px !important;
+  background-color: transparent !important;
+  transition: all 0.3s;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important; /* 悬浮时微亮 */
+  }
 }
 
-.topmenu-container.el-menu--horizontal > .el-menu-item.is-active, .el-menu--horizontal > .el-submenu.is-active .el-submenu__title {
-  border-bottom: 2px solid #{'var(--theme)'} !important;
-  color: #303133;
+.topmenu-container.el-menu--horizontal > .el-menu-item.is-active,
+.el-menu--horizontal > .el-submenu.is-active .el-submenu__title {
+  border-bottom: 3px solid #ffffff !important; /* 亮色主题建议用白色下划线 */
+  font-weight: bold;
+  /* 如果是白色主题(theme-light)，下划线改为主体色 */
+  .theme-light & {
+    border-bottom-color: var(--theme) !important;
+  }
 }
 
 /* submenu item */
 .topmenu-container.el-menu--horizontal > .el-submenu .el-submenu__title {
-  float: left;
   height: 50px !important;
   line-height: 50px !important;
-  color: #999093 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
+  padding: 0 10px !important;
+  margin: 0 5px !important;
+}
+
+::v-deep .el-submenu__title:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
 }
 </style>

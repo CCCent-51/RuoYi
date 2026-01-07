@@ -8,6 +8,7 @@ import java.util.Map;
 @Data
 public class TrackDataDTO {
     // 基础信息（来自user_session）
+    private Long id;
     private String sessionId;       // 会话ID（替代原id）
     private String domain;          // 域名（domain_url）
     private String ip;              // IP（user_ip）

@@ -92,10 +92,11 @@ export default {
 .login-wrapper {
   height: 100vh;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
   background-image: url("../assets/images/login-background.jpg");
   background-size: cover;
+  padding-right: 10%;
 }
 .login-card {
   background: rgba(255, 255, 255, 0.1);

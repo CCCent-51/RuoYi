@@ -227,74 +227,21 @@ export default {
   overflow: hidden;
 
   // 主题配色逻辑
-  &.theme-light {
-    background-color: #ffffff !important;
-    --menu-text: #666;
-    ::v-deep .el-menu { background-color: #ffffff !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #333 !important; }
-    .label { color: #666; }
-    .value { color: #111; }
-    .art-trigger { background: rgba(0,0,0,0.04); }
-  }
-
-  &.theme-dark {
-    --menu-text: #abb1ba;
-    background-color: #304156 !important;
-    ::v-deep .el-menu { background-color: #304156 !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #bfcbd9 !important; }
-    .label { color: #abb1ba; }
+  &.theme-red, &.theme-orange, &.theme-yellow, &.theme-green, &.theme-sea, &.theme-indigo, &.theme-purple {
+    .label { color: var(--menu-text); }
     .value { color: #ffffff; }
-    .art-trigger { background: rgba(255,255,255,0.08); }
+    .art-trigger { background: rgba(255, 255, 255, 0.08); }
+    ::v-deep .el-menu { background-color: var(--nav-bg) !important; border: none; }
+    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: var(--menu-text) !important; }
   }
 
-  &.theme-black {
-    --menu-text: #abb1ba;
-    background-color: #001529 !important;
-    ::v-deep .el-menu { background-color: #001529 !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #bfcbd9 !important; }
-    .label { color: #abb1ba; }
-    .value { color: #ffffff; }
-    .art-trigger { background: rgba(255,255,255,0.08); }
-  }
-
-  &.theme-purple {
-    --menu-text: #c0b3d8;
-    background-color: #1a0b2e !important;
-    ::v-deep .el-menu { background-color: #1a0b2e !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #d1c4e9 !important; }
-    .label { color: #c0b3d8; }
-    .value { color: #ffffff; }
-    .art-trigger { background: rgba(255,255,255,0.08); }
-  }
-
-  &.theme-sea {
-    --menu-text: #40a9ff;
-    background-color: #f0f5ff !important;
-    ::v-deep .el-menu { background-color: #f0f5ff !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #003a8c !important; }
-    .label { color: #40a9ff; }
-    .value { color: #003a8c; }
-  }
-
-  // --- 新增：森野绿 (深色系) ---
-  &.theme-green {
-    --menu-text: #95de64;
-    background-color: #1b3d32 !important;
-    ::v-deep .el-menu { background-color: #1b3d32 !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #d9f7be !important; }
-    .label { color: #95de64; }
-    .value { color: #ffffff; }
-  }
-
-  // --- 新增：霞光橙 (深色系/暖色) ---
-  &.theme-orange {
-    --menu-text: #ffbb96;
-    background-color: #4d2600 !important;
-    ::v-deep .el-menu { background-color: #4d2600 !important; border: none; }
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title { color: #ffd8bf !important; }
-    .label { color: #ffbb96; }
-    .value { color: #ffffff; }
-  }
+  &.theme-red    { background-color: #a21010 !important; }
+  &.theme-orange { background-color: #d46b08 !important; }
+  &.theme-yellow { background-color: #ad8b00 !important; }
+  &.theme-green  { background-color: #1b3d32 !important; }
+  &.theme-sea    { background-color: #1890ff !important; }
+  &.theme-indigo { background-color: #2f54eb !important; }
+  &.theme-purple { background-color: #512da8 !important; }
 }
 
 .menu-scrollbar { flex: 1; min-height: 0; }

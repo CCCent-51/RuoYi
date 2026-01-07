@@ -5,7 +5,8 @@
     <!-- 追踪数据DTO结果映射：明确字段关联关系，添加注释 -->
     <resultMap id="TrackDataDTOMap" type="com.ruoyi.system.domain.dto.TrackDataDTO">
         <!-- 主键字段：用于MyBatis聚合分组 -->
-        <id column="session_id" property="sessionId" jdbcType="VARCHAR"/>
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="session_id" property="sessionId" jdbcType="VARCHAR"/>
         <!-- 用户会话主表字段 -->
         <result column="domain_url" property="domain" jdbcType="VARCHAR"/>
         <result column="user_ip" property="ip" jdbcType="VARCHAR"/>
@@ -28,6 +29,7 @@
     <!-- 分页查询追踪数据：先主表分页，再关联查询，保证分页准确性 -->
     <select id="queryTrackData" resultMap="TrackDataDTOMap">
         SELECT
+        us.id,
         us.session_id,
         us.domain_url,
         us.user_agent,
@@ -41,6 +43,7 @@
         FROM (
         -- 第一步：主表分页查询，筛选核心数据，提高性能
         SELECT
+        us_inner.id,
         us_inner.session_id,
         us_inner.domain_url,
         us_inner.user_agent,

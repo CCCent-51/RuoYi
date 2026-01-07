@@ -51,12 +51,12 @@ export default {
       sideTheme: this.$store.state.settings.sideTheme,
       showSettings: false,
       sideThemes: [
-        { label: '极简白', value: 'theme-light' },
-        { label: '海港蓝', value: 'theme-sea' },
-        { label: '森野绿', value: 'theme-green' },
+        { label: '赤焰红', value: 'theme-red' },
         { label: '霞光橙', value: 'theme-orange' },
-        { label: '深邃蓝', value: 'theme-dark' },
-        { label: '酷炫黑', value: 'theme-black' },
+        { label: '金沙黄', value: 'theme-yellow' },
+        { label: '森野绿', value: 'theme-green' },
+        { label: '海港蓝', value: 'theme-sea' },
+        { label: '靛青蓝', value: 'theme-indigo' },
         { label: '午夜紫', value: 'theme-purple' }
       ],
       layoutOptions: {
@@ -162,13 +162,13 @@ export default {
         content: ''; position: absolute; left: 0; width: 30%; height: 100%; border-radius: 4px 0 0 4px;
       }
     }
-    .theme-light-preview { background: #f5f7f9; &::before { background: #fff; } }
-    .theme-dark-preview { background: #f5f7f9; &::before { background: #304156; } }
-    .theme-black-preview { background: #f5f7f9; &::before { background: #001529; } }
-    .theme-purple-preview { background: #f5f7f9; &::before { background: #2d004d; } }
-    .theme-sea-preview { background: #f0f5ff; &::before { background: #1890ff; opacity: 0.7; } }
-    .theme-green-preview { background: #f5f7f9; &::before { background: #1b3d32; } }
-    .theme-orange-preview { background: #f5f7f9; &::before { background: #4d2600; } }
+    .theme-red-preview    { background: #fff5f5; &::before { background: #a21010; } }
+    .theme-orange-preview { background: #fffbe6; &::before { background: #d46b08; } }
+    .theme-yellow-preview { background: #fffdf0; &::before { background: #ad8b00; } }
+    .theme-green-preview  { background: #f2f7f2; &::before { background: #1b3d32; } }
+    .theme-sea-preview    { background: #f0f5ff; &::before { background: #1890ff; } }
+    .theme-indigo-preview { background: #f0f2ff; &::before { background: #2f54eb; } }
+    .theme-purple-preview { background: #f5f3f7; &::before { background: #512da8; } }
     span { font-size: 12px; }
   }
 }

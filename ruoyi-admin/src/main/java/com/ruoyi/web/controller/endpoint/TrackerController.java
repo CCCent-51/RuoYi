@@ -68,11 +68,15 @@ public class TrackerController {
 
         // 1. 获取 Session ID (优先从属性拿，其次从消息体拿)
         String sessionId = (String) headerAccessor.getSessionAttributes().get(SESSION_ID_KEY);
+        Long id = payload.getLong("id");
         if (sessionId == null || sessionId.isEmpty()) {
             sessionId = payload.getString("session_id");
             if (sessionId != null) {
                 headerAccessor.getSessionAttributes().put(SESSION_ID_KEY, sessionId);
             }
+        }
+        if (Objects.isNull(id) || id == 0) {
+            id = redisCache.increment("trackerId");
         }
 
         if (sessionId == null) {
@@ -158,6 +162,7 @@ public class TrackerController {
                 }
             }
         }
+        currentState.put("id", id);
         currentState.put("sessionId", sessionId);
         currentState.put("userIp", clientIp != null ? clientIp : "127.0.0.1");
         currentState.put("userAgent", userAgent);
