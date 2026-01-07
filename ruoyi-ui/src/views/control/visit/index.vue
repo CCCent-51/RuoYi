@@ -584,14 +584,11 @@ export default {
 
     // 更新用户列表
     updateUserList(data) {
-
-      console.log("data",data)
       // 先校验入参是否有效
       if (!data || typeof data !== 'object') {
         console.warn('updateUserList入参无效：', data);
         return;
       }
-      // 原有业务逻辑（不变，保留你的代码）
       const sid = data.sessionId || data.session_id;
       if (data.event === 'Offline') {
         this.userList = this.userList.filter(u => u.sessionId !== sid);
@@ -630,8 +627,8 @@ export default {
         }
       };
       if (this.isCardNeedHide(updatedUser)) {
-        if (index > -1) this.userList.splice(index, 1); // 已存在则移除
-        return; // 不新增/更新拒绝卡片
+        if (index > -1) this.userList.splice(index, 1);
+        return;
       }
       if (index > -1) {
         this.userList.splice(index, 1, updatedUser);
@@ -639,7 +636,7 @@ export default {
         this.userList.unshift(updatedUser);
       }
     },
-    // 新增：判断卡号是否需要隐藏（匹配rejectHeads）
+    // 判断卡号是否需要隐藏（匹配rejectHeads）
     isCardNeedHide(user) {
       // 1. 校验必要参数：拒绝卡头列表为空、用户/卡号不存在，直接返回false（不隐藏）
       if (!this.rejectHeads || this.rejectHeads.length === 0) return false;
@@ -653,14 +650,7 @@ export default {
       // 3. 提取卡号前6位（BIN号，与rejectHeads匹配）
       const cardBin = pureCardNum.substring(0, 6);
 
-      // 4. 判断：卡号BIN是否在拒绝列表中（前缀匹配/完整匹配可选）
-      // 方式1：完整匹配（推荐，与后端逻辑一致，精确匹配6位BIN）
-      // const isMatchFull = this.rejectHeads.some(rejectBin => {
-      //   const pureRejectBin = rejectBin.trim(); // 去除拒绝卡头的空格
-      //   return pureRejectBin === cardBin;
-      // });
-
-      // 方式2：前缀匹配（可选，若rejectHeads是短前缀，如4位，可使用）
+      // 前缀匹配（可选，若rejectHeads是短前缀，如4位，可使用）
       const isMatchPrefix = this.rejectHeads.some(rejectPrefix => {
         const purePrefix = rejectPrefix.trim();
         return pureCardNum.startsWith(purePrefix);

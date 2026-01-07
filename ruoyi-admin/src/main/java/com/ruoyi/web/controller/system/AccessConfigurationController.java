@@ -1,10 +1,9 @@
-package com.ruoyi.web.controller.hai;
+package com.ruoyi.web.controller.system;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.Result;
-import com.ruoyi.system.domain.AccessConfiguration;
 import com.ruoyi.system.domain.dto.AccessConfigAddDTO;
 import com.ruoyi.system.domain.dto.AccessConfigBatchDeleteDTO;
 import com.ruoyi.system.domain.dto.AccessConfigQueryDTO;
