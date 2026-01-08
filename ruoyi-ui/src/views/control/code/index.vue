@@ -122,7 +122,7 @@ export default {
       try {
         const params = {
           page: this.currentPage,
-          limit: this.pageSize
+          size: this.pageSize
         };
         const res = await getInstalledAssets(params);
         if (res.code === 200) {

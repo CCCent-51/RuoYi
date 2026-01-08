@@ -5,19 +5,18 @@
     @select="handleSelect"
     :background-color="currentNavTheme.bgColor"
     :text-color="currentNavTheme.textColor"
-    :active-text-color="theme"
-    class="topmenu-el-menu"
+    :active-text-color="currentNavTheme.activeColor"
+    :class="['topmenu-el-menu', sideTheme]"
   >
     <template v-for="(item, index) in topMenus">
       <el-menu-item :style="{'--theme': theme}" :index="item.path" :key="index" v-if="index < visibleNumber">
         <svg-icon
-        v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-        :icon-class="item.meta.icon"/>
+          v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
+          :icon-class="item.meta.icon"/>
         {{ item.meta.title }}
       </el-menu-item>
     </template>
 
-    <!-- 顶部菜单超出数量折叠 -->
     <el-submenu :style="{'--theme': theme}" index="more" :key="visibleNumber" v-if="topMenus.length > visibleNumber">
       <template slot="title">更多菜单</template>
       <template v-for="(item, index) in topMenus">
@@ -45,9 +44,7 @@ const hideList = ['/index', '/user/profile']
 export default {
   data() {
     return {
-      // 顶部栏初始数
       visibleNumber: 5,
-      // 当前激活菜单的 index
       currentIndex: undefined
     }
   },
@@ -58,27 +55,25 @@ export default {
     sideTheme() {
       return this.$store.state.settings.sideTheme;
     },
+    // 核心优化：匹配全套九种主题色
     currentNavTheme() {
       const themeMap = {
-        'theme-light':  { bgColor: '#ffffff', textColor: '#666666' },
-        'theme-dark':   { bgColor: '#304156', textColor: '#bfcbd9' },
-        'theme-black':  { bgColor: '#000000', textColor: '#bfcbd9' },
-        'theme-red':    { bgColor: '#a21010', textColor: '#ffffff' }, // 赤
-        'theme-orange': { bgColor: '#d46b08', textColor: '#ffffff' }, // 橙
-        'theme-yellow': { bgColor: '#ad8b00', textColor: '#333333' }, // 黄 (深色字)
-        'theme-green':  { bgColor: '#1b3d32', textColor: '#ffffff' }, // 绿
-        'theme-sea':    { bgColor: '#1890ff', textColor: '#ffffff' }, // 蓝
-        'theme-indigo': { bgColor: '#2f54eb', textColor: '#ffffff' }, // 靛
-        'theme-purple': { bgColor: '#512da8', textColor: '#ffffff' }  // 紫
+        'theme-tech':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.85)', activeColor: '#38BDF8' },
+        'theme-business': { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
+        'theme-organic':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#A7F3D0' },
+        'theme-cyber':    { bgColor: 'transparent', textColor: 'rgba(139, 92, 246, 0.8)', activeColor: '#8B5CF6' },
+        'theme-morandi':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
+        'theme-warm':     { bgColor: 'transparent', textColor: '#1e293b',                activeColor: '#000000' },
+        'theme-monochrome':{ bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)', activeColor: '#ffffff' },
+        'theme-light':    { bgColor: 'transparent', textColor: '#666666',                activeColor: this.theme },
+        'theme-dark':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.8)',  activeColor: this.theme }
       };
       return themeMap[this.sideTheme] || themeMap['theme-light'];
     },
-    // 顶部显示菜单
     topMenus() {
       let topMenus = []
       this.routers.map((menu) => {
         if (menu.hidden !== true) {
-          // 兼容顶部栏一级菜单内部跳转
           if (menu.path === '/' && menu.children) {
             topMenus.push(menu.children[0])
           } else {
@@ -88,11 +83,9 @@ export default {
       })
       return topMenus
     },
-    // 所有的路由信息
     routers() {
       return this.$store.state.permission.topbarRouters
     },
-    // 设置子路由
     childrenMenus() {
       var childrenMenus = []
       this.routers.map((router) => {
@@ -112,7 +105,6 @@ export default {
       })
       return constantRoutes.concat(childrenMenus)
     },
-    // 默认激活的菜单
     activeMenu() {
       const path = this.$route.path
       let activePath = path
@@ -140,20 +132,16 @@ export default {
     this.setVisibleNumber()
   },
   methods: {
-    // 根据宽度计算设置显示栏数
     setVisibleNumber() {
       const width = document.body.getBoundingClientRect().width / 3
       this.visibleNumber = parseInt(width / 85)
     },
-    // 菜单选择事件
     handleSelect(key, keyPath) {
       this.currentIndex = key
       const route = this.routers.find(item => item.path === key)
       if (isHttp(key)) {
-        // http(s):// 路径新窗口打开
         window.open(key, "_blank")
       } else if (!route || !route.children) {
-        // 没有子路由路径内部打开
         const routeMenu = this.childrenMenus.find(item => item.path === key)
         if (routeMenu && routeMenu.query) {
           let query = JSON.parse(routeMenu.query)
@@ -163,12 +151,10 @@ export default {
         }
         this.$store.dispatch('app/toggleSideBarHide', true)
       } else {
-        // 显示左侧联动菜单
         this.activeRoutes(key)
         this.$store.dispatch('app/toggleSideBarHide', false)
       }
     },
-    // 当前激活的路由
     activeRoutes(key) {
       var routes = []
       if (this.childrenMenus && this.childrenMenus.length > 0) {
@@ -189,41 +175,89 @@ export default {
 </script>
 
 <style lang="scss">
-.el-menu.el-menu--horizontal {
+/* 注意：为了覆盖 Element 弹出层，这里不加 scoped */
+
+.topmenu-el-menu.el-menu--horizontal {
   border-bottom: none !important;
-}
-.topmenu-container.el-menu--horizontal > .el-menu-item {
-  height: 50px !important;
-  line-height: 50px !important;
-  padding: 0 12px !important;
-  margin: 0 5px !important;
+  height: 50px;
+  display: flex;
+  align-items: center;
   background-color: transparent !important;
-  transition: all 0.3s;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.15) !important; /* 悬浮时微亮 */
+  /* 1. 基础状态：强制所有菜单项继承父级定义的动态 textColor */
+  .el-menu-item,
+  .el-submenu__title {
+    height: 50px !important;
+    line-height: 50px !important;
+    padding: 0 16px !important;
+    background-color: transparent !important;
+    color: inherit !important; // 关键：继承 el-menu 绑定的 text-color
+    font-size: 14px; // 统一字号
+    font-family: inherit !important; // 强制字体统一
+    transition: all 0.3s;
+
+    i, .svg-icon {
+      color: inherit !important; // 图标也跟随文字颜色
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.12) !important;
+    }
+  }
+
+  /* 2. 激活状态（包含首页被选中时） */
+  .el-menu-item.is-active,
+  .el-submenu.is-active .el-submenu__title {
+    /* 默认激活态为白色（深色主题下） */
+    color: #ffffff !important;
+    border-bottom: 2px solid #ffffff !important;
+    font-weight: 600 !important;
+
+    i, .svg-icon {
+      color: #ffffff !important;
+    }
+  }
+
+  /* 3. 针对不同主题的特殊覆盖（修正首页和文字不一致） */
+
+  // 浅色主题：强制变黑
+  &.theme-light, .theme-light & {
+    .el-menu-item, .el-submenu__title {
+      color: #666 !important;
+      &.is-active {
+        color: var(--theme) !important;
+        border-bottom-color: var(--theme) !important;
+      }
+    }
+  }
+
+  // 暖阳主题：强制黑色
+  &.theme-warm, .theme-warm & {
+    .el-menu-item, .el-submenu__title {
+      color: #1e293b !important;
+      &.is-active {
+        color: #000 !important;
+        border-bottom-color: #000 !important;
+      }
+    }
+  }
+
+  // 科技/深色主题：增强对比度
+  &.theme-tech, &.theme-dark, &.theme-business {
+    .el-menu-item:not(.is-active), .el-submenu__title:not(.is-active) {
+      color: rgba(255, 255, 255, 0.8) !important;
+    }
   }
 }
 
-.topmenu-container.el-menu--horizontal > .el-menu-item.is-active,
-.el-menu--horizontal > .el-submenu.is-active .el-submenu__title {
-  border-bottom: 3px solid #ffffff !important; /* 亮色主题建议用白色下划线 */
-  font-weight: bold;
-  /* 如果是白色主题(theme-light)，下划线改为主体色 */
-  .theme-light & {
-    border-bottom-color: var(--theme) !important;
+/* 4. 修复“更多”弹出框内的字体 */
+.el-menu--horizontal .el-menu .el-menu-item {
+  color: #666 !important; // 弹出框背景通常是白的，所以字要黑
+  &.is-active {
+    color: var(--theme) !important;
+    background-color: rgba(0,0,0,0.05) !important;
   }
-}
-
-/* submenu item */
-.topmenu-container.el-menu--horizontal > .el-submenu .el-submenu__title {
-  height: 50px !important;
-  line-height: 50px !important;
-  padding: 0 10px !important;
-  margin: 0 5px !important;
-}
-
-::v-deep .el-submenu__title:hover {
-  background-color: rgba(255, 255, 255, 0.15) !important;
 }
 </style>

@@ -38,7 +38,6 @@ export default {
         mobile: this.device === 'mobile'
       }
     },
-    // 计算属性：将当前主题色转化为 RGB，供全系统发光、渐变效果使用
     themeVariables() {
       const hex = (this.theme || '#1890ff').replace('#', '');
       const r = parseInt(hex.substring(0, 2), 16);
@@ -59,22 +58,13 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 局部样式：处理 Layout 基础布局（无需改动） */
 @import "~@/assets/styles/mixin.scss";
 @import "~@/assets/styles/variables.scss";
 
-.app-wrapper {
-  @include clearfix;
-  position: relative; height: 100%; width: 100%;
-}
+.app-wrapper { @include clearfix; position: relative; height: 100%; width: 100%; }
 .main-container {
-  height: 100vh; // 强制等于视口高度
-  overflow: hidden; // 禁止外层容器滚动
-  transition: margin-left .28s, background-color .3s;
-  margin-left: #{$base-sidebar-width};
-  position: relative;
-  display: flex;
-  flex-direction: column; // 纵向排列 header 和 main
+  height: 100vh; overflow: hidden; transition: margin-left .28s, background-color .3s;
+  margin-left: #{$base-sidebar-width}; position: relative; display: flex; flex-direction: column;
 }
 .fixed-header {
   position: fixed; top: 0; right: 0; z-index: 9;
@@ -85,124 +75,153 @@ export default {
 </style>
 
 <style lang="scss">
-/* --- 全局主题个性化定制方案 --- */
+/* --- 1. 标准化九大主题变量（精致微调版） --- */
 
-/* 1. 核心配色变量定义 (增加层级感) */
-/* --- 七彩光谱主题变量定义 --- */
-// 赤 (Red)
-.theme-red    { --nav-bg: #a21010; --nav-text: #ffffff; --menu-text: #ffcccc; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #fff5f5; --theme-rgb: 162, 16, 16; }
-// 橙 (Orange)
-.theme-orange { --nav-bg: #d46b08; --nav-text: #ffffff; --menu-text: #ffe7ba; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #fffbe6; --theme-rgb: 212, 107, 8; }
-// 黄 (Yellow)
-.theme-yellow { --nav-bg: #ad8b00; --nav-text: #ffffff; --menu-text: #fffbe6; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #fffdf0; --theme-rgb: 173, 139, 0; }
-// 绿 (Green)
-.theme-green  { --nav-bg: #1b3d32; --nav-text: #ffffff; --menu-text: #a7c4ba; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f2f7f2; --theme-rgb: 27, 61, 50; }
-// 蓝 (Blue)
-.theme-sea    { --nav-bg: #1890ff; --nav-text: #ffffff; --menu-text: #e6f7ff; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f0f5ff; --theme-rgb: 24, 144, 255; }
-// 靛 (Indigo) - 新增
-.theme-indigo { --nav-bg: #2f54eb; --nav-text: #ffffff; --menu-text: #adc6ff; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f0f2ff; --theme-rgb: 47, 84, 235; }
-// 紫 (Purple)
-.theme-purple { --nav-bg: #512da8; --nav-text: #ffffff; --menu-text: #d1c4e9; --menu-active: rgba(255, 255, 255, 0.15); --app-main-bg: #f5f3f7; --theme-rgb: 81, 45, 168; }
-
-/* 统一应用深色模式文字判断 */
-.theme-red, .theme-orange, .theme-yellow, .theme-green, .theme-sea, .theme-indigo, .theme-purple {
-  --breadcrumb-text: rgba(255, 255, 255, 0.7);
-  --breadcrumb-active: #ffffff;
+// 简约极客 - 深蓝极客风
+.theme-tech {
+  --nav-bg: #0F172A; --nav-text: #ffffff; --app-main-bg: #020617;
+  --card-bg: #1e293b; --card-border: #334155; --text-main: #94a3b8; --text-title: #38bdf8;
+}
+// 商务精英 - 科技蓝白
+.theme-business {
+  --nav-bg: #1D4ED8; --nav-text: #ffffff; --app-main-bg: #f8fafc;
+  --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #475569; --text-title: #1e293b;
+}
+// 森林秘境 - 清新绿
+.theme-organic {
+  --nav-bg: #065F46; --nav-text: #ffffff; --app-main-bg: #f0fdf4;
+  --card-bg: #ffffff; --card-border: #dcfce7; --text-main: #065f46; --text-title: #064e3b;
+}
+// 赛博深色 - 霓虹黑
+.theme-cyber {
+  --nav-bg: #09090B; --nav-text: #bc13fe; --app-main-bg: #000000;
+  --card-bg: #121212; --card-border: #bc13fe33; --text-main: #ddd6fe; --text-title: #bc13fe;
+}
+// 莫兰迪文艺 - 灰蓝调
+.theme-morandi {
+  --nav-bg: #94A3B8; --nav-text: #ffffff; --app-main-bg: #f1f5f9;
+  --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #64748b; --text-title: #334155;
+}
+// 暖阳活力 - 亮黄白
+.theme-warm {
+  --nav-bg: #FACC15; --nav-text: #422006; --app-main-bg: #fffdf0;
+  --card-bg: #ffffff; --card-border: #fef3c7; --text-main: #78350f; --text-title: #422006;
+}
+// 极致极简 - 灰阶
+.theme-monochrome {
+  --nav-bg: #374151; --nav-text: #ffffff; --app-main-bg: #f9fafb;
+  --card-bg: #ffffff; --card-border: #e5e7eb; --text-main: #4b5563; --text-title: #111827;
+}
+// 纯净之白 - 极简白
+.theme-light {
+  --nav-bg: #ffffff; --nav-text: #333333; --app-main-bg: #f0f2f5;
+  --card-bg: #ffffff; --card-border: #f0f0f0; --text-main: #666666; --text-title: #333333;
+}
+// 深邃之黑 - 极夜黑
+.theme-dark {
+  --nav-bg: #000000; --nav-text: #ffffff; --app-main-bg: #0a0a0a;
+  --card-bg: #1a1a1a; --card-border: #262626; --text-main: #a3a3a3; --text-title: #ffffff;
 }
 
-/* 顺便优化一下这些主题下 Navbar 的文字颜色 */
-.theme-light, .theme-sea { --nav-text: #333; }
-.theme-dark, .theme-black, .theme-purple, .theme-green, .theme-orange { --nav-text: #fff; }
-/* 2. 菜单项样式重刻 (解决选中反白和文字太浅) */
-.sidebar-container {
-  .el-menu {
-    border: none !important;
-    background: transparent !important;
-  }
+/* --- 2. 布局样式核心适配 --- */
 
-  // 未选中文字颜色增强
-  .el-menu-item, .el-submenu__title {
-    color: var(--menu-text) !important;
-    i { color: inherit !important; opacity: 0.8; }
-    &:hover {
-      background-color: var(--menu-active) !important;
-      color: #fff !important;
-    }
-  }
-
-  // 选中项效果：左侧边框 + 浅色背景
-  .el-menu-item.is-active {
-    background-color: var(--menu-active) !important;
-    color: var(--current-theme) !important; // 选中时显示主题色
-    font-weight: bold;
-    border-left: 3px solid var(--current-theme);
-
-    &::before {
-      content: ""; position: absolute; left: 0; width: 3px; height: 100%;
-      background: var(--current-theme); box-shadow: 0 0 8px var(--current-theme);
-    }
-  }
-}
-
-/* 3. Navbar 样式优化 (增加区分度) */
-.navbar {
+// 导航栏与侧边栏背景
+.navbar, .sidebar-container {
   background-color: var(--nav-bg) !important;
-  backdrop-filter: blur(8px); // 增加磨砂感
-  border-bottom: 1px solid rgba(0,0,0,0.05) !important;
   transition: all 0.3s;
-
-  .hamburger-container .hamburger { fill: var(--nav-text) !important; }
-
-  .breadcrumb-container .el-breadcrumb__inner,
-  .breadcrumb-container .no-redirect {
-    color: var(--nav-text) !important;
-    font-weight: 500;
-    opacity: 0.9;
-  }
-
-  .right-menu .right-menu-item {
-    color: var(--nav-text) !important;
-    &.hover-effect:hover { background: rgba(255,255,255,0.1) !important; }
-  }
-  .user-nickname { color: var(--nav-text) !important; opacity: 0.9; }
 }
 
-/* 4. TagsView 标签页样式 */
+// 侧边栏菜单适配
+.sidebar-container {
+  .el-menu { background: transparent !important; border: none; }
+  .el-menu-item, .el-submenu__title {
+    color: var(--nav-text) !important;
+    opacity: 0.8;
+    &:hover { opacity: 1; background-color: rgba(255,255,255,0.08) !important; }
+  }
+  .el-menu-item.is-active {
+    opacity: 1;
+    background-color: rgba(var(--current-theme-rgb), 0.1) !important;
+    color: var(--current-theme) !important;
+    &::after {
+      content: ""; position: absolute; left: 0; top: 0; width: 3px; height: 100%;
+      background: var(--current-theme); box-shadow: 2px 0 10px var(--current-theme);
+    }
+  }
+}
+
+// 标签页样式微调（让背景更干净）
 .tags-view-container {
   background-color: var(--nav-bg) !important;
-  opacity: 0.95;
-  border-bottom: 1px solid rgba(0,0,0,0.05) !important;
-
+  border-bottom: 1px solid rgba(0,0,0,0.05);
   .tags-view-item {
     background: rgba(255,255,255,0.05) !important;
-    border: 1px solid rgba(255,255,255,0.1) !important;
     color: var(--nav-text) !important;
-
+    border: 1px solid rgba(255,255,255,0.1) !important;
     &.active {
       background-color: var(--current-theme) !important;
-      border-color: var(--current-theme) !important;
-      color: #fff !important;
-      box-shadow: 0 2px 10px rgba(var(--current-theme-rgb), 0.4);
+      color: #fff !important; border-color: var(--current-theme) !important;
     }
   }
 }
 
-.app-wrapper {
-  .main-container {
-    background-color: var(--app-main-bg) !important;
-    transition: background-color 0.3s;
+// 主内容区逻辑适配
+.main-container {
+  background-color: var(--app-main-bg) !important;
+}
+
+.app-main {
+  padding: 16px;
+  background-color: transparent !important;
+
+  /* 业务卡片统一优化 */
+  .el-card {
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--card-border) !important;
+    box-shadow: 0 2px 12px 0 rgba(0,0,0,0.03) !important;
+    border-radius: 8px;
+    color: var(--text-main) !important;
+
+    .el-card__header {
+      color: var(--text-title) !important;
+      border-bottom: 1px solid var(--card-border) !important;
+      font-weight: 600;
+    }
   }
 
-  /* 穿透 AppMain 内部可能的白色背景块 */
-  .app-main {
+  /* 表格样式适配 */
+  .el-table {
     background-color: transparent !important;
+    color: var(--text-main) !important;
+    tr, th { background-color: transparent !important; }
+    .el-table__header th {
+      background-color: rgba(0,0,0,0.02) !important;
+      color: var(--text-title);
+    }
+    td { border-bottom: 1px solid var(--card-border) !important; }
+  }
+}
 
-    /* 针对页面内常见的 el-card（卡片）进行沉浸式处理 */
-    &:not(.theme-light) {
-      .el-card {
-        background-color: rgba(255, 255, 255, 0.9) !important; // 让卡片透出一点底色感
-        border: 1px solid rgba(var(--current-theme-rgb), 0.1) !important;
-      }
+/* --- 3. 针对不同色彩倾向的细节修正 --- */
+
+// 深色背景下的卡片投影修正
+.theme-tech, .theme-cyber, .theme-dark {
+  .app-main .el-card {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+  }
+}
+
+// 亮黄/白色背景下的文字可读性修正
+.theme-warm, .theme-light {
+  .navbar { border-bottom: 1px solid rgba(0,0,0,0.05) !important; }
+}
+
+// 面包屑颜色自动切换
+.theme-tech, .theme-business, .theme-organic, .theme-cyber, .theme-morandi, .theme-monochrome, .theme-dark {
+  .navbar {
+    .el-breadcrumb__inner, .el-breadcrumb__separator, .no-redirect {
+      color: var(--nav-text) !important;
+      opacity: 0.9;
     }
   }
 }

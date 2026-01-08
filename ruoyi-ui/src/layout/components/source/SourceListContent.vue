@@ -128,7 +128,7 @@ export default {
       try {
         const params = {
           page: this.currentPage,
-          limit: this.pageSize,
+          size: this.pageSize,
           query: this.searchQuery,
           category: this.selectedCategory
         };

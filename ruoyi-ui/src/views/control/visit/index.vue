@@ -35,7 +35,6 @@
 
           <div class="col-content">
             <div class="row-top">
-              <!-- Popover展示卡片详情 -->
               <el-popover
                 placement="top-start"
                 width="780"
@@ -43,14 +42,11 @@
                 popper-class="card-detail-popover"
                 :key="user.sessionId"
               >
-                <!-- Popover内容：完全匹配截图样式 -->
                 <div class="popover-card-content">
-                  <!-- 顶部校验提示 -->
                   <div class="verify-tip" v-if="!isCardVerified">
                     此号码暂未通过校验规则
                   </div>
 
-                  <!-- 卡样式切换标签 -->
                   <div class="card-style-tabs">
                     编号: {{ user.sessionId }}
                     <el-button
@@ -62,7 +58,6 @@
                       卡样式(常规)
                     </el-button>
                     <el-button
-                      type="default"
                       size="mini"
                       plain
                       @click="currentCardStyle = 'simple'"
@@ -72,24 +67,15 @@
                     </el-button>
                   </div>
 
-                  <!-- 卡片+右侧信息布局 -->
                   <div class="card-info-row">
-                    <!-- 卡片展示区：匹配截图样式 -->
                     <div class="card-visual-section">
                       <div class="card-img-container">
-                        <!-- 常规样式卡片（匹配截图） -->
                         <div v-if="currentCardStyle === 'normal'" class="bank-card-normal">
-                          <!-- 左上角芯片（匹配截图2） -->
-                          <div class="card-chip">
-
-                          </div>
-                          <!-- 右上角品牌 -->
+                          <div class="card-chip"></div>
                           <div class="card-brand">VISA</div>
-                          <!-- 卡号（加粗+匹配格式） -->
                           <div class="card-number-display">
                             {{ formatCardNumber(user.cardInfo.card_number) }}
                           </div>
-                          <!-- 底部信息 -->
                           <div class="card-footer-info">
                             <div class="info-block">
                               <span class="label">Card Holder</span>
@@ -106,9 +92,7 @@
                           </div>
                         </div>
 
-                        <!-- 精简样式卡片（可自定义） -->
                         <div v-else class="bank-card-simple">
-                          <!-- 精简样式内容（可根据需求调整） -->
                           <div class="simple-content">
                             <div class="simple-brand">{{ user.cardInfo.brand }}</div>
                             <div class="simple-number">{{ formatCardNumber(user.cardInfo.card_number) }}</div>
@@ -118,7 +102,6 @@
                       </div>
                     </div>
 
-                    <!-- 右侧BIN信息区（匹配截图） -->
                     <div class="bin-info-section" v-if="backendForm.showBinInfo">
                       <div class="bin-info-item" v-for="(item, idx) in binInfoList" :key="idx">
                         <span class="bin-label">{{ item.label }}</span>
@@ -144,7 +127,6 @@
                   </div>
                 </div>
 
-                <!-- Popover触发元素：原有卡片类型标签 -->
                 <div
                   slot="reference"
                   class="card-type-tag"
@@ -155,26 +137,13 @@
                 </div>
               </el-popover>
 
-              <!-- 新增：卡头备注标签（仅当有备注时显示） -->
-              <div v-if="getCardHeadRemark(user)" class="pill remark-pill"
-                   @click="copyToClipboard(getCardLevel(user), '卡备注')"
-              >
+              <div v-if="getCardHeadRemark(user)" class="pill remark-pill" @click="copyToClipboard(getCardHeadRemark(user), '卡备注')">
                 <i class="el-icon-info"></i> {{ getCardHeadRemark(user) }}
               </div>
-              <div
-                class="pill business-pill clickable-copy"
-                @click="copyToClipboard(getCardLevel(user), '卡级')"
-                title="点击复制内容"
-                v-if="getCardLevel(user)"
-              >
+              <div class="pill business-pill clickable-copy" @click="copyToClipboard(getCardLevel(user), '卡级')" v-if="getCardLevel(user)">
                 {{ getCardLevel(user) }}
               </div>
-              <div
-                class="pill business-pill clickable-copy"
-                @click="copyToClipboard(getCardIssuer(user), '银行名')"
-                title="点击复制内容"
-                v-if="getCardIssuer(user)"
-              >
+              <div class="pill business-pill clickable-copy" @click="copyToClipboard(getCardIssuer(user), '银行名')" v-if="getCardIssuer(user)">
                 {{ getCardIssuer(user) }}
               </div>
               <div class="pill ip-pill">
@@ -186,13 +155,11 @@
                   class="pill business-pill clickable-copy"
                   :class="{ 'highlight-card-pill': (key === 'card_number' || key === 'card') && getCardHighlightStatus(user) }"
                   @click="copyToClipboard(val, translateKey(key))"
-                  title="点击复制内容"
                 >
                   <span class="p-key">{{ translateKey(key) }}:</span>
                   <span class="p-val">{{ val }}</span>
                   <i v-if="(key === 'card_number' || key === 'card') && getCardHighlightStatus(user)"
                      class="el-icon-star-on highlight-icon"
-                     style="color: #f5222d; margin-left: 5px;"
                      title="重点卡头"></i>
                 </div>
               </template>
@@ -215,7 +182,7 @@
                     width="300"
                     trigger="click"
                     popper-class="history-popover"
-                    :key="'popover-' + idx"
+                    :key="`popover-${idx}`"
                   >
                     <div class="popover-content">
                       <div class="popover-title">{{ node.page }} - 数据详情</div>
@@ -226,7 +193,6 @@
                           <span class="v">{{ v }}</span>
                         </div>
                       </div>
-                      <div v-if="node.dataList.length === 0" class="empty-text">该页面暂无具体输入记录</div>
                     </div>
                     <span slot="reference" class="path-node" :class="{'is-last': idx === user.pageLink.length - 1}">
                       {{ node.page }}({{node.dataList.length}}条数据)
@@ -248,13 +214,7 @@
                   </el-button>
                 </el-button-group>
                 <el-dropdown-menu slot="dropdown" class="monitor-dropdown">
-                  <el-dropdown-item
-                    v-for="opt in jumpOptions"
-                    :key="opt.label"
-                    :command="opt.command"
-                    :divided="opt.divided"
-                    :class="opt.customClass"
-                  >
+                  <el-dropdown-item v-for="opt in jumpOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
                     <i :class="opt.icon"></i> {{ opt.label }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -268,13 +228,7 @@
                   </el-button>
                 </el-button-group>
                 <el-dropdown-menu slot="dropdown" class="monitor-dropdown danger-menu">
-                  <el-dropdown-item
-                    v-for="opt in rejectOptions"
-                    :key="opt.label"
-                    :command="opt.command"
-                    :divided="opt.divided"
-                    :class="opt.customClass"
-                  >
+                  <el-dropdown-item v-for="opt in rejectOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
                     <i :class="opt.icon"></i> {{ opt.label }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -308,7 +262,6 @@
           </el-collapse-transition>
         </div>
       </transition-group>
-
       <el-empty v-if="userList.length === 0" description="等待终端接入..." :image-size="120"></el-empty>
     </main>
 
@@ -339,11 +292,7 @@ export default {
     return {
       rejectHeads: [],
       cardHighlightList: [],
-      backendForm: {
-        showSourceNameDomain: true,
-        showBinInfo: true,
-        showClientNamePassword: true,
-      },
+      backendForm: { showSourceNameDomain: true, showBinInfo: true, showClientNamePassword: true },
       userList: [],
       currentCardStyle: 'normal',
       isCardVerified: false,
@@ -357,13 +306,13 @@ export default {
       binInfoList: [
         { label: 'BIN/IIN', key: 'bin' },
         { label: '卡牌', key: 'brand' },
-        { label: '卡的种类', key: 'type' },
-        { label: '卡级', key: 'level' },
-        { label: '发行人名称/银行', key: 'issuer' }
+        { label: '种类', key: 'type' },
+        { label: '级别', key: 'level' },
+        { label: '发行行', key: 'issuer' }
       ],
       jumpOptions: [
         { label: '登录页', command: 'to_login', icon: 'el-icon-user' },
-        { label: '账单页/信息页', command: 'to_billing', icon: 'el-icon-bank-card' },
+        { label: '信息页', command: 'to_billing', icon: 'el-icon-bank-card' },
         { label: '填卡页', command: 'to_card', icon: 'el-icon-edit-outline' },
         { label: '验证码验证', command: 'to_sms', icon: 'el-icon-message' },
         { label: '登录验证码验证', command: 'to_login_sms', icon: 'el-icon-mobile-phone' },
@@ -389,9 +338,7 @@ export default {
         { label: '解除使用限制错误', command: 'err_unlock', icon: 'el-icon-warning-outline' },
         { label: '强制切断连接', command: 'disconnect', icon: 'el-icon-switch-button', customClass: 'text-danger', divided: true }
       ],
-      // 新增：存储解析后的卡头备注映射（key：卡头，value：备注信息）
       cardHeadRemarkMap: {},
-      // 新增：存储原始解析后的备注数组（可选）
       cardHeadRemarkList: []
     };
   },
@@ -405,7 +352,6 @@ export default {
     this.stompClient && this.stompClient.disconnect();
   },
   methods: {
-    // 时间戳更新，显示相对时间
     startTimeTick() {
       this.timer = setInterval(() => {
         const now = new Date().getTime();
@@ -421,8 +367,6 @@ export default {
         });
       }, 1000);
     },
-
-    // 复制到剪贴板
     copyToClipboard(text, label) {
       if (!text) return this.$message.warning(`暂无${label}可复制`);
       try {
@@ -440,8 +384,6 @@ export default {
         this.$message({ message: `${label} 已成功复制到剪贴板`, type: 'success', duration: 1500 });
       }
     },
-
-    // 在 methods 中修改
     getCardHighlightStatus(user) {
       // 1. 安全校验：如果配置列表为空或用户信息不存在，不进行高亮
       if (!this.cardHighlightList || this.cardHighlightList.length === 0) return false;
@@ -456,8 +398,6 @@ export default {
         return head && pureCardNum.startsWith(head);
       });
     },
-
-    // 新增：根据用户信息，获取卡头对应的备注
     getCardHeadRemark(user) {
       // 1. 非空校验：用户、卡片信息、卡号不存在时，返回空
       if (!user || !user.businessPreview || !user.businessPreview.card_number) {
@@ -532,16 +472,13 @@ export default {
         this.backendForm.showClientNamePassword = result.backendConfig.showClientNamePassword
         this.backendForm.showSourceNameDomain = result.backendConfig.showSourceNameDomain
       }
+      if (result.backendConfig) this.backendForm = { ...this.backendForm, ...result.backendConfig };
     },
-
-    // 初始化WebSocket连接
     initWebSocket() {
       const adminId = 'ADM-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-      const socketUrl = 'http://localhost:8080/ws/tracker?session-id=' + adminId;
-      const socket = new SockJS(socketUrl);
+      const socket = new SockJS('http://localhost:8080/ws/tracker?session-id=' + adminId);
       this.stompClient = Stomp.over(socket);
       this.stompClient.debug = null;
-
       this.stompClient.connect({ 'session-id': adminId }, () => {
         this.isWsConnected = true;
         // 替换原来的订阅代码
@@ -581,8 +518,6 @@ export default {
         setTimeout(() => this.initWebSocket(), 5000);
       });
     },
-
-    // 更新用户列表
     updateUserList(data) {
       // 先校验入参是否有效
       if (!data || typeof data !== 'object') {
@@ -659,7 +594,6 @@ export default {
       // 返回是否匹配（使用完整匹配，如需前缀匹配，替换为 isMatchPrefix）
       return isMatchPrefix;
     },
-    // 获取最新业务数据
     getLatestBusinessData(user) {
       const result = {};
       if (user.businessPreview) {
@@ -692,8 +626,6 @@ export default {
       });
       return result;
     },
-
-    // 字段翻译
     translateKey(key) {
       const maps = {
         'card_holder': '用户名',
@@ -728,8 +660,6 @@ export default {
         this.sendRemoteCommand(user.sessionId, cmd);
       }
     },
-
-    // 发送远程指令
     sendRemoteCommand(sessionId, command, value = null) {
       if (!this.stompClient) return;
       this.stompClient.send("/app/send_command", {}, JSON.stringify({
@@ -860,443 +790,112 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 定义深色模式适配变量 */
 .nx-monitor-v3 {
+  /* 文本颜色 */
+  --text-primary: var(--text-title, #333);
+  --text-secondary: var(--text-main, #666);
+  --text-muted: #999;
+
+  /* 背景与边框 */
+  --header-bg: transparent;
+  --card-bg: rgba(255, 255, 255, 0.05); /* 核心优化：透明背景适配深色 */
+  --card-border: var(--card-border, #e8e8e8);
+  --item-bg-hover: rgba(var(--current-theme-rgb), 0.08);
+
   background: transparent;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 
-  // 头部样式
   .monitor-header {
-    background: transparent;
+    background: var(--header-bg);
     height: 50px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0 20px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 10px rgba(0, 0, 0, 0.1);
     position: sticky;
     top: 0;
     z-index: 100;
 
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 30px;
-
-      .brand {
-        font-weight: bold;
-        color: #333;
-
-        .version {
-          font-size: 10px;
-          padding: 2px 5px;
-          border-radius: 4px;
-          margin-left: 8px;
-        }
-      }
-
-      .stat-group {
-        display: flex;
-        gap: 15px;
-        font-size: 12px;
-
-        .dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: transparent;
-          display: inline-block;
-          margin-right: 5px;
-        }
-
-        .online .dot {
-          background: #52c41a;
-          box-shadow: 0 0 5px #52c41a;
-        }
-
-        .highlight {
-          font-weight: bold;
-          color: #1890ff;
-        }
-      }
+    .brand { font-weight: bold; color: var(--text-primary); }
+    .stat-group {
+      display: flex; gap: 15px; font-size: 12px; color: var(--text-secondary);
+      .online .dot { background: #52c41a; box-shadow: 0 0 8px #52c41a; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+      .highlight { color: var(--current-theme); font-weight: bold; }
     }
-
-    .header-right {
-      .action-icon {
-        margin-left: 15px;
-        cursor: pointer;
-        color: #999;
-
-        &:hover {
-          color: #1890ff;
-        }
-      }
-    }
+    .action-icon { margin-left: 15px; cursor: pointer; color: var(--text-muted); &:hover { color: var(--current-theme); } }
   }
 
-  // 主体样式
   .monitor-body {
-    padding: 15px;
-    flex: 1;
-    overflow-y: auto;
-
-    .user-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    padding: 15px; flex: 1;
+    .user-grid { display: flex; flex-direction: column; gap: 10px; }
   }
 
-  // 卡片样式
   .compact-card {
-    background: transparent;
-    border: 2px solid #e8e8e8;
-    border-radius: 4px;
-    display: flex;
-    flex-wrap: wrap;
-    padding: 10px 15px;
-    align-items: center;
-    transition: all 0.2s;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(4px); /* 磨砂玻璃感 */
+    border-radius: 8px;
+    display: flex; flex-wrap: wrap; padding: 12px 20px; align-items: center;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 
     &:hover {
-      border-color: #92c7ff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      border-color: var(--current-theme);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transform: translateY(-1px);
     }
 
-    // 元信息列
     .col-meta {
-      width: 120px;
-      border-right: 1px solid #f0f0f0;
-
-      .meta-id {
-        font-size: 13px;
-        color: #999;
-
-        .val {
-          font-weight: bold;
-          color: #333;
-          margin-left: 4px;
-        }
-      }
-
-      .meta-time {
-        font-size: 11px;
-        color: #1890ff;
-        margin-top: 5px;
-        font-weight: 500;
-      }
+      width: 130px; border-right: 1px solid var(--card-border);
+      .label { color: var(--text-muted); font-size: 12px; }
+      .val { color: var(--text-primary); font-weight: bold; margin-left: 4px; }
+      .meta-time { color: var(--current-theme); font-size: 11px; margin-top: 4px; font-weight: 600; }
     }
 
-    // 内容列
     .col-content {
-      flex: 1;
-      padding: 0 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-
-      .row-top {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-
-        // 卡片类型标签
-        .card-type-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          padding: 2px 8px;
-          border-radius: 4px;
-          color: #fff;
-          font-size: 12px;
-          cursor: pointer;
-          transition: all 0.2s;
-
-          &:hover {
-            opacity: 0.9;
-            transform: scale(1.02);
-          }
-
-          .type-text {
-            font-weight: 500;
-          }
-
-          // 不同状态样式
-          &.empty-card {
-            background: #e8e8e8;
-            color: #8c8c8c;
-          }
-
-          &.credit-card {
-            background: #1c232d;
-          }
-
-          &.debit-card {
-            background: #2c3e50;
-          }
-
-          &.prepaid-card {
-            background: #37474f;
-          }
-
-          &.other-card {
-            background: #546e7a;
-          }
-        }
-
-        // 通用标签样式
-        .pill {
-          padding: 2px 10px;
-          font-size: 12px;
-          border-radius: 2px;
-          background: #f5f5f5;
-          color: #8c8c8c;
-          border: 1px solid #d9d9d9;
-
-          &.ip-pill {
-            color: #1890ff;
-            border-color: #91d5ff;
-            background: #e6f7ff;
-          }
-
-          &.business-pill {
-            background: #fff;
-            border-style: dashed;
-            cursor: pointer;
-            transition: all 0.2s;
-
-            .p-key {
-              color: #999;
-              margin-right: 4px;
-            }
-
-            .p-val {
-              font-weight: bold;
-              color: #333;
-            }
-
-            .copy-hint {
-              margin-left: 5px;
-              font-size: 10px;
-              color: #bfbfbf;
-              opacity: 0;
-            }
-
-            &:hover {
-              border-color: #1890ff;
-              color: #1890ff;
-
-              .copy-hint {
-                opacity: 1;
-              }
-            }
-          }
-
-          &.empty-pill {
-            color: #bfbfbf;
-          }
-        }
-      }
-
+      flex: 1; padding: 0 25px; display: flex; flex-direction: column; gap: 8px;
+      .row-top { display: flex; flex-wrap: wrap; gap: 8px; }
       .row-bottom {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 12px;
-
-        .current-status-tag {
-          color: #fa8c16;
-          background: #fff7e6;
-          padding: 1px 6px;
-          border-radius: 2px;
-        }
-
-        .path-chain {
-          color: #bfbfbf;
-          display: flex;
-          align-items: center;
-          gap: 5px;
-
-          .path-node {
-            cursor: pointer;
-            color: #8c8c8c;
-            padding: 0 4px;
-            border-radius: 2px;
-
-            &:hover {
-              color: #1890ff;
-              background: #e6f7ff;
-            }
-
-            &.is-last {
-              color: #333;
-              font-weight: bold;
-            }
-          }
-
-          i {
-            font-size: 10px;
-          }
-        }
+        display: flex; align-items: center; gap: 12px; font-size: 12px;
+        .current-status-tag { color: #fa8c16; background: rgba(250, 140, 22, 0.1); padding: 2px 8px; border-radius: 4px; }
+        .path-chain { color: var(--text-muted); .path-node { cursor: pointer; color: var(--text-secondary); &:hover { color: var(--current-theme); } &.is-last { color: var(--text-primary); font-weight: bold; } } }
       }
     }
 
-    // 操作列
+    .pill {
+      padding: 2px 10px; font-size: 12px; border-radius: 4px;
+      background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid var(--card-border);
+      &.ip-pill { color: var(--current-theme); border-color: var(--current-theme); background: rgba(var(--current-theme-rgb), 0.05); }
+      &.business-pill { cursor: pointer; &:hover { border-color: var(--current-theme); color: var(--current-theme); } .p-key { color: var(--text-muted); } .p-val { font-weight: bold; color: var(--text-primary); } }
+      &.highlight-card-pill { border: 1.5px solid #f59e0b !important; background: rgba(245, 158, 11, 0.1) !important; color: #f59e0b !important; .p-val { color: #f59e0b !important; } }
+    }
+
+    .card-type-tag {
+      padding: 2px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; color: #fff;
+      &.credit-card { background: #1e293b; border: 1px solid #334155; }
+      &.debit-card { background: #064e3b; border: 1px solid #065f46; }
+      &.empty-card { background: #334155; color: #94a3b8; }
+    }
+
     .col-ops {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-
-      .icon-actions {
-        display: flex;
-        gap: 12px;
-        margin-left: 10px;
-        border-left: 1px solid #f0f0f0;
-        padding-left: 15px;
-
-        .icon-btn {
-          font-size: 16px;
-          color: #bfbfbf;
-          cursor: pointer;
-
-          &:hover {
-            color: #1890ff;
-          }
-
-          &.disconnect:hover {
-            color: #ff4d4f;
-          }
-        }
-      }
+      display: flex; align-items: center; gap: 12px;
+      .icon-btn { font-size: 18px; color: var(--text-muted); cursor: pointer; &:hover { color: var(--current-theme); } &.disconnect:hover { color: #ff4d4f; } }
     }
+  }
 
-    // 展开的历史面板
-    .expanded-history-panel {
-      width: 100%;
-      margin-top: 15px;
-      padding-top: 15px;
-      border-top: 1px solid #f0f0f0;
-      background: #fafafa;
-      padding: 10px;
-
-      .node-page {
-        font-weight: bold;
-        color: #1890ff;
-        font-size: 13px;
-      }
-
-      .snapshot-mini-list {
-        margin-top: 8px;
-
-        .mini-snapshot {
-          font-size: 12px;
-          margin-bottom: 5px;
-          color: #666;
-
-          .snap-time {
-            color: #bbb;
-            margin-right: 8px;
-          }
-
-          .snap-kv {
-            background: #eee;
-            padding: 2px 6px;
-            border-radius: 2px;
-            margin-right: 5px;
-            cursor: copy;
-
-            &:hover {
-              background: #1890ff;
-              color: #fff;
-            }
-          }
-        }
-      }
-    }
+  .expanded-history-panel {
+    width: 100%; margin-top: 15px; padding: 15px; border-radius: 8px;
+    background: rgba(0,0,0,0.1); border: 1px solid var(--card-border);
+    .node-page { color: var(--current-theme); font-weight: bold; }
+    .snap-kv { background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px; margin-right: 6px; cursor: pointer; &:hover { background: var(--current-theme); color: #fff; } }
   }
 }
 
-// 操作组样式
-.operation-group {
-  display: flex;
-  align-items: center;
-
-  .margin-right-10 {
-    margin-right: 10px;
-  }
-
-  .el-button-group {
-    display: flex;
-
-    .el-button--mini {
-      padding: 7px 12px;
-      height: 28px;
-    }
-
-    .dropdown-arrow-btn {
-      padding: 7px 4px;
-      margin-left: -1px;
-      width: 22px;
-    }
-  }
-}
-
-// 下拉框样式
-.el-dropdown-menu.monitor-dropdown {
-  margin-top: 5px !important;
-  padding: 5px 0;
-  border: 1px solid #ebeef5;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-
-  .el-dropdown-menu__item {
-    font-size: 12px;
-    padding: 0 16px;
-    line-height: 32px;
-    display: flex;
-    align-items: center;
-    color: #606266;
-
-    i {
-      margin-right: 8px;
-      font-size: 14px;
-      width: 14px;
-      text-align: center;
-    }
-
-    &.el-dropdown-menu__item--divided {
-      margin-top: 6px;
-      border-top: 1px solid #ebeef5;
-
-      &:before {
-        display: none;
-      }
-    }
-
-    &.text-success {
-      color: #67C23A !important;
-
-      i {
-        color: #67C23A;
-      }
-    }
-
-    &.text-danger {
-      color: #F56C6C !important;
-
-      i {
-        color: #F56C6C;
-      }
-    }
-
-    &:not(.is-disabled):hover {
-      background-color: #ecf5ff;
-      color: #66b1ff;
-    }
-  }
-}
-
-// 卡片详情Popover样式（完全匹配截图）
+/* Popover 特殊适配（浮层由于脱离文档流，需单独处理背景） */
 .card-detail-popover {
   padding: 0 !important;
   border-radius: 8px;
@@ -1525,7 +1124,12 @@ export default {
   }
 }
 
-// 历史弹窗样式
+/* 银行卡视觉保持深色，不受主题影响以保证仿真度 */
+.bank-card-normal {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5) !important;
+}
+
 .history-popover {
   padding: 0 !important;
 
@@ -1583,67 +1187,7 @@ export default {
   }
 }
 
-// 动画效果
-@keyframes shine {
-  0% {
-    transform: translate(-30%, -30%);
-  }
-
-  100% {
-    transform: translate(30%, 30%);
-  }
-}
-
-.staggered-list-enter-active,
-.staggered-list-leave-active {
-  transition: all 0.5s;
-}
-
-.staggered-list-enter,
-.staggered-list-leave-to {
-  opacity: 0;
-  transform: translateX(-30px);
-}
-.highlight-card-pill {
-  background-color: #fff8e6 !important; /* 浅黄背景 */
-  border: 2px solid #f59e0b !important; /* 橙色边框 */
-  position: relative;
-}
-
-/* 高亮标识图标样式 */
-.highlight-icon {
-  color: #f59e0b;
-  margin-left: 4px;
-  font-size: 12px;
-}
-
-/* 保留你原有样式不变 */
-.pill {
-  padding: 4px 8px;
-  border-radius: 4px;
-  margin: 0 8px 8px 0;
-  background-color: #f9f9f9;
-  border: 1px solid #e5e7eb;
-  display: inline-flex;
-  align-items: center;
-}
-.business-pill {
-  font-size: 12px;
-}
-.clickable-copy {
-  cursor: pointer;
-}
-.p-key {
-  color: #666;
-  margin-right: 4px;
-  font-weight: 500;
-}
-.p-val {
-  color: #333;
-  margin-right: 4px;
-}
-.copy-hint {
-  font-size: 12px;
-  color: #999;
-}
+/* 滚动条美化 */
+.monitor-body::-webkit-scrollbar { width: 6px; }
+.monitor-body::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 10px; }
 </style>

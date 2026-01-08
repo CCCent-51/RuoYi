@@ -1,5 +1,5 @@
 <template>
-  <el-breadcrumb class="app-breadcrumb" separator="/">
+  <el-breadcrumb class="app-breadcrumb" :class="sideTheme" separator="/">
     <transition-group name="breadcrumb">
       <el-breadcrumb-item v-for="(item, index) in levelList" :key="item.path">
         <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect">
@@ -26,6 +26,12 @@ export default {
         return
       }
       this.getBreadcrumb()
+    }
+  },
+  computed: {
+    // 获取当前的主题名（theme-tech, theme-light 等）
+    sideTheme() {
+      return this.$store.state.settings.sideTheme;
     }
   },
   created() {
@@ -96,32 +102,50 @@ export default {
   line-height: 50px;
   margin-left: 8px;
 
-  /* 当前页面文字（no-redirect） */
+  /* --- 默认样式（浅色模式/默认情况） --- */
   .no-redirect {
-    // 默认黑色，但优先使用变量
-    color: var(--breadcrumb-active, #333) !important;
+    color: #303133 !important; // 默认深灰色
     cursor: text;
     font-weight: 600;
-    transition: color 0.3s;
   }
 
-  /* 可点击的层级（如：首页） */
   .redirect-link {
-    // 默认灰色，但优先使用变量
-    color: var(--breadcrumb-text, #97a8be) !important;
+    color: #666666 !important;
     font-weight: 400;
-    transition: color 0.3s;
-
     &:hover {
-      color: var(--current-theme) !important;
-      cursor: pointer;
+      color: var(--current-theme, #1890ff) !important;
     }
   }
 
-  /* 分隔符 / */
   ::v-deep .el-breadcrumb__separator {
-    color: var(--breadcrumb-text, #97a8be) !important;
-    opacity: 0.6;
+    color: #97a8be !important;
+  }
+
+  /* --- 深色模式适配（当父级包含以下类名时） --- */
+  &.theme-tech, &.theme-business, &.theme-organic,
+  &.theme-cyber, &.theme-monochrome, &.theme-dark, &.theme-morandi {
+
+    .no-redirect {
+      color: #ffffff !important; // 选中页变纯白
+    }
+
+    .redirect-link {
+      color: rgba(255, 255, 255, 0.7) !important; // 层级链接变半透明白
+      &:hover {
+        color: #ffffff !important;
+      }
+    }
+
+    ::v-deep .el-breadcrumb__separator {
+      color: rgba(255, 255, 255, 0.5) !important; // 分隔符变淡
+    }
+  }
+
+  /* --- 暖阳/黄色模式适配（保持黑色文字） --- */
+  &.theme-warm {
+    .no-redirect { color: #000000 !important; }
+    .redirect-link { color: #1e293b !important; }
+    ::v-deep .el-breadcrumb__separator { color: #1e293b !important; }
   }
 }
 </style>

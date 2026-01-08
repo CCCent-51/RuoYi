@@ -176,3 +176,71 @@ aside {
     margin-bottom: 10px;
   }
 }
+
+$dark-themes: ".theme-tech, .theme-dark, .theme-business, .theme-cyber, .theme-organic, .theme-monochrome";
+
+/* 定义主题列表变量（注意没有点） */
+$dark-theme-list: "theme-tech", "theme-dark", "theme-business", "theme-cyber", "theme-organic", "theme-monochrome";
+
+/* 使用循环或手动拼接 */
+#app {
+  &.theme-tech, &.theme-dark, &.theme-business,
+  &.theme-cyber, &.theme-organic, &.theme-monochrome {
+
+    /* 修复面包屑（Breadcrumb） */
+    .el-breadcrumb__inner,
+    .el-breadcrumb__inner a,
+    .el-breadcrumb__inner.is-link,
+    .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+      color: rgba(255, 255, 255, 0.9) !important; // 变白
+      font-weight: 400;
+
+      &:hover {
+        color: #ffffff !important;
+      }
+    }
+
+    .el-breadcrumb__separator {
+      color: rgba(255, 255, 255, 0.5) !important;
+    }
+
+    /* 修复左侧菜单的 Logo 文字 */
+    .sidebar-logo-container .sidebar-title {
+      color: #ffffff !important;
+    }
+  }
+}
+
+/* index.scss */
+
+// 默认值（亮色模式）
+:root {
+  --settings-theme: #1890ff;
+  --border-color: #dfe4ed;
+}
+
+// 科技蓝主题
+.theme-tech {
+  --settings-theme: #38BDF8;
+  --border-color: #1E293B;
+  // 你可以继续定义其他 Element 组件用到的变量
+  .el-card { background-color: #0F172A; color: #fff; }
+}
+
+// 单色模式 (修复你刚才提到的不生效问题)
+.theme-monochrome {
+  --settings-theme: #4B5563;
+  --border-color: #374151;
+
+  // 针对单色模式下的 Navbar 特殊处理
+  .navbar {
+    background-color: #374151 !important;
+    .user-nickname, .el-breadcrumb__inner { color: #fff !important; }
+  }
+}
+
+// 暖阳主题
+.theme-warm {
+  --settings-theme: #FACC15;
+  --border-color: #EAB308;
+}

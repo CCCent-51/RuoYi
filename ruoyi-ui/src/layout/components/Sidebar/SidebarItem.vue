@@ -25,7 +25,6 @@
 </template>
 
 <script>
-// ... (JS 部分逻辑保持不变，确保 hasOneShowingChild 逻辑正确)
 import path from 'path'
 import { isExternal } from '@/utils/validate'
 import Item from './Item'
