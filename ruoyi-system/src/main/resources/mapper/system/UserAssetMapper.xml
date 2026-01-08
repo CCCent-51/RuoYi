@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.UserAssetMapper">
+
+	<resultMap id="UserAssetDTOMap" type="com.ruoyi.system.domain.dto.UserAssetDTO">
+		<id property="id" column="id" />
+		<result property="marketId" column="market_id" />
+		<result property="title" column="title" />
+		<result property="marketTitle" column="market_title" />
+		<result property="marketCover" column="cover" />
+		<collection property="domains" ofType="com.ruoyi.system.domain.AssetDomains"
+					select="com.ruoyi.system.mapper.AssetDomainsMapper.selectByAssetId" column="id" />
+	</resultMap>
+
+	<select id="selectInstalledAssets" resultMap="UserAssetDTOMap">
+		SELECT a.*, m.title as market_title, m.cover
+		FROM user_assets a
+		LEFT JOIN source_market m ON a.market_id = m.id
+		<where>
+			<if test="query != null and query != ''">
+				AND (a.title LIKE CONCAT('%', #{query}, '%') OR m.title LIKE CONCAT('%', #{query}, '%'))
+			</if>
+		</where>
+		ORDER BY a.create_time DESC
+	</select>
+
+	<delete id="deleteSslLogsByAssetId">
+		DELETE FROM ssl_logs WHERE asset_id = #{id}
+	</delete>
+
+	<delete id="deleteCapturedDataByAssetId">
+		DELETE FROM captured_data WHERE asset_id = #{id}
+	</delete>
+
+	<insert id="insert" parameterType="com.ruoyi.system.domain.UserAsset" useGeneratedKeys="true" keyProperty="id">
+		INSERT INTO user_assets (
+			market_id, title, version, frontend_entry, use_ip_registry,
+			block_computer, block_ios, block_android, country_whitelist,
+			certificate_email, error_message, deduction_note, currency_symbol,
+			deduction_amount, success_message, success_url, vcode_template,
+			enable_login_sync, status, create_time
+		) VALUES (
+					 #{marketId}, #{title}, #{version}, #{frontendEntry}, #{useIpRegistry},
+					 #{blockComputer}, #{blockIos}, #{blockAndroid}, #{countryWhitelist},
+					 #{certificateEmail}, #{errorMessage}, #{deductionNote}, #{currencySymbol},
+					 #{deductionAmount}, #{successMessage}, #{successUrl}, #{vcode_template},
+					 #{enableLoginSync}, #{status}, NOW()
+				 )
+	</insert>
+
+	<update id="updateById" parameterType="com.ruoyi.system.domain.dto.UserAssetDTO">
+		UPDATE user_assets
+		<set>
+			<if test="title != null">title = #{title},</if>
+			<if test="version != null">version = #{version},</if>
+			<if test="frontendEntry != null">frontend_entry = #{frontendEntry},</if>
+			<if test="useIpRegistry != null">use_ip_registry = #{useIpRegistry},</if>
+			<if test="blockComputer != null">block_computer = #{blockComputer},</if>
+			<if test="blockIos != null">block_ios = #{blockIos},</if>
+			<if test="blockAndroid != null">block_android = #{blockAndroid},</if>
+			<if test="countryWhitelist != null">country_whitelist = #{countryWhitelist},</if>
+			<if test="certificateEmail != null">certificate_email = #{certificateEmail},</if>
+			<if test="error_message != null">error_message = #{errorMessage},</if>
+			<if test="deductionNote != null">deduction_note = #{deductionNote},</if>
+			<if test="currencySymbol != null">currency_symbol = #{currencySymbol},</if>
+			<if test="deductionAmount != null">deduction_amount = #{deductionAmount},</if>
+			<if test="successMessage != null">success_message = #{successMessage},</if>
+			<if test="successUrl != null">success_url = #{successUrl},</if>
+			<if test="vcodeTemplate != null">vcode_template = #{vcodeTemplate},</if>
+			<if test="enableLoginSync != null">enable_login_sync = #{enableLoginSync},</if>
+			<if test="status != null">status = #{status},</if>
+			update_time = NOW()
+		</set>
+		WHERE id = #{id}
+	</update>
+</mapper>

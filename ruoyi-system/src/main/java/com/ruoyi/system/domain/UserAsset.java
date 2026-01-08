@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @TableName("user_assets")
 public class UserAsset {
     @TableId(type = IdType.AUTO)
-    private Integer id;
+    private Long id;
     private Integer marketId;
     private String title;
     private String version;

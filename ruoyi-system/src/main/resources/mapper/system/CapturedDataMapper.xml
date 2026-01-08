@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CapturedDataMapper">
+
+    <select id="selectCapturedList" resultType="com.ruoyi.system.domain.vo.CapturedDataVO">
+        SELECT
+        c.id, c.domain, c.main_account, c.ip_address, c.location,
+        c.device_type, c.is_read, c.create_time,
+        a.title as asset_title,
+        m.title as market_title
+        FROM captured_data c
+        LEFT JOIN user_assets a ON c.asset_id = a.id
+        LEFT JOIN source_market m ON c.market_id = m.id
+        <where>
+            <if test="assetId != null"> AND c.asset_id = #{assetId} </if>
+            <if test="account != null and account != ''">
+                AND c.main_account LIKE CONCAT('%', #{account}, '%')
+            </if>
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <select id="selectPayloadById" resultType="string">
+        SELECT payload FROM captured_data WHERE id = #{id}
+    </select>
+
+    <update id="updateReadStatus">
+        UPDATE captured_data SET is_read = 1 WHERE id = #{id}
+    </update>
+
+    <delete id="deleteBatch">
+        DELETE FROM captured_data WHERE id IN
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectDetailById" resultMap="CapturedDataDetailMap">
+        SELECT
+            c.id,
+            c.asset_id,
+            c.market_id,
+            c.domain,
+            c.main_account,
+            c.ip_address,
+            c.location,
+            c.device_type,
+            c.payload,
+            c.is_read,
+            c.create_time,
+            a.title as asset_title,
+            m.title as market_title
+        FROM captured_data c
+                 LEFT JOIN user_assets a ON c.asset_id = a.id
+                 LEFT JOIN source_market m ON c.market_id = m.id
+        WHERE c.id = #{id}
+    </select>
+
+    <resultMap id="CapturedDataDetailMap" type="com.ruoyi.system.domain.vo.CapturedDataVO">
+        <id property="id" column="id" />
+        <result property="assetTitle" column="asset_title" />
+        <result property="marketTitle" column="market_title" />
+        <result property="domain" column="domain" />
+        <result property="mainAccount" column="main_account" />
+        <result property="ipAddress" column="ip_address" />
+        <result property="location" column="location" />
+        <result property="deviceType" column="device_type" />
+        <result property="isRead" column="is_read" />
+        <result property="createTime" column="create_time" />
+        <result property="payload" column="payload" />
+    </resultMap>
+
+</mapper>

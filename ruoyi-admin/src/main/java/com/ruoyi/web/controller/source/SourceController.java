@@ -1,11 +1,10 @@
 package com.ruoyi.web.controller.source;
 
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.system.domain.UserAsset;
+import com.ruoyi.system.domain.dto.UserAssetDTO;
 import com.ruoyi.system.service.SourceMarketService;
 import com.ruoyi.system.service.UserAssetService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -14,21 +13,23 @@ import org.springframework.web.bind.annotation.*;
 public class SourceController {
 
     private final UserAssetService userAssetService;
-    private final SourceMarketService sourceMarketService; // 对应市场列表
+    private final SourceMarketService sourceMarketService;
 
-    // 1. 获取已下载资产列表
+    // 1. 获取已下载资产列表（包含关联域名和市场信息）
     @GetMapping("/installed-list")
     public R<?> getInstalledList(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String query) {
+        // 返回包含 DTO 的分页数据
         return R.ok(userAssetService.getInstalledAssets(page, size, query));
     }
 
-    // 2. 更新资产配置
-    @PutMapping("/update-config/{id}")
-    public R<?> updateConfig(@PathVariable Integer id, @RequestBody UserAsset data) {
-        boolean success = userAssetService.updateAssetConfig(id, data);
+    // 2. 更新资产配置（包含更新关联的域名列表）
+    @PutMapping("/update-config")
+    public R<?> updateConfig(@RequestBody UserAssetDTO data) {
+        // 入参改为 DTO，以便接收 domains 数组
+        boolean success = userAssetService.updateAssetConfig(data);
         return success ? R.ok("更新成功") : R.fail(500, "更新失败");
     }
 
@@ -39,9 +40,9 @@ public class SourceController {
         return success ? R.ok("安装成功") : R.fail(500,"安装失败");
     }
 
-    // 4. 删除资产
+    // 4. 删除资产（物理删除/逻辑删除及其关联表）
     @DeleteMapping("/delete/{id}")
-    public R<?> delete(@PathVariable Integer id) {
+    public R<?> delete(@PathVariable Long id) {
         boolean success = userAssetService.deleteAsset(id);
         return success ? R.ok("删除成功") : R.fail("删除失败");
     }
@@ -58,7 +59,6 @@ public class SourceController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String title) {
-        // 逻辑类似已安装列表，调用相应的 MarketService 即可
         return R.ok(sourceMarketService.listPage(page, size, title));
     }
 }
