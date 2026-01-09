@@ -167,7 +167,7 @@
 
     <el-dialog
       :visible.sync="dialogVisible"
-      width="720px"
+      width="780px"
       custom-class="preview-dialog-v3"
       :append-to-body="true"
       @close="clearCurrentRow"
@@ -194,19 +194,23 @@
           </div>
 
           <div class="step-list-container">
-            <div class="side-title">操作记录</div>
+            <div class="side-title">操作记录列表</div>
             <div class="vertical-steps">
               <div v-for="(step, idx) in currentRow.steps" :key="idx" class="v-step-node">
-                <el-popover placement="left" width="400" trigger="click">
+                <el-popover placement="left" width="400" trigger="click" popper-class="theme-popper">
                   <div class="pop-content">
+                    <div class="pop-title">{{ step.pageName }}</div>
                     <div v-for="(dataItem, dataIdx) in step.data" :key="dataIdx" class="data-item">
+                      <div class="data-item-header">数据条目 #{{ dataIdx + 1 }}</div>
                       <div v-for="(val, key) in dataItem" :key="key" class="pop-kv">
                         <span class="k">{{ key }}:</span><span class="v">{{ val }}</span>
                       </div>
                     </div>
                   </div>
-                  <el-button slot="reference" size="mini" class="step-btn-modern">
-                    {{ step.pageName }} ({{ step.data.length }}条)
+                  <el-button slot="reference" size="small" class="step-btn-modern">
+                    <i class="el-icon-document"></i>
+                    <span class="btn-text">{{ step.pageName }}</span>
+                    <el-badge :value="step.data.length" class="btn-badge" type="primary" />
                   </el-button>
                 </el-popover>
               </div>
@@ -248,25 +252,18 @@ export default {
       selectedRows: []
     };
   },
-  computed: {
-  },
   created() {
-    // 页面加载查询
     this.handleQuery();
   },
   methods: {
-    // 1. 处理表格选中事件
     handleSelectionChange(val) {
       this.selectedRows = val;
     },
-
-    // 2. 核心查询方法
     async handleQuery() {
       if (this.searchForm.searchTime && this.searchForm.searchTime.length === 1) {
         this.$message.warning('请选择完整的时间范围');
         return;
       }
-
       this.loading = true;
       try {
         const queryParams = {
@@ -275,13 +272,11 @@ export default {
           pageSize: this.pageSize,
           offset: (this.currentPage - 1) * this.pageSize
         };
-
         const res = await request({
           url: '/api/track/page',
           method: 'post',
           data: queryParams
         });
-
         this.allData = res.data.records || [];
         this.totalCount = res.data.total || 0;
       } catch (error) {
@@ -290,204 +285,99 @@ export default {
         this.loading = false;
       }
     },
-
-    // 3. 重置查询条件
     resetSearch() {
       this.searchForm = {
-        domain: '',
-        cardFilter: '',
-        dataDetail: '',
-        searchTime: [],
-        onlyLogin: false,
-        onlyShowCard: false,
-        onlySMS: false,
-        pageNum: 1,
-        pageSize: 10,
-        offset: 0
+        domain: '', cardFilter: '', dataDetail: '', searchTime: [],
+        onlyLogin: false, onlyShowCard: false, onlySMS: false,
+        pageNum: 1, pageSize: 10, offset: 0
       };
       this.currentPage = 1;
       this.selectedRows = [];
       this.handleQuery();
     },
-
-    // 4. 格式化银行卡号（与访问控制页面一致，4位分隔）
     formatCard(cardNo) {
       if (!cardNo) return '';
-      // 去除原有空格，重新按4位分隔
       return cardNo.replace(/\s/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
     },
-
-    // 5. 获取填卡步骤的最新数据（优化：增强校验，确保返回有效卡信息）
     getCardStepData() {
-      if (!this.currentRow?.steps || !Array.isArray(this.currentRow.steps)) return null;
-      // 找到所有包含“填卡”/“卡”关键字的步骤（兼容不同命名）
+      if (!this.currentRow?.steps) return null;
       const businessPreview = this.currentRow.businessPreview;
-      // 校验是否包含核心卡号信息（确保有卡信息才返回）
       if (businessPreview && (businessPreview.card || businessPreview.card_number)) {
-        // 兼容不同的字段名（card / card_number）
         return {
           card: businessPreview.card || businessPreview.card_number,
-          holder: businessPreview.holder || businessPreview.card_holder || '',
-          cvv: businessPreview.cvv || '',
-          exp: businessPreview.exp || businessPreview.expiry_date || ''
+          holder: businessPreview.holder || businessPreview.card_holder || 'UNKNOWN',
+          cvv: businessPreview.cvv || '***',
+          exp: businessPreview.exp || businessPreview.expiry_date || '**/**'
         };
       }
       return null;
     },
-
-    // 6. 分页：每页条数改变
     handleSizeChange(val) {
       this.pageSize = val;
       this.searchForm.pageSize = val;
       this.currentPage = 1;
       this.handleQuery();
     },
-
-    // 7. 分页：当前页改变
     handleCurrentChange(val) {
       this.currentPage = val;
       this.searchForm.pageNum = val;
       this.handleQuery();
     },
-
-    // 8. 查看详情
     openDetail(row) {
       this.currentRow = { ...row };
       this.dialogVisible = true;
     },
-
-    // 9. 清空当前行数据
     clearCurrentRow() {
       this.currentRow = null;
     },
-
-    // 10. 批量删除
     async deleteSelected() {
       if (this.selectedRows.length === 0) {
         this.$message.warning('请选择要删除的数据');
         return;
       }
-
       try {
-        await this.$confirm('确定要删除选中的【' + this.selectedRows.length + '】条数据吗？', '警告', {
-          type: 'warning'
-        });
-
+        await this.$confirm('确定要删除选中的数据吗？', '提示', { type: 'warning' });
         const sessionIds = this.selectedRows.map(row => row.sessionId);
-        await request({
-          url: '/api/track/delete',
-          method: 'post',
-          data: sessionIds
-        });
-
+        await request({ url: '/api/track/delete', method: 'post', data: sessionIds });
         this.$message.success('删除成功');
-        await this.handleQuery();
-        this.selectedRows = [];
-      } catch (error) {
-        if (error !== 'cancel') {
-          this.$message.error(`删除失败：${error.message || '服务器异常'}`);
-        }
-      }
+        this.handleQuery();
+      } catch (e) {}
     },
-
-    // 11. 单个删除
     async deleteSingle(sessionId) {
       try {
-        await this.$confirm('确定要删除这条数据吗？', '警告', {
-          type: 'warning'
-        });
-
-        await request({
-          url: '/api/track/delete',
-          method: 'post',
-          data: [sessionId]
-        });
-
+        await this.$confirm('确定删除吗？', '提示', { type: 'warning' });
+        await request({ url: '/api/track/delete', method: 'post', data: [sessionId] });
         this.$message.success('删除成功');
-        await this.handleQuery();
-      } catch (error) {
-        if (error !== 'cancel') {
-          this.$message.error(`删除失败：${error.message || '服务器异常'}`);
-        }
-      }
+        this.handleQuery();
+      } catch (e) {}
     },
-
-    // 12. 清空所有数据
     async clearAll() {
       try {
-        await this.$confirm('确定要清空所有数据吗？此操作不可恢复！', '危险', {
-          type: 'error'
-        });
-
-        await request({
-          url: '/api/track/clearAll',
-          method: 'post'
-        });
-
+        await this.$confirm('危险：确定清空全部数据？', '警告', { type: 'error' });
+        await request({ url: '/api/track/clearAll', method: 'post' });
         this.$message.success('清空成功');
-        await this.handleQuery();
-      } catch (error) {
-        if (error !== 'cancel') {
-          this.$message.error(`清空失败：${error.message || '服务器异常'}`);
-        }
-      }
+        this.handleQuery();
+      } catch (e) {}
     },
-
-    // 13. 导出数据
     async exportData() {
-      if (this.totalCount === 0) {
-        this.$message.warning('暂无数据可导出');
-        return;
-      }
-
+      if (this.totalCount === 0) return this.$message.warning('暂无数据');
       this.loading = true;
       try {
-        const queryParams = {
-          ...this.searchForm,
-          pageNum: 1,
-          pageSize: this.totalCount
-        };
-
         const res = await request({
           url: '/api/track/export',
           method: 'post',
-          data: queryParams,
-          responseType: 'blob',
-          timeout: 60000
+          data: { ...this.searchForm, pageNum: 1, pageSize: this.totalCount },
+          responseType: 'blob'
         });
-
-        // 日期格式化兼容
-        Date.prototype.format = Date.prototype.format || function(fmt) {
-          const o = {
-            "M+": this.getMonth() + 1,
-            "d+": this.getDate(),
-            "H+": this.getHours(),
-            "m+": this.getMinutes(),
-            "s+": this.getSeconds(),
-            "q+": Math.floor((this.getMonth() + 3) / 3),
-            "S": this.getMilliseconds()
-          };
-          if (/(y+)/.test(fmt)) fmt = fmt.replace(RegExp.$1, (this.getFullYear() + "").substr(4 - RegExp.$1.length));
-          for (let k in o) {
-            if (new RegExp("(" + k + ")").test(fmt)) {
-              fmt = fmt.replace(RegExp.$1, (RegExp.$1.length === 1) ? (o[k]) : (("00" + o[k]).substr(("" + o[k]).length)));
-            }
-          }
-          return fmt;
-        };
-
-        const blob = new Blob([res.data], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
-        const fileName = `追踪数据_${new Date().format('yyyyMMddHHmmss')}.xlsx`;
+        const url = window.URL.createObjectURL(new Blob([res.data]));
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = fileName;
+        link.href = url;
+        link.setAttribute('download', `Data_${Date.now()}.xlsx`);
+        document.body.appendChild(link);
         link.click();
-        URL.revokeObjectURL(link.href);
-        this.$message.success('导出成功');
-      } catch (error) {
-        this.$message.error(`导出失败：${error.message || '服务器异常'}`);
+        this.$message.success('导出完成');
+      } catch (e) {
+        this.$message.error('导出失败');
       } finally {
         this.loading = false;
       }
@@ -495,133 +385,169 @@ export default {
   }
 };
 </script>
+
 <style lang="scss" scoped>
-/* 1. 基础容器：彻底跟随 Layout 主题背景 */
+/* 1. 基础容器 */
 .art-data-center {
   padding: 20px;
   background-color: var(--app-main-bg) !important;
   min-height: calc(100vh - 84px);
-  transition: background-color 0.3s, color 0.3s;
 }
 
-/* 2. 搜索区：玻璃拟态，随主题自动调整透明度 */
+/* 2. 搜索区 */
 .search-zone {
-  background: rgba(255, 255, 255, 0.05); /* 浅色时它是淡白，深色时它是透出的黑 */
+  background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(12px);
   padding: 20px;
   border-radius: 12px;
   margin-bottom: 20px;
   border: 1px solid var(--card-border);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-
   ::v-deep .el-form-item__label { color: var(--text-main); }
-  .s-label { font-size: 12px; color: var(--text-main); font-weight: 500; }
+  .s-label { font-size: 12px; color: var(--text-main); margin-right: 5px;}
 }
 
-.filter-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 15px; }
-.flex-between { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 10px; }
+.flex-between { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; }
 .w-180 { width: 180px; }
 .w-240 { width: 240px; }
-.switches { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
+.switches { display: flex; align-items: center; gap: 15px; }
 .btns { display: flex; gap: 8px; }
 
-/* 3. 表格区：透明化适配 */
+/* 3. 表格区 */
 .table-zone {
   background: rgba(255, 255, 255, 0.02);
   border-radius: 12px;
   border: 1px solid var(--card-border);
   padding: 15px;
-
   ::v-deep .art-table-v3 {
-    background-color: transparent !important;
-    color: var(--text-main);
-
-    tr, th { background-color: transparent !important; border-bottom: 1px solid var(--card-border); }
-    th { color: var(--text-title); font-weight: bold; background: rgba(0,0,0,0.05) !important; }
-
-    .el-table__row:hover > td {
-      background-color: rgba(var(--current-theme-rgb), 0.1) !important;
-    }
+    background: transparent !important;
+    th { background: rgba(0,0,0,0.05) !important; color: var(--text-title); }
+    td { border-bottom: 1px solid var(--card-border); }
   }
 }
 
-/* 表格内现代感组件 */
 .ip-tag-modern {
   background: rgba(var(--current-theme-rgb), 0.1);
   color: var(--current-theme);
-  padding: 2px 10px;
-  border-radius: 20px;
-  font-weight: 600;
-  font-size: 11px;
-  border: 1px solid rgba(var(--current-theme-rgb), 0.2);
+  padding: 2px 10px; border-radius: 20px; font-weight: 600; font-size: 11px;
 }
 
+.tag-unit { display: inline-block; margin: 2px 4px; }
 .d-tag-modern {
-  display: inline-flex;
-  border: 1px solid var(--card-border);
-  border-radius: 4px;
-  overflow: hidden;
-  cursor: pointer;
+  display: inline-flex; border: 1px solid var(--card-border); border-radius: 4px; overflow: hidden; cursor: pointer;
   .tl { background: rgba(255,255,255,0.05); color: var(--text-main); padding: 2px 8px; font-size: 11px; }
   .tr { background: var(--current-theme); color: #fff; padding: 2px 8px; font-size: 11px; font-weight: bold; }
 }
 
-.pager-modern {
-  margin-top: 20px;
-  display: flex;
-  justify-content: flex-end;
-  ::v-deep .el-pagination.is-background .el-pager li:not(.disabled).active {
-    background-color: var(--current-theme);
+/* 4. Popover 样式优化（全局加固） */
+.pop-content {
+  padding: 10px;
+  .pop-title {
+    color: var(--current-theme); font-weight: bold; margin-bottom: 10px;
+    border-bottom: 1px solid var(--card-border); padding-bottom: 5px;
+  }
+  .data-item {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);
+    padding: 8px; border-radius: 4px; margin-bottom: 8px;
+    .data-item-header { font-size: 10px; color: var(--text-muted); margin-bottom: 5px; }
+  }
+  .pop-kv {
+    font-size: 12px; display: flex; margin-bottom: 3px;
+    .k { color: var(--text-muted); width: 70px; flex-shrink: 0; }
+    .v { color: var(--text-main); word-break: break-all; }
   }
 }
 
-/* 4. 详情弹窗：深度适配深色模式 */
+/* 5. 弹窗样式优化：解决透明背景问题 */
 ::v-deep .preview-dialog-v3 {
-  background: var(--card-bg) !important; /* 使用主题卡片背景 */
-  border: 1px solid var(--card-border);
+  /* 强制背景色，防止某些主题下变为透明 */
+  background: var(--card-bg, #ffffff) !important;
+  box-shadow: 0 15px 50px rgba(0,0,0,0.3) !important;
   border-radius: 16px;
+  overflow: hidden;
+
+  /* 适配深色主题模式下的背景回退 */
+  [data-theme='dark'] & {
+    background: #1d1e23 !important;
+  }
+
   .el-dialog__header { display: none; }
+  .el-dialog__body { padding: 0; color: var(--text-main); }
 
   .m-body-v3 {
-    padding: 25px;
+    padding: 30px;
+    background: var(--card-bg, #ffffff);
+
     .base-info-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px;
       .info-cell {
-        background: rgba(0,0,0,0.05); padding: 10px 15px; border-radius: 8px;
-        label { color: var(--text-muted, #999); font-size: 11px; display: block; margin-bottom: 4px; }
-        span { color: var(--text-title); font-weight: bold; }
-        .ua-text { font-size: 11px; font-weight: normal; opacity: 0.8; word-break: break-all; }
+        background: rgba(0,0,0,0.03); padding: 12px; border-radius: 8px; border: 1px solid var(--card-border);
+        label { color: var(--text-muted); font-size: 11px; display: block; margin-bottom: 4px; }
+        span { color: var(--text-title); font-weight: bold; font-size: 13px; }
         &.full-width { grid-column: span 2; }
       }
     }
 
+    /* 左右布局核心 */
+    .data-card-layout {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 25px;
+      padding-top: 10px;
+    }
+
+    .bank-card-container {
+      flex: 0 0 340px;
+    }
+
     .bank-card-visual {
-      width: 340px; height: 190px;
+      width: 340px; height: 210px;
       background: linear-gradient(135deg, #1e293b 0%, #020617 100%);
-      border-radius: 15px; padding: 20px; color: #fff; position: relative;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-      .card-chip { width: 45px; height: 32px; background: linear-gradient(135deg, #fcd34d, #b45309); border-radius: 5px; }
-      .card-brand { position: absolute; right: 20px; top: 20px; font-weight: bold; font-style: italic; }
-      .card-number { margin-top: 40px; font-size: 20px; font-family: monospace; letter-spacing: 2px; text-align: center; }
+      border-radius: 15px; padding: 25px; color: #fff; position: relative;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+      .card-chip { width: 48px; height: 35px; background: linear-gradient(135deg, #fcd34d, #b45309); border-radius: 6px; }
+      .card-brand { position: absolute; right: 25px; top: 25px; font-size: 18px; font-weight: bold; italic: true; }
+      .card-number { margin-top: 45px; font-size: 20px; letter-spacing: 2px; font-family: 'Courier New', monospace; }
       .card-bottom {
-        display: flex; justify-content: space-between; margin-top: 30px; font-size: 10px;
-        label { display: block; opacity: 0.6; } span { font-weight: bold; }
+        display: flex; justify-content: space-between; margin-top: 35px;
+        label { font-size: 9px; opacity: 0.6; display: block; }
+        span { font-size: 12px; font-weight: bold; }
       }
     }
 
     .step-list-container {
-      flex: 1; border-left: 1px solid var(--card-border); padding-left: 20px;
-      .side-title { color: var(--text-title); font-weight: bold; margin-bottom: 12px; }
+      flex: 1;
+      min-width: 0;
+      background: rgba(0,0,0,0.02);
+      border-radius: 12px;
+      padding: 15px;
+      border: 1px solid var(--card-border);
+      max-height: 250px;
+      overflow-y: auto;
+
+      .side-title {
+        font-weight: bold; font-size: 14px; margin-bottom: 15px; color: var(--text-title);
+        display: flex; align-items: center;
+        &::before { content: ''; width: 4px; height: 14px; background: var(--current-theme); margin-right: 8px; border-radius: 2px; }
+      }
+
+      .vertical-steps {
+        display: flex; flex-direction: column; gap: 10px;
+      }
+
       .step-btn-modern {
-        width: 100%; margin-bottom: 8px !important; text-align: left;
-        background: transparent; border: 1px solid var(--card-border); color: var(--text-main);
-        &:hover { border-color: var(--current-theme); color: var(--current-theme); }
+        width: 100%; display: flex; align-items: center; justify-content: flex-start;
+        padding: 10px 15px; background: var(--app-main-bg); border: 1px solid var(--card-border);
+        transition: all 0.3s;
+        &:hover { border-color: var(--current-theme); background: rgba(var(--current-theme-rgb), 0.05); }
+        .btn-text { flex: 1; text-align: left; margin-left: 10px; font-size: 13px; }
+        .btn-badge { margin-left: 10px; }
       }
     }
   }
 }
 
-/* 通用业务颜色控制 */
-.text-danger { color: #f87171 !important; }
-.theme-btn { background-color: var(--current-theme) !important; border-color: var(--current-theme) !important; color: #fff !important; }
+.pager-modern { margin-top: 20px; display: flex; justify-content: flex-end; }
+.theme-btn { background: var(--current-theme) !important; border-color: var(--current-theme) !important; color: #fff; }
 </style>
