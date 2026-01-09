@@ -66,7 +66,7 @@
 
         <el-table-column label="版本" width="100" align="center">
           <template slot-scope="scope">
-            <span class="version-tag-lite">{{ scope.row.version }}</span>
+            <span class="version-tag-lite">{{ scope.row.currentVersion }}</span>
           </template>
         </el-table-column>
 
@@ -103,6 +103,7 @@
 <script>
 // 导入 API
 import { getMarketList, installSource } from '@/api/system/source';
+import {fingerprintGenerator} from "@/utils/fingerprint";
 
 export default {
   name: 'SourceMarketTable',
@@ -155,7 +156,8 @@ export default {
         });
 
         this.installingId = item.id;
-        const res = await installSource(item.id);
+        const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+        const res = await installSource(item.id, hardwareHash);
 
         if (res.code === 200) {
           this.$message.success('安装成功！正在前往资产管理...');

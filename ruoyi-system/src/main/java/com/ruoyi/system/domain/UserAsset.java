@@ -1,12 +1,13 @@
 package com.ruoyi.system.domain;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.util.Date;
 
 @Data
 @TableName("user_assets")
@@ -19,15 +20,20 @@ public class UserAsset {
     private String frontendEntry;
     private Integer useIpRegistry;
     private Integer blockComputer;
-    private Integer blockIos;
+    @TableField(value = "block_ios")
+    private Integer blockIOS;
     private Integer blockAndroid;
-    private String countryWhitelist;
+    private String countryWhitelist; // JSON字符串
+    private String certificateEmail;
+    private String errorMessage;
     private String deductionNote;
     private String currencySymbol;
     private BigDecimal deductionAmount;
+    private String successMessage;
+    private String successUrl;
     private String vcodeTemplate;
     private Integer enableLoginSync;
     private Integer status;
-    private LocalDateTime updateTime;
-    private LocalDateTime createTime;
+    private Date updateTime;
+    private Date createTime;
 }

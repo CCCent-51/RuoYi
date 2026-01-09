@@ -1,21 +1,48 @@
 package com.ruoyi.system.domain.dto;
 
-import com.ruoyi.system.domain.AssetDomains;
-import com.ruoyi.system.domain.UserAsset;
 import lombok.Data;
+import java.math.BigDecimal;
+import java.util.Date;
 import java.util.List;
 
 @Data
-public class UserAssetDTO extends UserAsset {
-    // 关联的市场源码标题
+public class UserAssetDTO {
+    private Long id;
+    private Integer marketId;
+    private String title;
+    private String version;
     private String marketTitle;
-    
-    // 关联的市场源码封面
     private String marketCover;
+    private String officialWebsite;
+    private String description;
 
-    // 关联的域名列表
-    private List<AssetDomains> domains;
-    
-    // 统计：捕获的数据量
-    private Long capturedCount;
+    // 域名配置
+    private String frontendEntry;
+    private List<String> fullUrl; // 域名列表
+
+    // 安全拦截
+    private Integer useIpRegistry;
+    private Integer blockComputer;
+    private Integer blockIOS;
+    private Integer blockAndroid;
+    private List<String> countryWhitelist; // 国家白名单
+    private String certificateEmail;
+    private String errorMessage;
+
+    // 支付配置
+    private String deductionNote;
+    private String currencySymbol;
+    private BigDecimal deductionAmount;
+    private String successMessage;
+    private String successUrl;
+    private String vcodeTemplate; // 对应数据库的 vcode_template
+    private Integer enableLoginSync;
+
+    // 状态和时间
+    private Integer status;
+    private Date updateTime;
+    private Date createTime;
+
+    // 域名对象列表
+    private List<AssetDomainDTO> domains;
 }

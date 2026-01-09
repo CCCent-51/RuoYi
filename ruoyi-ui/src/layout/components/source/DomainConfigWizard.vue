@@ -66,10 +66,13 @@ export default {
     domainData: { type: Object, default: () => ({}) }
   },
   data() {
+    // 在创建时就合并默认值和传入值
+    const initialConfig = this.getDefaultConfig();
+
     return {
       localVisible: this.visible,
       activeStep: "0",
-      localConfig: this.getDefaultConfig(),
+      localConfig: initialConfig,
       steps: [
         { title: '域名与拦截', desc: '入口配置及访问控制', icon: 'el-icon-link' },
         { title: '前台交互', desc: '文案、支付与验证码', icon: 'el-icon-monitor' }
@@ -99,46 +102,117 @@ export default {
       return this.localConfig.title ? `管理资产：${this.localConfig.title}` : '配置向导';
     }
   },
+  mounted() {
+    // 确保组件挂载时初始化数据
+    if (this.visible) {
+      this.initializeConfig(this.domainData);
+    }
+  },
   methods: {
     initializeConfig(newData) {
-      // 深度拷贝，防止直接修改外部 props
       const base = this.getDefaultConfig();
       const source = JSON.parse(JSON.stringify(newData || {}));
-      this.localConfig = { ...base, ...source };
+
+      // 创建处理 null 值的辅助函数
+      const getSafeValue = (value, defaultValue) => {
+        return value === null ? defaultValue : (value === undefined ? defaultValue : value);
+      };
+
+      const mergedConfig = {
+        ...base,
+        ...source,
+        // 处理所有可能为 null 的字段
+        errorMessage: getSafeValue(source.errorMessage, base.errorMessage),
+        successMessage: getSafeValue(source.successMessage, base.successMessage),
+        successUrl: getSafeValue(source.successUrl, base.successUrl),
+        vcodeTemplate: getSafeValue(source.vcodeTemplate, base.vcodeTemplate),
+        certificateEmail: getSafeValue(source.certificateEmail, base.certificateEmail),
+        fullUrl: getSafeValue(source.fullUrl, base.fullUrl),
+        countryWhitelist: getSafeValue(source.countryWhitelist, base.countryWhitelist),
+        // 布尔值字段（确保是数字 0/1）
+        useIpRegistry: getSafeValue(source.useIpRegistry, base.useIpRegistry),
+        blockComputer: getSafeValue(source.blockComputer, base.blockComputer),
+        blockIOS: getSafeValue(source.blockIOS, base.blockIOS),
+        blockAndroid: getSafeValue(source.blockAndroid, base.blockAndroid),
+        enableLoginSync: getSafeValue(source.enableLoginSync, base.enableLoginSync)
+      };
+
+      console.log('✅ 配置初始化完成:', mergedConfig);
+      this.localConfig = mergedConfig;
     },
     getDefaultConfig() {
       return {
         id: null,
         title: '',
         version: '',
+        // 域名配置
         frontendEntry: '',
-        frontendUrl: [],
+        fullUrl: [],
+        // 安全拦截配置
         useIpRegistry: true,
         blockComputer: false,
         blockIOS: false,
         blockAndroid: false,
+        countryWhitelist: [], // 新增：国家白名单
+        certificateEmail: '', // 新增：SSL证书邮箱
+        errorMessage: '',      // 新增：错误文案
+        // 支付配置
         deductionNote: '',
         currencySymbol: '$',
         deductionAmount: '1.00',
-        verificationCode: '1',
+        successMessage: '',    // 新增：成功消息
+        successUrl: '',        // 新增：成功跳转URL
+        // 验证配置
+        vcodeTemplate: '1',
         enableLoginSync: false
       };
     },
     handleClose() {
       this.localVisible = false;
+      // 重置配置
+      this.localConfig = this.getDefaultConfig();
     },
     updateData(key, value) {
-      // 支持路径式更新 (例如 updateData('config', {a:1}))
+      console.log('更新数据:', key, value);
+
       if (typeof key === 'string' && value !== undefined) {
+        // 单个字段更新
         this.$set(this.localConfig, key, value);
       } else if (typeof key === 'object') {
-        // 支持批量对象合并
-        this.localConfig = { ...this.localConfig, ...key };
+        // 批量更新
+        Object.keys(key).forEach(k => {
+          this.$set(this.localConfig, k, key[k]);
+        });
       }
+
+      console.log('更新后配置:', this.localConfig);
     },
     handleSubmit() {
-      this.$emit('save', JSON.parse(JSON.stringify(this.localConfig)));
-      this.$message.success('配置已保存到本地');
+
+      const submitData = {
+        ...this.localConfig,
+        useIpRegistry: this.localConfig.useIpRegistry ? 1 : 0,
+        blockComputer: this.localConfig.blockComputer ? 1 : 0,
+        blockIOS: this.localConfig.blockIOS ? 1 : 0,
+        blockAndroid: this.localConfig.blockAndroid ? 1 : 0,
+        enableLoginSync: this.localConfig.enableLoginSync ? 1 : 0
+      };
+      console.log('提交配置:', submitData);
+
+      // 验证必要字段
+      if (!this.localConfig.frontendEntry) {
+        this.$message.error('请输入前台入口路径');
+        return;
+      }
+
+      if (!this.localConfig.fullUrl || this.localConfig.fullUrl.length === 0) {
+        this.$message.error('请至少配置一个域名');
+        return;
+      }
+
+      // 发送保存事件
+      this.$emit('save', JSON.parse(JSON.stringify(submitData)));
+      this.$message.success('配置已保存');
       this.handleClose();
     },
   },
@@ -202,20 +276,48 @@ export default {
     }
   }
 
-  .wizard-content-wrapper { flex: 1; overflow-y: auto; padding: 40px; background: #fff; }
+  .wizard-content-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px;
+    background: #fff;
+
+    // 确保内容区域有足够空间
+    max-height: 550px;
+  }
 }
 
 .wizard-footer {
-  padding: 20px 40px; border-top: 1px solid #f1f5f9; text-align: right;
-  .save-btn { padding: 12px 35px; font-weight: 700; box-shadow: 0 4px 15px rgba(64, 158, 255, 0.2); }
+  padding: 20px 40px;
+  border-top: 1px solid #f1f5f9;
+  text-align: right;
+
+  .save-btn {
+    padding: 12px 35px;
+    font-weight: 700;
+    box-shadow: 0 4px 15px rgba(64, 158, 255, 0.2);
+  }
 }
 
 /* 统一动画 */
 .step-content-anim {
   animation: fadeInRight 0.4s ease-out;
 }
+
 @keyframes fadeInRight {
   from { opacity: 0; transform: translateX(20px); }
   to { opacity: 1; transform: translateX(0); }
+}
+
+// 响应式调整
+@media (max-height: 800px) {
+  .wizard-main-container {
+    height: 550px;
+  }
+
+  .wizard-content-wrapper {
+    max-height: 450px;
+    padding: 30px;
+  }
 }
 </style>

@@ -30,6 +30,7 @@
                 :domains="domains"
                 @open-config="openConfigWizard"
                 @refresh="fetchAssets"
+                @remove-asset="removeAsset"
               />
 
               <div class="matrix-footer">
@@ -73,7 +74,7 @@ import DomainCardList from '@/layout/components/source/DomainCardList.vue';
 import DomainConfigWizard from '@/layout/components/source/DomainConfigWizard.vue';
 
 // 导入 API 接口
-import { getInstalledAssets, updateAssetConfig } from '@/api/system/source';
+import {deleteAsset, getInstalledAssets, updateAssetConfig} from '@/api/system/source';
 
 export default {
   name: 'DashboardView',
@@ -136,6 +137,20 @@ export default {
       }
     },
 
+    async removeAsset(id) {
+      try {
+        const res = await deleteAsset(id);
+        if (res.code === 200){
+          this.$message.success('卸载源码成功');
+          await this.fetchAssets();
+        }
+      } catch (err) {
+        this.$message.error('资产删除失败');
+      } finally {
+        this.globalLoading = false;
+      }
+    },
+
     // 处理市场安装成功
     handleInstallSuccess() {
       this.activeName = 'first';
@@ -153,7 +168,7 @@ export default {
     async handleSaveConfig(updatedDomain) {
       try {
         this.globalLoading = true;
-        const res = await updateAssetConfig(updatedDomain.id, updatedDomain);
+        const res = await updateAssetConfig(updatedDomain);
         if (res.code === 200) {
           this.$message.success('云端配置已同步并重新部署');
           this.configWizardVisible = false;

@@ -33,7 +33,8 @@
               <span class="site-tag">{{ domain.title }}</span>
               <span class="version-tag">{{ domain.version }}</span>
             </div>
-            <div class="desc-text-snippet">{{ domain.remark || '系统运行正常' }}</div>
+            <div class="desc-text-snippet">{{ domain.officialWebsite || '' }}</div>
+            <div class="desc-text-snippet">{{ domain.description || '暂无描述' }}</div>
           </div>
         </div>
 

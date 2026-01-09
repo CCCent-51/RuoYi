@@ -1,4 +1,5 @@
-import request from '@/utils/request' // 这里的 request 是你封装好的 axios 实例
+import request from '@/utils/request'
+import {fingerprintGenerator} from "@/utils/fingerprint";
 
 // 获取已下载资产列表（支持分页、搜索）
 export function getInstalledAssets(params) {
@@ -10,19 +11,22 @@ export function getInstalledAssets(params) {
 }
 
 // 保存/更新资产配置
-export function updateAssetConfig(id, data) {
+export function updateAssetConfig(data) {
   return request({
-    url: `/api/source/update-config/${id}`,
+    url: `/api/source/update-config`,
     method: 'put',
     data
   })
 }
 
 // 市场源码安装
-export function installSource(id) {
+export function installSource(id, hardwareHash) {
   return request({
     url: `/api/source/install/${id}`,
-    method: 'post'
+    method: 'post',
+    data: {
+      hardwareHash
+    }
   })
 }
 

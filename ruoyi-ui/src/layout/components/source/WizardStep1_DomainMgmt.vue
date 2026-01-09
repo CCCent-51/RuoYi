@@ -24,11 +24,11 @@
       </div>
 
       <div class="domain-display-list">
-        <div v-for="(url, index) in domainData.frontendUrl" :key="index" class="domain-tag">
+        <div v-for="(url, index) in domainData.fullUrl" :key="index" class="domain-tag">
           <span>{{ url }}</span>
           <i class="el-icon-close" @click="removeDomain(index)"></i>
         </div>
-        <div v-if="!domainData.frontendUrl || !domainData.frontendUrl.length" class="empty-holder">尚未配置访问域名</div>
+        <div v-if="!domainData.fullUrl || !domainData.fullUrl.length" class="empty-holder">尚未配置访问域名</div>
       </div>
     </div>
 
@@ -37,26 +37,78 @@
       <div class="switch-grid">
         <div class="switch-card">
           <span>使用 Ipregistry 防红</span>
-          <el-switch :value="domainData.useIpRegistry" @change="(val) => $emit('update-data', 'useIpRegistry', val)" />
+          <el-switch :value="domainData.useIpRegistry===1" @change="(val) => $emit('update-data', 'useIpRegistry', val)" />
         </div>
         <div class="switch-card">
           <span>拦截 PC 设备</span>
-          <el-switch :value="domainData.blockComputer" @change="(val) => $emit('update-data', 'blockComputer', val)" />
+          <el-switch :value="domainData.blockComputer===1" @change="(val) => $emit('update-data', 'blockComputer', val)" />
         </div>
         <div class="switch-card">
           <span>拦截 IOS 设备</span>
-          <el-switch :value="domainData.blockIOS" @change="(val) => $emit('update-data', 'blockIOS', val)" />
+          <el-switch :value="domainData.blockIOS===1" @change="(val) => $emit('update-data', 'blockIOS', val)" />
         </div>
         <div class="switch-card">
           <span>拦截 Android 设备</span>
-          <el-switch :value="domainData.blockAndroid" @change="(val) => $emit('update-data', 'blockAndroid', val)" />
+          <el-switch :value="domainData.blockAndroid===1" @change="(val) => $emit('update-data', 'blockAndroid', val)" />
         </div>
       </div>
+    </div>
+
+    <!-- 新增：国家白名单设置 -->
+    <div class="content-section">
+      <div class="section-header">国家地区白名单</div>
+      <div class="field-item">
+        <label>允许访问的国家代码 (ISO 3166-1 alpha-2)</label>
+        <el-select v-model="countryWhitelist" multiple collapse-tags style="width: 100%" placeholder="请选择国家（可多选）">
+          <el-option v-for="item in countryNameList" :key="item.value" :label="item.text" :value="item.value" />
+        </el-select>
+        <p class="hint-text">留空表示允许所有国家访问.</p>
+      </div>
+
+      <div class="tag-display-area">
+        <el-tag
+          v-for="(country, index) in countryWhitelist"
+          :key="country"
+          closable
+          @close="removeCountry(index)"
+          class="country-tag"
+        >
+          {{ country }}
+        </el-tag>
+        <div v-if="!countryWhitelist.length" class="empty-holder">未设置国家白名单，允许所有国家访问</div>
+      </div>
+    </div>
+
+    <!-- 新增：SSL证书邮箱 -->
+    <div class="content-section">
+      <div class="section-header">SSL证书配置</div>
+      <div class="field-item">
+        <label>证书申请邮箱 (用于SSL证书申请)</label>
+        <el-input
+          :value="domainData.certificateEmail"
+          placeholder="admin@example.com"
+          @input="(val) => $emit('update-data', 'certificateEmail', val)"
+        />
+        <p class="hint-text">用于Let's Encrypt证书申请和到期提醒</p>
+      </div>
+    </div>
+    <!-- 新增：错误文案 -->
+    <div class="field-item">
+      <label>错误提示文案</label>
+      <el-input
+        :value="domainData.errorMessage"
+        type="textarea"
+        :rows="2"
+        placeholder="当访问被拦截时显示的错误信息..."
+        @input="(val) => $emit('update-data', 'errorMessage', val)"
+      />
     </div>
   </div>
 </template>
 
 <script>
+import {getDicts} from "@/api/system/dict/data";
+
 export default {
   name: 'WizardStep1_DomainMgmt',
   props: {
@@ -65,17 +117,52 @@ export default {
   data() {
     return {
       newDomainText: '',
-      localEntry: this.domainData.frontendEntry || ''
+      countryNameList: [],
+      localEntry: this.domainData.frontendEntry || '',
+      countryWhitelist: this.domainData.countryWhitelist || []
     };
   },
+  watch: {
+    'domainData.countryWhitelist': {
+      handler(newVal) {
+        this.countryWhitelist = newVal || [];
+      },
+      deep: true
+    },
+    countryWhitelist: {
+      handler(newVal) {
+        this.$emit('update-data', 'countryWhitelist', newVal);
+      },
+      deep: true
+    }
+  },
   created() {
-    // 如果入口为空，自动初始化一个
+    this.loadDictData()
     if (!this.localEntry) {
       this.localEntry = this.generateRandomString(6);
       this.$emit('update-data', 'frontendEntry', this.localEntry);
     }
+    // 初始化国家白名单显示
+    if (this.countryWhitelist) {
+      this.countryWhitelist = this.domainData.countryWhitelist;
+      this.$emit('update-data', 'countryWhitelist', this.countryWhitelist);
+    }
   },
   methods: {
+    async loadDictData() {
+      try {
+        const [countryRes] = await Promise.all([
+          getDicts("country_name")
+        ]);
+        this.countryNameList = countryRes.data.map(item => ({
+          value: item.dictValue,
+          text: item.dictLabel
+        }));
+      } catch (error) {
+        console.error("加载字典数据失败：", error);
+        this.$message.error("字典数据加载失败");
+      }
+    },
     generateRandomString(length = 6) {
       const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
       let result = '';
@@ -92,10 +179,10 @@ export default {
 
       const entry = this.localEntry || 'index';
       const lines = this.newDomainText.split('\n')
-        .map(d => d.trim().replace(/\/$/, '')) // 去除首尾空格和末尾斜杠
+        .map(d => d.trim().replace(/\/$/, ''))
         .filter(d => d && d.length > 0);
 
-      const currentUrls = [...(this.domainData.frontendUrl || [])];
+      const currentUrls = [...(this.domainData.fullUrl || [])];
       let addedCount = 0;
 
       lines.forEach(domain => {
@@ -107,7 +194,7 @@ export default {
       });
 
       if (addedCount > 0) {
-        this.$emit('update-data', 'frontendUrl', currentUrls);
+        this.$emit('update-data', 'fullUrl', currentUrls);
         this.$message.success(`成功添加 ${addedCount} 个域名`);
         this.newDomainText = '';
       } else {
@@ -120,11 +207,15 @@ export default {
         cancelButtonText: '取消',
         type: 'warning',
       }).then(() => {
-        const currentUrls = [...(this.domainData.frontendUrl || [])];
+        const currentUrls = [...(this.domainData.fullUrl || [])];
         currentUrls.splice(index, 1);
-        this.$emit('update-data', 'frontendUrl', currentUrls);
+        this.$emit('update-data', 'fullUrl', currentUrls);
       }).catch(() => {});
     },
+    removeCountry(index) {
+      this.countryWhitelist.splice(index, 1);
+      this.$emit('update-data', 'countryWhitelist', this.countryWhitelist);
+    }
   },
 };
 </script>
@@ -146,12 +237,13 @@ export default {
 .field-item {
   margin-bottom: 20px;
   label { display: block; font-size: 13px; font-weight: 700; color: #64748b; margin-bottom: 8px; }
+  .hint-text { font-size: 12px; color: #94a3b8; margin-top: 5px; }
 }
 
-.domain-display-list {
+.domain-display-list, .tag-display-area {
   background: #f8fafc; border-radius: 12px; padding: 15px; border: 1px solid #f1f5f9;
   display: flex; flex-wrap: wrap; gap: 10px; min-height: 100px;
-  .domain-tag {
+  .domain-tag, .country-tag {
     background: #fff; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 8px;
     font-size: 13px; color: #475569; display: flex; align-items: center; gap: 8px;
     i { cursor: pointer; color: #94a3b8; transition: 0.2s; &:hover { color: #ef4444; } }
@@ -166,5 +258,9 @@ export default {
     display: flex; justify-content: space-between; align-items: center;
     span { font-size: 14px; font-weight: 600; color: #475569; }
   }
+}
+
+.country-tag {
+  ::v-deep .el-tag__close { color: #94a3b8; &:hover { color: #ef4444; } }
 }
 </style>

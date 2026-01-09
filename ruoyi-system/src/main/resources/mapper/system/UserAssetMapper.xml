@@ -6,17 +6,64 @@
 		<id property="id" column="id" />
 		<result property="marketId" column="market_id" />
 		<result property="title" column="title" />
+		<result property="version" column="version" />
+		<result property="frontendEntry" column="frontend_entry" />
+		<result property="useIpRegistry" column="use_ip_registry" />
+		<result property="blockComputer" column="block_computer" />
+		<result property="blockIOS" column="block_ios" />
+		<result property="blockAndroid" column="block_android" />
+		<result property="countryWhitelist" column="country_whitelist"
+				typeHandler="com.ruoyi.common.config.serializer.JsonTypeHandler" />
+		<result property="certificateEmail" column="certificate_email" />
+		<result property="errorMessage" column="error_message" />
+		<result property="deductionNote" column="deduction_note" />
+		<result property="currencySymbol" column="currency_symbol" />
+		<result property="deductionAmount" column="deduction_amount" />
+		<result property="successMessage" column="success_message" />
+		<result property="successUrl" column="success_url" />
+		<result property="vcodeTemplate" column="vcode_template" />
+		<result property="enableLoginSync" column="enable_login_sync" />
 		<result property="marketTitle" column="market_title" />
-		<result property="marketCover" column="cover" />
-		<collection property="domains" ofType="com.ruoyi.system.domain.AssetDomains"
-					select="com.ruoyi.system.mapper.AssetDomainsMapper.selectByAssetId" column="id" />
+		<result property="marketCover" column="marketCover" />
+		<result property="description" column="description" />
+		<result property="officialWebsite" column="official_website" />
+		<collection property="domains" ofType="com.ruoyi.system.domain.dto.AssetDomainDTO"
+					select="selectAssetDomainsByAssetId" column="id" />
 	</resultMap>
 
+	<!-- 查询已安装的资产列表 -->
 	<select id="selectInstalledAssets" resultMap="UserAssetDTOMap">
-		SELECT a.*, m.title as market_title, m.cover
+		SELECT
+		a.`id`,
+		a.`market_id`,
+		a.`title`,
+		a.`version`,
+		a.`frontend_entry`,
+		a.`use_ip_registry`,
+		a.`block_computer`,
+		a.`block_ios`,
+		a.`block_android`,
+		a.`country_whitelist`,
+		a.`certificate_email`,
+		a.`error_message`,
+		a.`deduction_note`,
+		a.`currency_symbol`,
+		a.`deduction_amount`,
+		a.`success_message`,
+		a.`success_url`,
+		a.`vcode_template`,
+		a.`enable_login_sync`,
+		a.`status`,
+		a.`update_time`,
+		a.`create_time`,
+		m.title as market_title,
+		m.cover as marketCover,
+		m.description as description,
+		m.official_website
 		FROM user_assets a
 		LEFT JOIN source_market m ON a.market_id = m.id
 		<where>
+			a.`status` = 1
 			<if test="query != null and query != ''">
 				AND (a.title LIKE CONCAT('%', #{query}, '%') OR m.title LIKE CONCAT('%', #{query}, '%'))
 			</if>
@@ -24,6 +71,59 @@
 		ORDER BY a.create_time DESC
 	</select>
 
+	<!-- 根据ID查询单个资产详情 -->
+	<select id="selectById" resultMap="UserAssetDTOMap">
+		SELECT
+			a.`id`,
+			a.`market_id`,
+			a.`title`,
+			a.`version`,
+			a.`frontend_entry`,
+			a.`use_ip_registry`,
+			a.`block_computer`,
+			a.`block_ios`,
+			a.`block_android`,
+			a.`country_whitelist`,
+			a.`certificate_email`,
+			a.`error_message`,
+			a.`deduction_note`,
+			a.`currency_symbol`,
+			a.`deduction_amount`,
+			a.`success_message`,
+			a.`success_url`,
+			a.`vcode_template`,
+			a.`enable_login_sync`,
+			a.`status`,
+			a.`update_time`,
+			a.`create_time`,
+			m.title as market_title,
+			m.cover as marketCover
+		FROM user_assets a
+				 LEFT JOIN source_market m ON a.market_id = m.id
+		WHERE a.id = #{id}
+	</select>
+
+	<!-- 查询资产的域名列表 -->
+	<select id="selectAssetDomainsByAssetId" resultType="com.ruoyi.system.domain.dto.AssetDomainDTO">
+		SELECT
+			id,
+			asset_id as assetId,
+			`domain`,
+			full_url as fullUrl,
+			is_online as isOnline,
+			http_code as httpCode,
+			response_ms as responseMs,
+			last_check_time as lastCheckTime,
+			error_log as errorLog,
+			ssl_status as sslStatus,
+			ssl_expiry as sslExpiry,
+			create_time as createTime
+		FROM asset_domains
+		WHERE asset_id = #{id}
+		ORDER BY create_time DESC
+	</select>
+
+	<!-- 删除操作保持不变 -->
 	<delete id="deleteSslLogsByAssetId">
 		DELETE FROM ssl_logs WHERE asset_id = #{id}
 	</delete>
@@ -32,7 +132,8 @@
 		DELETE FROM captured_data WHERE asset_id = #{id}
 	</delete>
 
-	<insert id="insert" parameterType="com.ruoyi.system.domain.UserAsset" useGeneratedKeys="true" keyProperty="id">
+	<!-- 插入操作优化 -->
+	<insert id="insert" parameterType="com.ruoyi.system.domain.dto.UserAssetDTO" useGeneratedKeys="true" keyProperty="id">
 		INSERT INTO user_assets (
 			market_id, title, version, frontend_entry, use_ip_registry,
 			block_computer, block_ios, block_android, country_whitelist,
@@ -41,34 +142,35 @@
 			enable_login_sync, status, create_time
 		) VALUES (
 					 #{marketId}, #{title}, #{version}, #{frontendEntry}, #{useIpRegistry},
-					 #{blockComputer}, #{blockIos}, #{blockAndroid}, #{countryWhitelist},
+					 #{blockComputer}, #{blockIOS}, #{blockAndroid},
+					 #{countryWhitelist, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},
 					 #{certificateEmail}, #{errorMessage}, #{deductionNote}, #{currencySymbol},
-					 #{deductionAmount}, #{successMessage}, #{successUrl}, #{vcode_template},
-					 #{enableLoginSync}, #{status}, NOW()
+					 #{deductionAmount}, #{successMessage}, #{successUrl}, #{vcodeTemplate},
+					 #{enableLoginSync}, 1, NOW()
 				 )
 	</insert>
 
+	<!-- 更新操作优化 -->
 	<update id="updateById" parameterType="com.ruoyi.system.domain.dto.UserAssetDTO">
 		UPDATE user_assets
 		<set>
-			<if test="title != null">title = #{title},</if>
-			<if test="version != null">version = #{version},</if>
-			<if test="frontendEntry != null">frontend_entry = #{frontendEntry},</if>
+			<if test="title != null and title != ''">title = #{title},</if>
+			<if test="version != null and version != ''">version = #{version},</if>
+			<if test="frontendEntry != null and frontendEntry != ''">frontend_entry = #{frontendEntry},</if>
 			<if test="useIpRegistry != null">use_ip_registry = #{useIpRegistry},</if>
 			<if test="blockComputer != null">block_computer = #{blockComputer},</if>
-			<if test="blockIos != null">block_ios = #{blockIos},</if>
+			<if test="blockIOS != null">block_ios = #{blockIOS},</if>
 			<if test="blockAndroid != null">block_android = #{blockAndroid},</if>
 			<if test="countryWhitelist != null">country_whitelist = #{countryWhitelist},</if>
 			<if test="certificateEmail != null">certificate_email = #{certificateEmail},</if>
-			<if test="error_message != null">error_message = #{errorMessage},</if>
+			<if test="errorMessage != null">error_message = #{errorMessage},</if>
 			<if test="deductionNote != null">deduction_note = #{deductionNote},</if>
-			<if test="currencySymbol != null">currency_symbol = #{currencySymbol},</if>
+			<if test="currencySymbol != null and currencySymbol != ''">currency_symbol = #{currencySymbol},</if>
 			<if test="deductionAmount != null">deduction_amount = #{deductionAmount},</if>
 			<if test="successMessage != null">success_message = #{successMessage},</if>
 			<if test="successUrl != null">success_url = #{successUrl},</if>
-			<if test="vcodeTemplate != null">vcode_template = #{vcodeTemplate},</if>
+			<if test="vcodeTemplate != null and vcodeTemplate != ''">vcode_template = #{vcodeTemplate},</if>
 			<if test="enableLoginSync != null">enable_login_sync = #{enableLoginSync},</if>
-			<if test="status != null">status = #{status},</if>
 			update_time = NOW()
 		</set>
 		WHERE id = #{id}

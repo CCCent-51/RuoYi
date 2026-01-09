@@ -10,8 +10,24 @@
         DELETE FROM asset_domains WHERE asset_id = #{assetId}
     </delete>
 
-    <select id="selectHealthStatusByAssetId" resultType="map">
-        SELECT domain, is_online, http_code, response_ms, last_check_time
+    <resultMap id="AssetDomainDTOMap" type="com.ruoyi.system.domain.dto.AssetDomainDTO">
+        <id property="id" column="id"/>
+        <result property="assetId" column="asset_id"/>
+        <result property="domain" column="domain"/>
+        <result property="fullUrl" column="full_url"/>
+        <result property="isOnline" column="is_online"/>
+        <result property="httpCode" column="http_code"/>
+        <result property="responseMs" column="response_ms"/>
+        <result property="lastCheckTime" column="last_check_time"/>
+        <result property="errorLog" column="error_log"/>
+        <result property="sslStatus" column="ssl_status"/>
+        <result property="sslExpiry" column="ssl_expiry"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+
+    <select id="selectHealthStatusByAssetId" resultMap="AssetDomainDTOMap">
+        SELECT id, asset_id, `domain`, full_url, is_online, http_code, response_ms, last_check_time, error_log, ssl_status, ssl_expiry, create_time
         FROM asset_domains
         WHERE asset_id = #{assetId}
     </select>

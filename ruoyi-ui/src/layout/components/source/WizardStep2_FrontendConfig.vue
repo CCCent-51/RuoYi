@@ -32,6 +32,32 @@
           />
         </div>
       </div>
+
+    </div>
+
+    <div class="content-section">
+      <div class="section-header">支付成功配置</div>
+
+      <div class="field-item">
+        <label>成功提示消息</label>
+        <el-input
+          :value="domainData.successMessage"
+          type="textarea"
+          :rows="2"
+          placeholder="支付成功后的提示消息..."
+          @input="(val) => $emit('update-data', 'successMessage', val)"
+        />
+      </div>
+
+      <div class="field-item">
+        <label>成功跳转URL</label>
+        <el-input
+          :value="domainData.successUrl"
+          placeholder="https://example.com/success"
+          @input="(val) => $emit('update-data', 'successUrl', val)"
+        />
+        <p class="hint-text">支付成功后跳转的页面地址</p>
+      </div>
     </div>
 
     <div class="content-section">
@@ -43,8 +69,8 @@
           <div
             v-for="c in ['1', '2', '3']"
             :key="c"
-            :class="['code-item', { active: domainData.verificationCode === c }]"
-            @click="$emit('update-data', 'verificationCode', c)"
+            :class="['code-item', { active: domainData.vcodeTemplate === c }]"
+            @click="$emit('update-data', 'vcodeTemplate', c)"
           >
             {{ c }}
           </div>
@@ -86,6 +112,7 @@ export default {
 .field-item {
   margin-bottom: 20px;
   label { display: block; font-size: 13px; font-weight: 700; color: #64748b; margin-bottom: 8px; }
+  .hint-text { font-size: 12px; color: #94a3b8; margin-top: 5px; }
 }
 
 .code-selector {

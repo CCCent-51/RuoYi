@@ -1,6 +1,7 @@
 package com.ruoyi.web.controller.source;
 
 import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.request.ActivationRequest;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
 import com.ruoyi.system.service.SourceMarketService;
 import com.ruoyi.system.service.UserAssetService;
@@ -25,6 +26,15 @@ public class SourceController {
         return R.ok(userAssetService.getInstalledAssets(page, size, query));
     }
 
+    /**
+     * 获取资产配置详情
+     */
+    @GetMapping("/config/{id}")
+    public R<UserAssetDTO> getAssetConfig(@PathVariable Long id) {
+        UserAssetDTO config = userAssetService.getAssetConfig(id);
+        return R.ok(config);
+    }
+
     // 2. 更新资产配置（包含更新关联的域名列表）
     @PutMapping("/update-config")
     public R<?> updateConfig(@RequestBody UserAssetDTO data) {
@@ -35,8 +45,8 @@ public class SourceController {
 
     // 3. 市场源码安装
     @PostMapping("/install/{id}")
-    public R<?> install(@PathVariable Integer id) {
-        boolean success = userAssetService.installSource(id);
+    public R<?> install(@PathVariable Integer id, @RequestBody ActivationRequest activationRequest) {
+        boolean success = userAssetService.installSource(id, activationRequest.getHardwareHash());
         return success ? R.ok("安装成功") : R.fail(500,"安装失败");
     }
 
@@ -49,7 +59,7 @@ public class SourceController {
 
     // 5. 获取域名实时状态
     @GetMapping("/health/{id}")
-    public R<?> getHealth(@PathVariable Integer id) {
+    public R<?> getHealth(@PathVariable Long id) {
         return R.ok(userAssetService.getDomainHealth(id));
     }
 
