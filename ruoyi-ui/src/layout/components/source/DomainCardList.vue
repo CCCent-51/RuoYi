@@ -68,24 +68,34 @@
               {{ getDeployStatusText(domain.deployStatus) }}
             </el-tag>
           </div>
+
           <div class="info-item" v-if="domain.deployPath">
             <span class="info-label">部署路径：</span>
-            <span class="info-value path-value" :title="domain.deployPath">
-              <i class="el-icon-folder-opened"></i>
-              {{ truncatePath(domain.deployPath) }}
-            </span>
+            <span
+              class="info-value path-value"
+              :title="getPathTooltip(domain.deployPath)"
+              @click="copyDeployPath(domain.deployPath)"
+            >
+        <i class="el-icon-folder-opened"></i>
+        <span class="path-text" :class="{ 'copyable': domain.deployPath }">
+          {{ truncatePath(domain.deployPath) }}
+        </span>
+        <i v-if="domain.deployPath" class="el-icon-document-copy copy-icon"></i>
+      </span>
           </div>
+
           <div class="info-item" v-if="domain.lastDeployTime">
             <span class="info-label">最后部署：</span>
             <span class="info-value">
-              {{ formatDate(domain.lastDeployTime) }}
-            </span>
+        {{ formatDate(domain.lastDeployTime) }}
+      </span>
           </div>
+
           <div class="info-item" v-if="domain.serverInfo">
             <span class="info-label">服务器：</span>
             <span class="info-value">
-              {{ getServerInfo(domain.serverInfo) }}
-            </span>
+        {{ getServerInfo(domain.serverInfo) }}
+      </span>
           </div>
         </div>
       </div>
@@ -264,10 +274,56 @@ export default {
       return status === 2 ? 'warning' : 'primary';
     },
 
-    truncatePath(path, maxLength = 30) {
+    // 优化路径显示处理
+    truncatePath(path, maxLength = 25) {
       if (!path) return '';
-      if (path.length <= maxLength) return path;
-      return '...' + path.substring(path.length - maxLength);
+
+      // 根据屏幕宽度动态调整截断长度
+      const screenWidth = window.innerWidth;
+      let dynamicMaxLength = maxLength;
+
+      if (screenWidth < 480) {
+        dynamicMaxLength = 35; // 移动端显示更多字符
+      } else if (screenWidth < 768) {
+        dynamicMaxLength = 30; // 平板端适中长度
+      }
+
+      if (path.length <= dynamicMaxLength) return path;
+
+      // 智能截断：尝试在路径分隔符处截断
+      const segments = path.split('/');
+      if (segments.length > 2) {
+        // 保留首尾部分
+        const firstPart = segments[0];
+        const lastPart = segments[segments.length - 1];
+        return `${firstPart}/.../${lastPart}`;
+      }
+
+      return '...' + path.substring(path.length - dynamicMaxLength);
+    },
+    // 新增：完整路径提示
+    getPathTooltip(path) {
+      if (!path) return '无部署路径';
+      return `完整路径: ${path}`;
+    },
+
+    // 新增：复制路径功能
+    async copyDeployPath(path) {
+      if (!path) return;
+
+      try {
+        await navigator.clipboard.writeText(path);
+        this.$message.success('部署路径已复制到剪贴板');
+      } catch (err) {
+        // 降级方案
+        const textArea = document.createElement('textarea');
+        textArea.value = path;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        this.$message.success('部署路径已复制');
+      }
     },
 
     formatDate(date) {
@@ -292,8 +348,8 @@ export default {
 <style lang="scss" scoped>
 .domain-cards-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); /* 最小宽度减小 */
+  gap: 20px;
 }
 
 /* 卡片容器 */
@@ -308,7 +364,8 @@ export default {
   &:hover {
     transform: translateY(-5px);
     box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.15) !important;
-    border-color: var(--current-theme) !important;
+    border-color: rgba(var(--current-theme-rgb), 0.2);
+    background: rgba(var(--current-theme-rgb), 0.02);
   }
 }
 
@@ -424,23 +481,30 @@ export default {
 
   .deploy-info-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 12px;
 
     .info-item {
       display: flex;
-      align-items: center;
+      align-items: flex-start; /* 改为顶部对齐 */
       font-size: 12px;
+      min-width: 0; /* 关键：允许收缩 */
 
       .info-label {
         color: var(--text-muted, #64748b);
         margin-right: 6px;
         white-space: nowrap;
+        flex-shrink: 0; /* 标签不收缩 */
+        min-width: 60px; /* 标签最小宽度 */
       }
 
       .info-value {
         color: var(--text-title, #1e293b);
         font-weight: 500;
+        flex: 1;
+        min-width: 0; /* 关键：允许文本截断 */
+
+        /* 文本溢出处理 */
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -449,13 +513,179 @@ export default {
           display: flex;
           align-items: center;
           gap: 4px;
+          min-width: 0;
 
           i {
             color: var(--current-theme);
+            flex-shrink: 0; /* 图标不收缩 */
+          }
+
+          /* 路径文本特殊处理 */
+          span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
+            flex: 1;
           }
         }
       }
     }
+  }
+}
+
+.path-value {
+  position: relative;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 2px 6px;
+  border-radius: 4px;
+
+  &:hover {
+    background: rgba(var(--current-theme-rgb), 0.05);
+
+    .copy-icon {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .path-text {
+      color: var(--current-theme);
+    }
+  }
+
+  &.copyable {
+    cursor: pointer;
+
+    &:active {
+      background: rgba(var(--current-theme-rgb), 0.1);
+      transform: scale(0.98);
+    }
+  }
+}
+
+.copy-icon {
+  opacity: 0;
+  transform: translateX(-5px);
+  transition: all 0.3s ease;
+  font-size: 12px;
+  color: var(--current-theme);
+  margin-left: 4px;
+}
+
+.path-text {
+  transition: color 0.3s ease;
+}
+
+/* 移动端触摸优化 */
+@media (max-width: 768px) {
+  .path-value {
+    padding: 4px 8px; /* 增大触摸区域 */
+
+    .copy-icon {
+      opacity: 1; /* 移动端始终显示复制图标 */
+      transform: translateX(0);
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .deploy-info-section {
+    padding: 12px 16px;
+
+    .deploy-info-grid {
+      grid-template-columns: 1fr; /* 小屏幕单列布局 */
+      gap: 8px;
+
+      .info-item {
+        flex-direction: column; /* 垂直布局 */
+        align-items: flex-start;
+
+        .info-label {
+          margin-right: 0;
+          margin-bottom: 4px;
+          min-width: auto;
+        }
+
+        .info-value {
+          width: 100%;
+
+          &.path-value {
+            /* 路径值完整显示，允许换行 */
+            white-space: normal;
+            word-break: break-all;
+            overflow: visible;
+            text-overflow: unset;
+          }
+        }
+      }
+    }
+  }
+}
+
+/* 中等屏幕适配 */
+@media (max-width: 768px) and (min-width: 481px) {
+  .deploy-info-section .deploy-info-grid {
+    grid-template-columns: repeat(2, 1fr);
+
+    .info-item .info-value.path-value {
+      /* 中等屏幕下路径显示优化 */
+      white-space: normal;
+      word-break: break-word;
+    }
+  }
+}
+/* 超小屏幕适配 */
+@media (max-width: 375px) {
+  .domain-cards-container {
+    grid-template-columns: 1fr; /* 单列布局 */
+    gap: 16px;
+  }
+}
+
+/* 响应式断点优化 */
+@media (max-width: 1200px) {
+  .domain-cards-container {
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  }
+}
+
+@media (max-width: 992px) {
+  .domain-cards-container {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .domain-cards-container {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .card-header {
+    padding: 16px 20px 12px;
+    flex-direction: column;
+
+    .header-left {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    .header-right {
+      align-self: flex-end;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .domain-cards-container {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ecommerce-card-v3 {
+    margin: 0 8px;
   }
 }
 

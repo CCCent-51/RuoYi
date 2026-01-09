@@ -23,6 +23,10 @@ public class UserAssetDTO {
     private String deployPath;
     private Integer deployStatus;
 
+    // 新增市场状态字段
+    private Integer marketStatus;
+    private Date marketUpdateTime;
+
     // 域名配置
     private String frontendEntry;
     private List<String> fullUrl; // 域名列表

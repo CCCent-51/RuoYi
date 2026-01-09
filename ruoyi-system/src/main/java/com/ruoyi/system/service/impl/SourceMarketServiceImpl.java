@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.pagehelper.PageHelper;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.SourceMarket;
 import com.ruoyi.system.mapper.SourceMarketMapper;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -71,5 +73,27 @@ public class SourceMarketServiceImpl implements SourceMarketService {
     @Transactional(rollbackFor = Exception.class)
     public boolean batchDelete(List<Integer> ids) {
         return sourceMarketMapper.deleteBatchIds(ids) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean toggleStatus(Integer id) {
+        // 1. 查询当前记录
+        SourceMarket sourceMarket = sourceMarketMapper.selectById(id);
+        if (sourceMarket == null) {
+            throw new ServiceException("源码记录不存在");
+        }
+
+        // 2. 切换状态（1->0, 0->1）
+        Integer newStatus = Objects.isNull(sourceMarket.getStatus()) ? 1 : sourceMarket.getStatus() == 1 ? 2 : 1;
+
+        // 3. 更新状态
+        SourceMarket updateEntity = new SourceMarket();
+        updateEntity.setId(id);
+        updateEntity.setStatus(newStatus);
+        updateEntity.setUpdateTime(new Date());
+
+        int result = sourceMarketMapper.updateById(updateEntity);
+        return result > 0;
     }
 }

@@ -7,12 +7,16 @@
         c.id, c.domain, c.main_account, c.ip_address, c.location,
         c.device_type, c.is_read, c.create_time,
         a.title as asset_title,
-        m.title as market_title
+        m.title as market_title,
+        <!-- 新增字段 -->
+        m.status as market_status,
+        m.update_time as market_update_time
         FROM captured_data c
         LEFT JOIN user_assets a ON c.asset_id = a.id
         LEFT JOIN source_market m ON c.market_id = m.id
         <where>
             <if test="assetId != null"> AND c.asset_id = #{assetId} </if>
+            <if test="marketStatus != null"> AND m.status = #{marketStatus} </if>
             <if test="account != null and account != ''">
                 AND c.main_account LIKE CONCAT('%', #{account}, '%')
             </if>
@@ -37,22 +41,25 @@
 
     <select id="selectDetailById" resultMap="CapturedDataDetailMap">
         SELECT
-            c.id,
-            c.asset_id,
-            c.market_id,
-            c.domain,
-            c.main_account,
-            c.ip_address,
-            c.location,
-            c.device_type,
-            c.payload,
-            c.is_read,
-            c.create_time,
-            a.title as asset_title,
-            m.title as market_title
+        c.id,
+        c.asset_id,
+        c.market_id,
+        c.domain,
+        c.main_account,
+        c.ip_address,
+        c.location,
+        c.device_type,
+        c.payload,
+        c.is_read,
+        c.create_time,
+        a.title as asset_title,
+        m.title as market_title,
+        <!-- 新增字段 -->
+        m.status as market_status,
+        m.update_time as market_update_time
         FROM captured_data c
-                 LEFT JOIN user_assets a ON c.asset_id = a.id
-                 LEFT JOIN source_market m ON c.market_id = m.id
+        LEFT JOIN user_assets a ON c.asset_id = a.id
+        LEFT JOIN source_market m ON c.market_id = m.id
         WHERE c.id = #{id}
     </select>
 
@@ -60,6 +67,8 @@
         <id property="id" column="id" />
         <result property="assetTitle" column="asset_title" />
         <result property="marketTitle" column="market_title" />
+        <result property="marketStatus" column="market_status" />
+        <result property="marketUpdateTime" column="market_update_time" />
         <result property="domain" column="domain" />
         <result property="mainAccount" column="main_account" />
         <result property="ipAddress" column="ip_address" />

@@ -19,5 +19,7 @@ public class SourceMarket {
     private String description;
     private String currentVersion;
     private String basePath;
+    private Integer status;
     private Date createTime;
+    private Date updateTime;
 }

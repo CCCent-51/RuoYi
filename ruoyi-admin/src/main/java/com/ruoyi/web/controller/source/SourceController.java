@@ -32,8 +32,9 @@ public class SourceController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String query,
+            @RequestParam(required = false) Integer marketStatus,
             @RequestParam(required = false) Integer deployStatus) {
-        return R.ok(userAssetService.getInstalledAssets(page, size, query, deployStatus));
+        return R.ok(userAssetService.getInstalledAssets(page, size, query, deployStatus, marketStatus));
     }
 
     @GetMapping("/config/{id}")
@@ -117,6 +118,12 @@ public class SourceController {
     @PostMapping("/market/batch-delete")
     public R<?> batchDeleteMarket(@RequestBody List<Integer> ids) {
         return R.ok(sourceMarketService.batchDelete(ids));
+    }
+
+    @PutMapping("/market/{id}/status")
+    public R<?> toggleMarketStatus(@PathVariable Integer id) {
+        boolean success = sourceMarketService.toggleStatus(id);
+        return success ? R.ok("状态切换成功") : R.fail("状态切换失败");
     }
 
     @PutMapping("/auto-update/{id}")

@@ -14,7 +14,9 @@ public class CapturedDataVO {
     private String ipAddress;
     private String location;
     private String deviceType;
-    
+    private Integer marketStatus;
+    private Date marketUpdateTime;
+
     // 解析后的 JSON 内容，前端直接循环渲染键值对
     private String payload;
     private Map<String, Object> payloadMap;

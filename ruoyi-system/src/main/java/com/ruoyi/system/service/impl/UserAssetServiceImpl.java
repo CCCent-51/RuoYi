@@ -32,10 +32,10 @@ public class UserAssetServiceImpl implements UserAssetService {
     private final DeployServiceImpl deployService;
 
     @Override
-    public Map<String, Object> getInstalledAssets(int page, int size, String query, Integer deployStatus) {
+    public Map<String, Object> getInstalledAssets(int page, int size, String query, Integer deployStatus, Integer marketStatus) {
         PageHelper.startPage(page, size);
         // 修复：添加orderBy参数
-        List<UserAssetDTO> list = userAssetsMapper.selectInstalledAssets(query, deployStatus, "createTime");
+        List<UserAssetDTO> list = userAssetsMapper.selectInstalledAssets(query, deployStatus, marketStatus,"createTime");
 
         // 为每个资产查询域名状态
         for (UserAssetDTO asset : list) {
@@ -221,6 +221,11 @@ public class UserAssetServiceImpl implements UserAssetService {
     // 新增：获取部署中的资产列表
     public List<UserAssetDTO> getDeployingAssets() {
         return userAssetsMapper.selectByDeployStatus(1); // 1=部署中
+    }
+
+    // 根据状态获取源码
+    public List<UserAssetDTO> selectByMarketStatus(Integer marketStatus) {
+        return userAssetsMapper.selectByMarketStatus(marketStatus);
     }
 
     // 新增：批量更新部署状态

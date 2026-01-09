@@ -1,4 +1,3 @@
-// @/api/system/market.js
 import request from '@/utils/request'
 
 // 源码市场管理接口
@@ -48,11 +47,9 @@ export function batchDeleteMarket(ids) {
   })
 }
 
-// 已有接口保持不变...
-export function installSource(id, hardwareHash) {
+export function toggleMarketStatus(id) {
   return request({
-    url: `/api/source/install/${id}`,
-    method: 'post',
-    data: { hardwareHash }
+    url: `/api/source/market/${id}/status`,
+    method: 'put'
   })
 }

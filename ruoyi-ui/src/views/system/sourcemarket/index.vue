@@ -103,6 +103,12 @@
                 <span class="label">路径:</span>
                 <span class="path-text">{{ scope.row.basePath || '未配置' }}</span>
               </div>
+              <div class="tech-status">
+                <span class="label">状态:</span>
+                <el-tag :type="getStatusType(scope.row.status)" size="mini">
+                  {{ getStatusName(scope.row.status) }}
+                </el-tag>
+              </div>
             </div>
           </template>
         </el-table-column>
@@ -116,7 +122,7 @@
               class="website-link"
             >
               <i class="el-icon-link"></i>
-              {{ scope.row.officialWebsite }}
+              {{ formatWebsite(scope.row.officialWebsite) }}
             </a>
             <span v-else class="no-website">-</span>
           </template>
@@ -128,7 +134,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="180" fixed="right" align="center">
+        <el-table-column label="操作" width="220" fixed="right" align="center">
           <template slot-scope="scope">
             <el-button
               type="primary"
@@ -146,6 +152,16 @@
             >
               删除
             </el-button>
+            <el-tooltip :content="scope.row.status === 1 ? '停用' : '启用'" placement="top">
+              <el-button
+                :type="scope.row.status === 1 ? 'warning' : 'success'"
+                size="mini"
+                :icon="scope.row.status === 1 ? 'el-icon-close' : 'el-icon-check'"
+                @click="handleToggleStatus(scope.row)"
+              >
+                {{ scope.row.status === 1 ? '停用' : '启用' }}
+              </el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
@@ -181,9 +197,10 @@ import {
   createMarket,
   updateMarket,
   deleteMarket,
-  batchDeleteMarket
+  batchDeleteMarket,
+  toggleMarketStatus
 } from '@/api/system/market';
-import SourceMarketDialog from "@/layout/components/SourceMarketDialog.vue";
+import SourceMarketDialog from "@/layout/components/source/SourceMarketDialog.vue";
 
 export default {
   name: 'SourceMarketAdmin',
@@ -211,7 +228,7 @@ export default {
     this.fetchData();
   },
   methods: {
-    // 获取数据
+    // 获取数据 [6,8](@ref)
     async fetchData() {
       this.loading = true;
       try {
@@ -226,10 +243,12 @@ export default {
         if (res.code === 200) {
           this.tableData = res.data.records || [];
           this.pagination.total = res.data.total || 0;
+        } else {
+          this.$message.error(res.msg || '获取数据失败');
         }
       } catch (error) {
-        this.$message.error('获取数据失败');
         console.error('获取数据失败:', error);
+        this.$message.error('网络错误，请稍后重试');
       } finally {
         this.loading = false;
       }
@@ -265,22 +284,30 @@ export default {
       this.dialogVisible = true;
     },
 
-    // 删除
+    // 删除 [8](@ref)
     async handleDelete(id) {
       try {
-        await this.$confirm('确定要删除这条源码记录吗？', '提示', {
+        await this.$confirm('确定要删除这条源码记录吗？此操作不可撤销。', '提示', {
           confirmButtonText: '确定',
           cancelButtonText: '取消',
-          type: 'warning'
+          type: 'warning',
+          confirmButtonClass: 'el-button--danger'
         });
 
         const res = await deleteMarket(id);
         if (res.code === 200) {
           this.$message.success('删除成功');
           this.fetchData();
+          // 如果删除的是当前页最后一条数据，且不是第一页，则跳转到上一页
+          if (this.tableData.length === 1 && this.pagination.current > 1) {
+            this.pagination.current -= 1;
+          }
+        } else {
+          this.$message.error(res.msg || '删除失败');
         }
       } catch (error) {
         if (error !== 'cancel') {
+          console.error('删除失败:', error);
           this.$message.error('删除失败');
         }
       }
@@ -288,23 +315,57 @@ export default {
 
     // 批量删除
     async handleBatchDelete() {
+      if (this.selectedRows.length === 0) {
+        this.$message.warning('请选择要删除的记录');
+        return;
+      }
+
       try {
-        await this.$confirm(`确定要删除选中的 ${this.selectedRows.length} 条记录吗？`, '提示', {
+        await this.$confirm(`确定要删除选中的 ${this.selectedRows.length} 条记录吗？此操作不可撤销。`, '批量删除', {
           confirmButtonText: '确定',
           cancelButtonText: '取消',
-          type: 'warning'
+          type: 'warning',
+          confirmButtonClass: 'el-button--danger'
         });
 
         const ids = this.selectedRows.map(item => item.id);
         const res = await batchDeleteMarket(ids);
         if (res.code === 200) {
-          this.$message.success('批量删除成功');
+          this.$message.success(`成功删除 ${this.selectedRows.length} 条记录`);
           this.selectedRows = [];
           this.fetchData();
+        } else {
+          this.$message.error(res.msg || '批量删除失败');
         }
       } catch (error) {
         if (error !== 'cancel') {
+          console.error('批量删除失败:', error);
           this.$message.error('批量删除失败');
+        }
+      }
+    },
+
+    // 切换状态
+    async handleToggleStatus(item) {
+      try {
+        const action = item.status === 1 ? '停用' : '启用';
+        await this.$confirm(`确定要${action} "${item.title}" 吗？`, `确认${action}`, {
+          confirmButtonText: `确定${action}`,
+          cancelButtonText: '取消',
+          type: 'warning'
+        });
+
+        const res = await toggleMarketStatus(item.id);
+        if (res.code === 200) {
+          this.$message.success(`${action}成功`);
+          this.fetchData();
+        } else {
+          this.$message.error(res.msg || `${action}失败`);
+        }
+      } catch (error) {
+        if (error !== 'cancel') {
+          console.error('状态切换失败:', error);
+          this.$message.error('操作失败');
         }
       }
     },
@@ -315,7 +376,7 @@ export default {
       this.currentItem = null;
     },
 
-    // 对话框确认
+    // 对话框确认 [8](@ref)
     async handleDialogConfirm(data) {
       try {
         let res;
@@ -329,9 +390,12 @@ export default {
           this.$message.success(this.dialogMode === 'create' ? '新增成功' : '更新成功');
           this.dialogVisible = false;
           this.fetchData();
+        } else {
+          this.$message.error(res.msg || '操作失败');
         }
       } catch (error) {
-        this.$message.error('操作失败');
+        console.error('操作失败:', error);
+        this.$message.error('网络错误，请稍后重试');
       }
     },
 
@@ -374,9 +438,33 @@ export default {
       return names[category] || '其他';
     },
 
+    getStatusType(status) {
+      return status === 1 ? 'success' : 'info';
+    },
+
+    getStatusName(status) {
+      return status === 1 ? '启用' : '停用';
+    },
+
     formatDate(date) {
-      if (!date) return '';
-      return new Date(date).toLocaleString();
+      if (!date) return '-';
+      try {
+        return new Date(date).toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        return '-';
+      }
+    },
+
+    formatWebsite(url) {
+      if (!url) return '';
+      // 移除协议头，简化显示
+      return url.replace(/^(https?:\/\/)?(www\.)?/, '');
     }
   }
 };
@@ -398,6 +486,7 @@ export default {
   justify-content: space-between;
   align-items: center;
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border: 1px solid #e8e8e8;
 
   .action-left {
     display: flex;
@@ -406,15 +495,29 @@ export default {
 
   .action-right {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
 
     .search-input {
-      width: 300px;
+      width: 280px;
     }
 
     .search-select {
-      width: 120px;
+      width: 130px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    gap: 16px;
+
+    .action-left, .action-right {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .search-input {
+      width: 200px;
     }
   }
 }
@@ -424,13 +527,19 @@ export default {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border: 1px solid #e8e8e8;
 }
 
 .table-cover-img {
   width: 80px;
   height: 60px;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
+  transition: transform 0.2s ease;
+
+  &:hover {
+    transform: scale(1.05);
+  }
 }
 
 .source-info {
@@ -438,17 +547,18 @@ export default {
     font-weight: 600;
     font-size: 14px;
     color: #303133;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
+    line-height: 1.4;
   }
 
   .source-category {
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
 
   .source-desc {
     font-size: 12px;
     color: #909399;
-    line-height: 1.4;
+    line-height: 1.5;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
@@ -458,16 +568,16 @@ export default {
 }
 
 .tech-info {
-  .tech-version, .tech-path {
+  .tech-version, .tech-path, .tech-status {
     display: flex;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
 
     .label {
       font-size: 12px;
       color: #909399;
-      margin-right: 4px;
-      min-width: 35px;
+      margin-right: 6px;
+      min-width: 32px;
     }
   }
 }
@@ -478,24 +588,29 @@ export default {
   font-size: 12px;
   display: flex;
   align-items: center;
+  transition: color 0.2s ease;
 
   &:hover {
+    color: #67c23a;
     text-decoration: underline;
   }
 
   i {
     margin-right: 4px;
+    font-size: 14px;
   }
 }
 
 .no-website {
   color: #c0c4cc;
   font-style: italic;
+  font-size: 12px;
 }
 
 .create-time {
   font-size: 12px;
   color: #909399;
+  font-family: 'Monaco', 'Consolas', monospace;
 }
 
 .admin-pagination {
@@ -505,6 +620,7 @@ export default {
   margin-top: 20px;
   display: flex;
   justify-content: center;
+  border: 1px solid #e8e8e8;
 }
 
 .image-slot {
@@ -513,8 +629,27 @@ export default {
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
-  color: #909399;
-  font-size: 20px;
+  background: #f8f9fa;
+  color: #dcdfe6;
+  font-size: 24px;
+  border-radius: 4px;
+}
+
+// 表格样式优化
+::v-deep .el-table {
+  .el-table__header th {
+    background-color: #f8f9fa;
+    color: #606266;
+    font-weight: 600;
+  }
+
+  .el-table__row:hover td {
+    background-color: #f5f7fa;
+  }
+}
+
+// 加载状态优化
+::v-deep .el-loading-mask {
+  background-color: rgba(255, 255, 255, 0.9);
 }
 </style>

@@ -11,6 +11,7 @@ public interface UserAssetMapper extends BaseMapper<UserAsset> {
     // 列表查询（含联表）
     List<UserAssetDTO> selectInstalledAssets(@Param("query") String query,
                                              @Param("deployStatus") Integer deployStatus,
+                                             @Param("marketStatus") Integer marketStatus,
                                              @Param("orderBy") String orderBy);
 
     // 基础操作
@@ -30,6 +31,8 @@ public interface UserAssetMapper extends BaseMapper<UserAsset> {
 
     // 新增：部署相关方法
     List<UserAssetDTO> selectByDeployStatus(@Param("deployStatus") Integer deployStatus);
+
+    List<UserAssetDTO> selectByMarketStatus(@Param("marketStatus") Integer marketStatus);
 
     int updateDeployStatus(@Param("assetId") Long assetId,
                            @Param("deployStatus") Integer deployStatus,

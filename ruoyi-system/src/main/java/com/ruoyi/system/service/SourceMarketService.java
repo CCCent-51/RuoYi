@@ -12,4 +12,5 @@ public interface SourceMarketService {
     boolean delete(Integer id);
     SourceMarket getById(Integer id);
     boolean batchDelete(List<Integer> ids);
+    boolean toggleStatus(Integer id);
 }

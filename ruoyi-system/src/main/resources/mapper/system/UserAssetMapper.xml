@@ -42,6 +42,9 @@
 		<result property="marketCover" column="marketCover" />
 		<result property="description" column="description" />
 		<result property="officialWebsite" column="official_website" />
+		<!-- 新增市场状态字段 -->
+		<result property="marketStatus" column="market_status" />
+		<result property="marketUpdateTime" column="market_update_time" />
 
 		<collection property="domains" ofType="com.ruoyi.system.domain.dto.AssetDomainDTO"
 					select="selectAssetDomainsByAssetId" column="id" />
@@ -84,7 +87,10 @@
 		m.title as market_title,
 		m.cover as marketCover,
 		m.description as description,
-		m.official_website
+		m.official_website,
+		<!-- 新增市场状态字段 -->
+		m.status as market_status,
+		m.update_time as market_update_time
 		FROM user_assets a
 		LEFT JOIN source_market m ON a.market_id = m.id
 		<where>
@@ -96,6 +102,10 @@
 			<if test="deployStatus != null">
 				AND a.deploy_status = #{deployStatus}
 			</if>
+			<!-- 新增市场状态筛选 -->
+			<if test="marketStatus != null">
+				AND m.status = #{marketStatus}
+			</if>
 		</where>
 		ORDER BY
 		<choose>
@@ -104,6 +114,9 @@
 			</when>
 			<when test="orderBy != null and orderBy == 'createTime'">
 				a.create_time DESC
+			</when>
+			<when test="orderBy != null and orderBy == 'marketUpdateTime'">
+				m.update_time DESC
 			</when>
 			<otherwise>
 				a.create_time DESC
@@ -148,7 +161,10 @@
 		m.title as market_title,
 		m.cover as marketCover,
 		m.description as description,
-		m.official_website
+		m.official_website,
+		<!-- 新增市场状态字段 -->
+		m.status as market_status,
+		m.update_time as market_update_time
 		FROM user_assets a
 		LEFT JOIN source_market m ON a.market_id = m.id
 		WHERE a.id = #{id}
@@ -182,15 +198,34 @@
 	<!-- 根据部署状态查询资产列表 -->
 	<select id="selectByDeployStatus" resultMap="UserAssetDTOMap">
 		SELECT
+		a.*,
+		m.title as market_title,
+		m.cover as marketCover,
+		m.description as description,
+		m.official_website,
+		<!-- 新增市场状态字段 -->
+		m.status as market_status,
+		m.update_time as market_update_time
+		FROM user_assets a
+		LEFT JOIN source_market m ON a.market_id = m.id
+		WHERE a.deploy_status = #{deployStatus} AND a.status = 1
+		ORDER BY a.last_deploy_time DESC
+	</select>
+
+	<!-- 新增：根据市场状态查询资产列表 -->
+	<select id="selectByMarketStatus" resultMap="UserAssetDTOMap">
+		SELECT
 			a.*,
 			m.title as market_title,
 			m.cover as marketCover,
 			m.description as description,
-			m.official_website
+			m.official_website,
+			m.status as market_status,
+			m.update_time as market_update_time
 		FROM user_assets a
 				 LEFT JOIN source_market m ON a.market_id = m.id
-		WHERE a.deploy_status = #{deployStatus} AND a.status = 1
-		ORDER BY a.last_deploy_time DESC
+		WHERE m.status = #{marketStatus} AND a.status = 1
+		ORDER BY m.update_time DESC
 	</select>
 
 	<!-- 删除操作 -->
