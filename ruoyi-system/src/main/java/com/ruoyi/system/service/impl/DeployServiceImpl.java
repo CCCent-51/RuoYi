@@ -44,7 +44,7 @@ public class DeployServiceImpl implements DeployService {
         }
 
         // 2. 更新部署状态为部署中
-        userAssetsMapper.updateDeployStatus(assetId, 1, null, new Date(), "开始部署...");
+        userAssetsMapper.updateDeployStatus(assetId, 1, null, new Date(), null,"开始部署...");
 
         // 3. 记录部署日志
         DeployLog log = new DeployLog();
@@ -64,7 +64,7 @@ public class DeployServiceImpl implements DeployService {
             Thread.sleep(3000); // 模拟部署耗时
 
             // 6. 更新部署信息
-            userAssetsMapper.updateDeployStatus(assetId, 2, deployPath, new Date(), "部署成功");
+            userAssetsMapper.updateDeployStatus(assetId, 2, deployPath, new Date(), market.getTitle(), "部署成功");
 
             // 7. 更新部署日志
             log.setEndTime(new Date());
@@ -77,7 +77,7 @@ public class DeployServiceImpl implements DeployService {
 
         } catch (Exception e) {
             // 部署失败
-            userAssetsMapper.updateDeployStatus(assetId, 3, null, new Date(), "部署失败: " + e.getMessage());
+            userAssetsMapper.updateDeployStatus(assetId, 3, null, new Date(), null, "部署失败: " + e.getMessage());
 
             log.setEndTime(new Date());
             log.setStatus("failed");
@@ -102,7 +102,7 @@ public class DeployServiceImpl implements DeployService {
         }
 
         // 2. 开始更新
-        userAssetsMapper.updateDeployStatus(assetId, 1, null, new Date(), "开始更新代码...");
+        userAssetsMapper.updateDeployStatus(assetId, 1, null, new Date(), market.getTitle(), "开始更新代码...");
 
         try {
             // 3. 模拟更新过程
@@ -113,12 +113,12 @@ public class DeployServiceImpl implements DeployService {
             userAssetsMapper.updateById(asset);
 
             // 5. 更新部署状态
-            userAssetsMapper.updateDeployStatus(assetId, 2, asset.getDeployPath(), new Date(), "代码更新成功");
+            userAssetsMapper.updateDeployStatus(assetId, 2, asset.getDeployPath(), new Date(), market.getTitle(), "代码更新成功");
 
             return true;
 
         } catch (Exception e) {
-            userAssetsMapper.updateDeployStatus(assetId, 3, null, new Date(), "更新失败: " + e.getMessage());
+            userAssetsMapper.updateDeployStatus(assetId, 3, null, new Date(), market.getTitle(), "更新失败: " + e.getMessage());
             throw new ServiceException("更新失败: " + e.getMessage());
         }
     }

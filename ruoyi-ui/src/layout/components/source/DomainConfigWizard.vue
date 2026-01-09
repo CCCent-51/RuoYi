@@ -12,7 +12,7 @@
       <div class="wizard-sidebar">
         <div class="sidebar-header">
           <i class="el-icon-setting"></i>
-          <span>配置中心</span>
+          <span>{{domainData.title}} 配置中心</span>
         </div>
         <div
           v-for="(step, index) in steps"

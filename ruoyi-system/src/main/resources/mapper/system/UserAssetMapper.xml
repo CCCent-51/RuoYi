@@ -304,6 +304,7 @@
 		<if test="deployPath != null and deployPath != ''">deploy_path = #{deployPath},</if>
 		<if test="lastDeployTime != null">last_deploy_time = #{lastDeployTime},</if>
 		<if test="deployLog != null">deploy_log = #{deployLog},</if>
+		<if test="title != null">title = #{title},</if>
 		update_time = NOW()
 		WHERE id = #{assetId}
 	</update>

@@ -41,13 +41,31 @@
                 {{ getDeployStatusText(domain.deployStatus) }}
               </el-tag>
             </div>
-            <div class="desc-text-snippet">{{ domain.officialWebsite || '' }}</div>
+
+            <!-- 增强版官方网址显示 -->
+            <div class="official-website-enhanced" v-if="domain.officialWebsite">
+              <el-tooltip
+                :content="`点击访问: ${domain.officialWebsite}`"
+                placement="top"
+              >
+                <span
+                  class="website-link"
+                  @click="openWebsite(domain.officialWebsite)"
+                >
+                  <i class="el-icon-link"></i>
+                  <span class="website-url">{{ truncateWebsite(domain.officialWebsite) }}</span>
+                  <i class="el-icon-arrow-right external-icon"></i>
+                </span>
+              </el-tooltip>
+            </div>
+
             <div class="desc-text-snippet">{{ domain.description || '暂无描述' }}</div>
           </div>
         </div>
 
         <div class="header-right">
-          <el-tooltip content="部署日志" placement="top" v-if="domain.deployStatus !== undefined && domain.deployStatus !== 0">
+          <el-tooltip content="部署日志" placement="top"
+                      v-if="domain.deployStatus !== undefined && domain.deployStatus !== 0">
             <i class="el-icon-document icon-btn" @click="showDeployLog(domain)"></i>
           </el-tooltip>
           <el-tooltip content="移除资产" placement="top">
@@ -191,7 +209,7 @@
 export default {
   name: 'DomainCardList',
   props: {
-    domains: { type: Array, default: () => [] }
+    domains: {type: Array, default: () => []}
   },
   data() {
     return {
@@ -208,7 +226,43 @@ export default {
         roundButton: true
       }).then(() => {
         this.$emit('remove-asset', domain.id);
-      }).catch(() => {});
+      }).catch(() => {
+      });
+    },
+
+    // 专门处理网址截断
+    truncateWebsite(url) {
+      if (!url) return '';
+
+      // 移除协议头
+      let cleanUrl = url.replace(/^(https?:\/\/)?(www\.)?/, '');
+
+      // 根据屏幕宽度动态调整
+      const screenWidth = window.innerWidth;
+      let maxLength = 25;
+
+      if (screenWidth < 480) {
+        maxLength = 20;
+      } else if (screenWidth < 768) {
+        maxLength = 22;
+      }
+
+      if (cleanUrl.length <= maxLength) return cleanUrl;
+
+      return cleanUrl.substring(0, maxLength) + '...';
+    },
+
+    // 点击网址跳转
+    openWebsite(url) {
+      if (!url) return;
+
+      // 确保有协议头
+      let fullUrl = url;
+      if (!url.startsWith('http')) {
+        fullUrl = 'https://' + url;
+      }
+
+      window.open(fullUrl, '_blank', 'noopener,noreferrer');
     },
 
     handleUpdateClick(domain) {
@@ -389,9 +443,13 @@ export default {
       overflow: hidden;
       border: 1px solid var(--card-border, #e2e8f0);
       background: #f8fafc;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 
-      .el-image { width: 100%; height: 100%; }
+      .el-image {
+        width: 100%;
+        height: 100%;
+      }
+
       .avatar-error {
         height: 100%;
         display: flex;
@@ -405,6 +463,7 @@ export default {
 
     .site-info {
       flex: 1;
+      min-width: 0;
 
       .title-row {
         display: flex;
@@ -418,6 +477,11 @@ export default {
         font-size: 17px;
         font-weight: 800;
         color: var(--text-title, #0f172a) !important;
+        /* 添加文本截断 */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 150px; /* 根据实际调整 */
       }
 
       .version-tag {
@@ -446,6 +510,10 @@ export default {
         -webkit-line-clamp: 1;
         -webkit-box-orient: vertical;
         overflow: hidden;
+
+        /* 确保描述文本不会影响布局 */
+        min-width: 0;
+        flex-shrink: 1;
       }
     }
   }
@@ -579,46 +647,32 @@ export default {
 
 /* 移动端触摸优化 */
 @media (max-width: 768px) {
-  .path-value {
-    padding: 4px 8px; /* 增大触摸区域 */
+  .site-info {
+    .site-tag {
+      max-width: 120px; /* 移动端标题更短 */
+    }
 
-    .copy-icon {
-      opacity: 1; /* 移动端始终显示复制图标 */
-      transform: translateX(0);
+    .official-website .website-text,
+    .official-website-enhanced .website-link {
+      max-width: 90%; /* 移动端网址显示更多 */
     }
   }
 }
 
 @media (max-width: 480px) {
-  .deploy-info-section {
-    padding: 12px 16px;
+  .site-info {
+    .site-tag {
+      max-width: 100px;
+    }
 
-    .deploy-info-grid {
-      grid-template-columns: 1fr; /* 小屏幕单列布局 */
-      gap: 8px;
+    .title-row {
+      gap: 6px;
+    }
 
-      .info-item {
-        flex-direction: column; /* 垂直布局 */
-        align-items: flex-start;
-
-        .info-label {
-          margin-right: 0;
-          margin-bottom: 4px;
-          min-width: auto;
-        }
-
-        .info-value {
-          width: 100%;
-
-          &.path-value {
-            /* 路径值完整显示，允许换行 */
-            white-space: normal;
-            word-break: break-all;
-            overflow: visible;
-            text-overflow: unset;
-          }
-        }
-      }
+    .official-website .website-text,
+    .official-website-enhanced .website-link {
+      padding: 3px 8px;
+      font-size: 10px;
     }
   }
 }
@@ -635,6 +689,7 @@ export default {
     }
   }
 }
+
 /* 超小屏幕适配 */
 @media (max-width: 375px) {
   .domain-cards-container {
@@ -786,8 +841,14 @@ export default {
 }
 
 @keyframes pulse {
-  0% { transform: scale(1); opacity: 0.8; }
-  100% { transform: scale(3); opacity: 0; }
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
 }
 
 /* 页脚按钮 */
@@ -907,4 +968,49 @@ export default {
     font-weight: 700;
   }
 }
+.official-website-enhanced {
+  margin-bottom: 4px;
+
+  .website-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--current-theme);
+    background: rgba(var(--current-theme-rgb), 0.08);
+    padding: 4px 10px;
+    border-radius: 14px;
+    max-width: 100%;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+
+    &:hover {
+      background: rgba(var(--current-theme-rgb), 0.12);
+      border-color: rgba(var(--current-theme-rgb), 0.2);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(var(--current-theme-rgb), 0.15);
+    }
+
+    .website-url {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 120px;
+    }
+
+    .external-icon {
+      font-size: 10px;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    i:first-child {
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+  }
+}
+
 </style>

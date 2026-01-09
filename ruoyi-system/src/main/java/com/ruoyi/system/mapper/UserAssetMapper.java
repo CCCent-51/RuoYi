@@ -38,6 +38,7 @@ public interface UserAssetMapper extends BaseMapper<UserAsset> {
                            @Param("deployStatus") Integer deployStatus,
                            @Param("deployPath") String deployPath,
                            @Param("lastDeployTime") java.util.Date lastDeployTime,
+                           @Param("title") String title,
                            @Param("deployLog") String deployLog);
 
     int batchUpdateDeployStatus(@Param("assetIds") List<Long> assetIds,
