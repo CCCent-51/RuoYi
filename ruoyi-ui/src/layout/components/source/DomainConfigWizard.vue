@@ -136,8 +136,6 @@ export default {
         blockAndroid: getSafeValue(source.blockAndroid, base.blockAndroid),
         enableLoginSync: getSafeValue(source.enableLoginSync, base.enableLoginSync)
       };
-
-      console.log('✅ 配置初始化完成:', mergedConfig);
       this.localConfig = mergedConfig;
     },
     getDefaultConfig() {
@@ -149,10 +147,10 @@ export default {
         frontendEntry: '',
         fullUrl: [],
         // 安全拦截配置
-        useIpRegistry: true,
-        blockComputer: false,
-        blockIOS: false,
-        blockAndroid: false,
+        useIpRegistry: 1,
+        blockComputer: 0,
+        blockIOS: 0,
+        blockAndroid: 0,
         countryWhitelist: [], // 新增：国家白名单
         certificateEmail: '', // 新增：SSL证书邮箱
         errorMessage: '',      // 新增：错误文案
@@ -163,8 +161,8 @@ export default {
         successMessage: '',    // 新增：成功消息
         successUrl: '',        // 新增：成功跳转URL
         // 验证配置
-        vcodeTemplate: '1',
-        enableLoginSync: false
+        vcodeTemplate: 0,
+        enableLoginSync: 0
       };
     },
     handleClose() {
@@ -173,7 +171,6 @@ export default {
       this.localConfig = this.getDefaultConfig();
     },
     updateData(key, value) {
-      console.log('更新数据:', key, value);
 
       if (typeof key === 'string' && value !== undefined) {
         // 单个字段更新
@@ -184,18 +181,11 @@ export default {
           this.$set(this.localConfig, k, key[k]);
         });
       }
-
-      console.log('更新后配置:', this.localConfig);
     },
     handleSubmit() {
 
       const submitData = {
-        ...this.localConfig,
-        useIpRegistry: this.localConfig.useIpRegistry ? 1 : 0,
-        blockComputer: this.localConfig.blockComputer ? 1 : 0,
-        blockIOS: this.localConfig.blockIOS ? 1 : 0,
-        blockAndroid: this.localConfig.blockAndroid ? 1 : 0,
-        enableLoginSync: this.localConfig.enableLoginSync ? 1 : 0
+        ...this.localConfig
       };
       console.log('提交配置:', submitData);
 

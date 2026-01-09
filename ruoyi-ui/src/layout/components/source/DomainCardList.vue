@@ -32,6 +32,14 @@
             <div class="title-row">
               <span class="site-tag">{{ domain.title }}</span>
               <span class="version-tag">{{ domain.version }}</span>
+              <el-tag
+                :type="getDeployStatusType(domain.deployStatus)"
+                size="mini"
+                effect="light"
+                class="status-tag"
+              >
+                {{ getDeployStatusText(domain.deployStatus) }}
+              </el-tag>
             </div>
             <div class="desc-text-snippet">{{ domain.officialWebsite || '' }}</div>
             <div class="desc-text-snippet">{{ domain.description || '暂无描述' }}</div>
@@ -39,6 +47,9 @@
         </div>
 
         <div class="header-right">
+          <el-tooltip content="部署日志" placement="top" v-if="domain.deployStatus !== undefined && domain.deployStatus !== 0">
+            <i class="el-icon-document icon-btn" @click="showDeployLog(domain)"></i>
+          </el-tooltip>
           <el-tooltip content="移除资产" placement="top">
             <i class="el-icon-delete icon-btn danger" @click="handleRemove(domain)"></i>
           </el-tooltip>
@@ -48,10 +59,41 @@
         </div>
       </div>
 
+      <!-- 部署信息区域 -->
+      <div class="deploy-info-section" v-if="domain.deployStatus !== undefined">
+        <div class="deploy-info-grid">
+          <div class="info-item">
+            <span class="info-label">部署状态：</span>
+            <el-tag :type="getDeployStatusType(domain.deployStatus)" size="small">
+              {{ getDeployStatusText(domain.deployStatus) }}
+            </el-tag>
+          </div>
+          <div class="info-item" v-if="domain.deployPath">
+            <span class="info-label">部署路径：</span>
+            <span class="info-value path-value" :title="domain.deployPath">
+              <i class="el-icon-folder-opened"></i>
+              {{ truncatePath(domain.deployPath) }}
+            </span>
+          </div>
+          <div class="info-item" v-if="domain.lastDeployTime">
+            <span class="info-label">最后部署：</span>
+            <span class="info-value">
+              {{ formatDate(domain.lastDeployTime) }}
+            </span>
+          </div>
+          <div class="info-item" v-if="domain.serverInfo">
+            <span class="info-label">服务器：</span>
+            <span class="info-value">
+              {{ getServerInfo(domain.serverInfo) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
       <div class="card-content">
         <div class="address-section-v3">
           <div class="address-label">
-            <span class="title-text">入口域名监控 ({{ domain.domain_list ? domain.domain_list.length : 0 }})</span>
+            <span class="title-text">入口域名监控 ({{ domain.domains ? domain.domains.length : 0 }})</span>
             <div class="monitor-badge">实时刷新</div>
           </div>
 
@@ -80,17 +122,58 @@
         <el-button
           size="medium"
           class="footer-btn theme-outline-btn"
-          icon="el-icon-refresh"
-          @click="$emit('update-code', domain.id)"
-        >更新代码</el-button>
+          :icon="getUpdateButtonIcon(domain.deployStatus)"
+          :type="getUpdateButtonType(domain.deployStatus)"
+          @click="handleUpdateClick(domain)"
+          :loading="domain.deployStatus === 1"
+          :disabled="domain.deployStatus === 1"
+        >
+          {{ getUpdateButtonText(domain.deployStatus) }}
+        </el-button>
         <el-button
           size="medium"
           class="footer-btn theme-primary-btn"
           icon="el-icon-lock"
           @click="$emit('apply-ssl', domain.id)"
-        >申请证书</el-button>
+          :disabled="domain.deployStatus !== 2"
+          :title="domain.deployStatus !== 2 ? '请先完成部署' : '申请SSL证书'"
+        >
+          申请证书
+        </el-button>
       </div>
     </el-card>
+
+    <!-- 部署日志弹窗 -->
+    <el-dialog
+      :visible.sync="logDialogVisible"
+      :title="`部署日志 - ${selectedDomain ? selectedDomain.title : ''}`"
+      width="700px"
+      append-to-body
+    >
+      <div v-if="selectedDomain" class="deploy-log-content">
+        <div class="log-header">
+          <div class="log-info-item">
+            <span class="label">部署状态：</span>
+            <el-tag :type="getDeployStatusType(selectedDomain.deployStatus)" size="small">
+              {{ getDeployStatusText(selectedDomain.deployStatus) }}
+            </el-tag>
+          </div>
+          <div class="log-info-item" v-if="selectedDomain.lastDeployTime">
+            <span class="label">部署时间：</span>
+            <span class="value">{{ formatDate(selectedDomain.lastDeployTime) }}</span>
+          </div>
+          <div class="log-info-item" v-if="selectedDomain.deployPath">
+            <span class="label">部署路径：</span>
+            <span class="value">{{ selectedDomain.deployPath }}</span>
+          </div>
+        </div>
+
+        <div class="log-content">
+          <pre v-if="selectedDomain.deployLog">{{ selectedDomain.deployLog }}</pre>
+          <div v-else class="no-log">暂无部署日志</div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -99,6 +182,12 @@ export default {
   name: 'DomainCardList',
   props: {
     domains: { type: Array, default: () => [] }
+  },
+  data() {
+    return {
+      logDialogVisible: false,
+      selectedDomain: null
+    };
   },
   methods: {
     handleRemove(domain) {
@@ -110,6 +199,91 @@ export default {
       }).then(() => {
         this.$emit('remove-asset', domain.id);
       }).catch(() => {});
+    },
+
+    handleUpdateClick(domain) {
+      if (domain.deployStatus === 0) {
+        // 首次部署
+        this.$emit('deploy', domain.id);
+      } else if (domain.deployStatus === 2) {
+        // 更新代码
+        this.$emit('update-code', domain.id);
+      } else if (domain.deployStatus === 3) {
+        // 重新部署
+        this.$emit('redeploy', domain.id);
+      }
+    },
+
+    showDeployLog(domain) {
+      this.selectedDomain = domain;
+      this.logDialogVisible = true;
+    },
+
+    getDeployStatusType(status) {
+      const statusMap = {
+        0: 'info',     // 未部署
+        1: 'warning',  // 部署中
+        2: 'success',  // 已部署
+        3: 'danger'    // 部署失败
+      };
+      return statusMap[status] || 'info';
+    },
+
+    getDeployStatusText(status) {
+      const textMap = {
+        0: '未部署',
+        1: '部署中',
+        2: '已部署',
+        3: '部署失败'
+      };
+      return textMap[status] || '未知状态';
+    },
+
+    getUpdateButtonText(status) {
+      const textMap = {
+        0: '开始部署',
+        1: '部署中...',
+        2: '更新代码',
+        3: '重新部署'
+      };
+      return textMap[status] || '开始部署';
+    },
+
+    getUpdateButtonIcon(status) {
+      const iconMap = {
+        0: 'el-icon-video-play',
+        1: 'el-icon-loading',
+        2: 'el-icon-refresh',
+        3: 'el-icon-refresh-right'
+      };
+      return iconMap[status] || 'el-icon-video-play';
+    },
+
+    getUpdateButtonType(status) {
+      if (status === 3) return 'danger';
+      return status === 2 ? 'warning' : 'primary';
+    },
+
+    truncatePath(path, maxLength = 30) {
+      if (!path) return '';
+      if (path.length <= maxLength) return path;
+      return '...' + path.substring(path.length - maxLength);
+    },
+
+    formatDate(date) {
+      if (!date) return '';
+      const d = new Date(date);
+      return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+    },
+
+    getServerInfo(serverInfo) {
+      if (!serverInfo) return '';
+      try {
+        const info = typeof serverInfo === 'string' ? JSON.parse(serverInfo) : serverInfo;
+        return `${info.ip || ''}${info.port ? ':' + info.port : ''}`;
+      } catch (e) {
+        return serverInfo;
+      }
     }
   }
 };
@@ -118,11 +292,11 @@ export default {
 <style lang="scss" scoped>
 .domain-cards-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 24px;
 }
 
-/* 1. 卡片容器 */
+/* 卡片容器 */
 .ecommerce-card-v3 {
   background: var(--card-bg, #ffffff) !important;
   border-radius: 20px !important;
@@ -138,17 +312,17 @@ export default {
   }
 }
 
-/* 2. 核心：标题行布局调整 */
+/* 卡片头部 */
 .card-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start; /* 改为顶对齐 */
-  padding: 24px;
+  align-items: flex-start;
+  padding: 20px 24px 16px;
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 16px; /* 头像与文字的间距 */
+    gap: 16px;
 
     .site-avatar {
       flex-shrink: 0;
@@ -162,7 +336,10 @@ export default {
 
       .el-image { width: 100%; height: 100%; }
       .avatar-error {
-        height: 100%; display: flex; align-items: center; justify-content: center;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: var(--card-bg, #f1f5f9);
         color: var(--text-muted, #94a3b8);
         font-size: 24px;
@@ -170,26 +347,44 @@ export default {
     }
 
     .site-info {
+      flex: 1;
+
       .title-row {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-bottom: 4px;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
       }
+
       .site-tag {
         font-size: 17px;
         font-weight: 800;
         color: var(--text-title, #0f172a) !important;
       }
+
       .version-tag {
         background: rgba(var(--current-theme-rgb), 0.12);
         color: var(--current-theme);
-        padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: bold;
       }
+
+      .status-tag {
+        margin-left: 4px;
+        font-size: 10px;
+        height: 20px;
+        line-height: 18px;
+      }
+
       .desc-text-snippet {
         font-size: 12px;
         color: var(--text-title, #475569) !important;
         opacity: 0.8;
+        line-height: 1.4;
+        margin-bottom: 2px;
         display: -webkit-box;
         -webkit-line-clamp: 1;
         -webkit-box-orient: vertical;
@@ -199,20 +394,74 @@ export default {
   }
 
   .header-right {
-    display: flex; gap: 12px; padding-top: 4px;
+    display: flex;
+    gap: 12px;
+    padding-top: 4px;
+
     .icon-btn {
       cursor: pointer;
       color: var(--text-muted, #94a3b8) !important;
-      font-size: 19px; transition: 0.2s;
-      &:hover { color: var(--current-theme) !important; }
-      &.danger:hover { color: #ef4444 !important; }
+      font-size: 19px;
+      transition: 0.2s;
+
+      &:hover {
+        color: var(--current-theme) !important;
+      }
+
+      &.danger:hover {
+        color: #ef4444 !important;
+      }
     }
   }
 }
 
-/* 3. 卡片主体内容 */
+/* 部署信息区域 */
+.deploy-info-section {
+  padding: 16px 24px;
+  border-top: 1px solid var(--card-border, #e2e8f0);
+  border-bottom: 1px solid var(--card-border, #e2e8f0);
+  background: rgba(var(--current-theme-rgb), 0.03);
+
+  .deploy-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+
+      .info-label {
+        color: var(--text-muted, #64748b);
+        margin-right: 6px;
+        white-space: nowrap;
+      }
+
+      .info-value {
+        color: var(--text-title, #1e293b);
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &.path-value {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+
+          i {
+            color: var(--current-theme);
+          }
+        }
+      }
+    }
+  }
+}
+
+/* 卡片内容区域 */
 .card-content {
-  padding: 0 24px 20px;
+  padding: 20px 24px;
 
   .address-section-v3 {
     background: rgba(var(--current-theme-rgb), 0.05) !important;
@@ -221,12 +470,17 @@ export default {
     border: 1px solid var(--card-border, #cbd5e1) !important;
 
     .address-label {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+
       .title-text {
         font-size: 12px;
         color: var(--text-title, #0f172a) !important;
         font-weight: 800;
       }
+
       .monitor-badge {
         font-size: 10px;
         background: var(--current-theme);
@@ -239,38 +493,66 @@ export default {
   }
 
   .address-scroll-area {
-    max-height: 110px; overflow-y: auto;
+    max-height: 110px;
+    overflow-y: auto;
+
     .url-text-bold {
       font-size: 13px;
       color: var(--text-title, #1e293b) !important;
       font-weight: 700 !important;
       text-decoration: none;
       word-break: break-all;
-      &:hover { color: var(--current-theme) !important; text-decoration: underline; }
+
+      &:hover {
+        color: var(--current-theme) !important;
+        text-decoration: underline;
+      }
     }
-    .no-domain-text { font-size: 12px; color: var(--text-muted, #64748b); text-align: center; padding: 10px; }
+
+    .no-domain-text {
+      font-size: 12px;
+      color: var(--text-muted, #64748b);
+      text-align: center;
+      padding: 10px;
+    }
   }
 }
 
-.link-row { display: flex; align-items: center; margin-bottom: 10px; }
+.link-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
 
-/* 4. 状态灯与脉冲动画 */
+/* 状态灯与脉冲动画 */
 .status-dot-v3 {
   display: inline-block;
-  width: 10px; height: 10px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   margin-right: 12px;
   flex-shrink: 0;
   position: relative;
+
   &.online {
     background: #10b981 !important;
     box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+
     &::after {
-      content: ''; position: absolute; width: 100%; height: 100%;
-      border-radius: 50%; background: inherit; animation: pulse 2.2s infinite;
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: inherit;
+      animation: pulse 2.2s infinite;
     }
   }
-  &.offline { background: #ef4444 !important; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+
+  &.offline {
+    background: #ef4444 !important;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+  }
 }
 
 @keyframes pulse {
@@ -278,32 +560,121 @@ export default {
   100% { transform: scale(3); opacity: 0; }
 }
 
-/* 5. 页脚按钮 */
+/* 页脚按钮 */
 .card-footer {
-  padding: 0 24px 24px; display: flex; gap: 12px;
+  padding: 0 24px 20px;
+  display: flex;
+  gap: 12px;
+
   .footer-btn {
-    flex: 1; border-radius: 12px; font-weight: 800; height: 44px; border: 1px solid var(--card-border, #cbd5e1);
+    flex: 1;
+    border-radius: 12px;
+    font-weight: 800;
+    height: 44px;
+    border: 1px solid var(--card-border, #cbd5e1);
+
     &.theme-outline-btn {
       background: transparent;
       color: var(--text-title, #1e293b) !important;
-      &:hover { border-color: var(--current-theme); color: var(--current-theme) !important; }
+
+      &:hover {
+        border-color: var(--current-theme);
+        color: var(--current-theme) !important;
+      }
     }
+
     &.theme-primary-btn {
       background: var(--current-theme);
       color: #fff !important;
       border: none;
-      &:hover { opacity: 0.9; transform: translateY(-1px); }
+
+      &:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 }
 
-/* 6. 空状态 */
+/* 部署日志弹窗样式 */
+.deploy-log-content {
+  .log-header {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e8e8e8;
+
+    .log-info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      .label {
+        font-size: 12px;
+        color: #666;
+      }
+
+      .value {
+        font-size: 13px;
+        color: #333;
+        font-weight: 500;
+        word-break: break-all;
+      }
+    }
+  }
+
+  .log-content {
+    max-height: 300px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 16px;
+
+    pre {
+      margin: 0;
+      font-family: 'Monaco', 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #333;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .no-log {
+      text-align: center;
+      color: #999;
+      font-size: 14px;
+      padding: 20px;
+    }
+  }
+}
+
+/* 空状态 */
 .empty-card-modern {
-  grid-column: 1 / -1; padding: 80px 0; text-align: center;
+  grid-column: 1 / -1;
+  padding: 80px 0;
+  text-align: center;
   background: var(--card-bg) !important;
   border-radius: 20px !important;
   border: 1px solid var(--card-border) !important;
-  .empty-state i { font-size: 70px; color: var(--card-border); margin-bottom: 20px; }
-  .empty-state p { color: var(--text-muted); font-size: 15px; font-weight: 700; }
+
+  .empty-state i {
+    font-size: 70px;
+    color: var(--card-border);
+    margin-bottom: 20px;
+  }
+
+  .empty-state p {
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 700;
+  }
 }
 </style>

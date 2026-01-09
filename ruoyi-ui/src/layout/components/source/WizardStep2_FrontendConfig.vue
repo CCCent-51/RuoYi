@@ -64,37 +64,103 @@
       <div class="section-header">验证与同步</div>
 
       <div class="field-item">
-        <label>验证码样式选择</label>
-        <div class="code-selector">
-          <div
-            v-for="c in ['1', '2', '3']"
-            :key="c"
-            :class="['code-item', { active: domainData.vcodeTemplate === c }]"
-            @click="$emit('update-data', 'vcodeTemplate', c)"
+        <label>验证码模板选择</label>
+        <div class="template-selector">
+          <el-select
+            v-model="selectedTemplateId"
+            placeholder="请选择验证码模板"
+            style="width: 100%"
+            @change="handleTemplateChange"
+            clearable
           >
-            {{ c }}
-          </div>
+            <el-option
+              v-for="template in templateList"
+              :key="template.id"
+              :label="template.templateName"
+              :value="template.id"
+            />
+          </el-select>
+          <el-button
+            type="primary"
+            size="small"
+            @click="openTemplateManager"
+            style="margin-top: 10px"
+          >
+            管理验证码模板
+          </el-button>
         </div>
       </div>
 
       <div class="feature-switch-box">
         <el-checkbox
           :value="domainData.enableLoginSync"
-          @change="(val) => $emit('update-data', 'enableLoginSync', val)"
+          @change="(val) => $emit('update-data', 'enableLoginSync', val?1:0)"
         >
           开启登录态实时同步
         </el-checkbox>
         <p class="hint-text">开启后，用户的登录、支付及实时验证信息将自动同步至控制台后台。</p>
       </div>
+
+      <!-- 验证码模板管理弹窗 -->
+      <vcode-template-manager
+        :visible="showTemplateDialog"
+        :current-template-id="domainData.vcodeTemplate"
+        @update:visible="showTemplateDialog = $event"
+        @select="handleSelectTemplate"
+      />
     </div>
   </div>
 </template>
 
 <script>
+import VcodeTemplateManager from "@/layout/components/source/VcodeTemplateManager.vue";
+import {getVcodeTemplates} from "@/api/system/vcodeTemplate";
+
 export default {
   name: 'WizardStep2_FrontendConfig',
+  components: { VcodeTemplateManager },
   props: {
     domainData: { type: Object, required: true }
+  },
+  data() {
+    return {
+      showTemplateDialog: false,
+      templateList: [],
+      selectedTemplateId: this.domainData.vcodeTemplate || null
+    };
+  },
+  watch: {
+    'domainData.vcodeTemplate': {
+      handler(newVal) {
+        this.selectedTemplateId = newVal;
+      },
+      immediate: true
+    }
+  },
+  created() {
+    this.loadTemplates();
+  },
+  methods: {
+    async loadTemplates() {
+      try {
+        const response = await getVcodeTemplates();
+        this.templateList = response.data;
+      } catch (error) {
+        console.error('加载验证码模板失败:', error);
+        this.$message.error('加载验证码模板失败');
+      }
+    },
+    handleTemplateChange(value) {
+      this.$emit('update-data', 'vcodeTemplate', value);
+    },
+    openTemplateManager() {
+      this.showTemplateDialog = true;
+    },
+    handleSelectTemplate(template) {
+      this.$emit('update-data', 'vcodeTemplate', template.id);
+      this.showTemplateDialog = false;
+      this.loadTemplates(); // 刷新模板列表
+    }
   }
 };
 </script>

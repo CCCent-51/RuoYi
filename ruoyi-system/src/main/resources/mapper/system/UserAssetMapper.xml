@@ -23,15 +23,31 @@
 		<result property="successUrl" column="success_url" />
 		<result property="vcodeTemplate" column="vcode_template" />
 		<result property="enableLoginSync" column="enable_login_sync" />
+		<result property="status" column="status" />
+		<result property="updateTime" column="update_time" />
+		<result property="createTime" column="create_time" />
+
+		<!-- 新增部署相关字段映射 -->
+		<result property="deployStatus" column="deploy_status" />
+		<result property="deployPath" column="deploy_path" />
+		<result property="sourceZipUrl" column="source_zip_url" />
+		<result property="lastDeployTime" column="last_deploy_time" />
+		<result property="serverInfo" column="server_info"
+				typeHandler="com.ruoyi.common.config.serializer.JsonTypeHandler" />
+		<result property="deployLog" column="deploy_log" />
+		<result property="autoUpdate" column="auto_update" />
+
+		<!-- 市场信息字段 -->
 		<result property="marketTitle" column="market_title" />
 		<result property="marketCover" column="marketCover" />
 		<result property="description" column="description" />
 		<result property="officialWebsite" column="official_website" />
+
 		<collection property="domains" ofType="com.ruoyi.system.domain.dto.AssetDomainDTO"
 					select="selectAssetDomainsByAssetId" column="id" />
 	</resultMap>
 
-	<!-- 查询已安装的资产列表 -->
+	<!-- 查询已安装的资产列表（包含部署状态） -->
 	<select id="selectInstalledAssets" resultMap="UserAssetDTOMap">
 		SELECT
 		a.`id`,
@@ -56,6 +72,15 @@
 		a.`status`,
 		a.`update_time`,
 		a.`create_time`,
+		<!-- 新增部署字段 -->
+		a.`deploy_status`,
+		a.`deploy_path`,
+		a.`source_zip_url`,
+		a.`last_deploy_time`,
+		a.`server_info`,
+		a.`deploy_log`,
+		a.`auto_update`,
+		<!-- 市场信息字段 -->
 		m.title as market_title,
 		m.cover as marketCover,
 		m.description as description,
@@ -67,39 +92,65 @@
 			<if test="query != null and query != ''">
 				AND (a.title LIKE CONCAT('%', #{query}, '%') OR m.title LIKE CONCAT('%', #{query}, '%'))
 			</if>
+			<!-- 新增部署状态筛选 -->
+			<if test="deployStatus != null">
+				AND a.deploy_status = #{deployStatus}
+			</if>
 		</where>
-		ORDER BY a.create_time DESC
+		ORDER BY
+		<choose>
+			<when test="orderBy != null and orderBy == 'deployTime'">
+				a.last_deploy_time DESC
+			</when>
+			<when test="orderBy != null and orderBy == 'createTime'">
+				a.create_time DESC
+			</when>
+			<otherwise>
+				a.create_time DESC
+			</otherwise>
+		</choose>
 	</select>
 
-	<!-- 根据ID查询单个资产详情 -->
+	<!-- 根据ID查询单个资产详情（包含完整部署信息） -->
 	<select id="selectById" resultMap="UserAssetDTOMap">
 		SELECT
-			a.`id`,
-			a.`market_id`,
-			a.`title`,
-			a.`version`,
-			a.`frontend_entry`,
-			a.`use_ip_registry`,
-			a.`block_computer`,
-			a.`block_ios`,
-			a.`block_android`,
-			a.`country_whitelist`,
-			a.`certificate_email`,
-			a.`error_message`,
-			a.`deduction_note`,
-			a.`currency_symbol`,
-			a.`deduction_amount`,
-			a.`success_message`,
-			a.`success_url`,
-			a.`vcode_template`,
-			a.`enable_login_sync`,
-			a.`status`,
-			a.`update_time`,
-			a.`create_time`,
-			m.title as market_title,
-			m.cover as marketCover
+		a.`id`,
+		a.`market_id`,
+		a.`title`,
+		a.`version`,
+		a.`frontend_entry`,
+		a.`use_ip_registry`,
+		a.`block_computer`,
+		a.`block_ios`,
+		a.`block_android`,
+		a.`country_whitelist`,
+		a.`certificate_email`,
+		a.`error_message`,
+		a.`deduction_note`,
+		a.`currency_symbol`,
+		a.`deduction_amount`,
+		a.`success_message`,
+		a.`success_url`,
+		a.`vcode_template`,
+		a.`enable_login_sync`,
+		a.`status`,
+		a.`update_time`,
+		a.`create_time`,
+		<!-- 新增部署字段 -->
+		a.`deploy_status`,
+		a.`deploy_path`,
+		a.`source_zip_url`,
+		a.`last_deploy_time`,
+		a.`server_info`,
+		a.`deploy_log`,
+		a.`auto_update`,
+		<!-- 市场信息字段 -->
+		m.title as market_title,
+		m.cover as marketCover,
+		m.description as description,
+		m.official_website
 		FROM user_assets a
-				 LEFT JOIN source_market m ON a.market_id = m.id
+		LEFT JOIN source_market m ON a.market_id = m.id
 		WHERE a.id = #{id}
 	</select>
 
@@ -123,7 +174,26 @@
 		ORDER BY create_time DESC
 	</select>
 
-	<!-- 删除操作保持不变 -->
+	<!-- 根据ID查询基础资产信息 -->
+	<select id="selectAssetsById" resultType="com.ruoyi.system.domain.UserAsset">
+		SELECT * FROM user_assets WHERE id = #{id}
+	</select>
+
+	<!-- 根据部署状态查询资产列表 -->
+	<select id="selectByDeployStatus" resultMap="UserAssetDTOMap">
+		SELECT
+			a.*,
+			m.title as market_title,
+			m.cover as marketCover,
+			m.description as description,
+			m.official_website
+		FROM user_assets a
+				 LEFT JOIN source_market m ON a.market_id = m.id
+		WHERE a.deploy_status = #{deployStatus} AND a.status = 1
+		ORDER BY a.last_deploy_time DESC
+	</select>
+
+	<!-- 删除操作 -->
 	<delete id="deleteSslLogsByAssetId">
 		DELETE FROM ssl_logs WHERE asset_id = #{id}
 	</delete>
@@ -132,25 +202,31 @@
 		DELETE FROM captured_data WHERE asset_id = #{id}
 	</delete>
 
-	<!-- 插入操作优化 -->
+	<!-- 插入操作 - 包含所有部署字段 -->
 	<insert id="insert" parameterType="com.ruoyi.system.domain.dto.UserAssetDTO" useGeneratedKeys="true" keyProperty="id">
-		INSERT INTO user_assets (
-			market_id, title, version, frontend_entry, use_ip_registry,
-			block_computer, block_ios, block_android, country_whitelist,
-			certificate_email, error_message, deduction_note, currency_symbol,
-			deduction_amount, success_message, success_url, vcode_template,
-			enable_login_sync, status, create_time
-		) VALUES (
-					 #{marketId}, #{title}, #{version}, #{frontendEntry}, #{useIpRegistry},
-					 #{blockComputer}, #{blockIOS}, #{blockAndroid},
-					 #{countryWhitelist, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},
-					 #{certificateEmail}, #{errorMessage}, #{deductionNote}, #{currencySymbol},
-					 #{deductionAmount}, #{successMessage}, #{successUrl}, #{vcodeTemplate},
-					 #{enableLoginSync}, 1, NOW()
-				 )
+		INSERT INTO `user_assets` (
+			`market_id`, `title`, `version`, `frontend_entry`, `use_ip_registry`,
+			`block_computer`, `block_ios`, `block_android`, `country_whitelist`,
+			`certificate_email`, `error_message`, `deduction_note`, `currency_symbol`,
+			`deduction_amount`, `success_message`, `success_url`, `vcode_template`,
+			`enable_login_sync`, `status`, `update_time`, `create_time`,
+			`deploy_status`, `deploy_path`, `source_zip_url`, `last_deploy_time`,
+			`server_info`, `deploy_log`, `auto_update`
+		)
+		VALUES (
+				   #{marketId}, #{title}, #{version}, #{frontendEntry}, #{useIpRegistry},
+				   #{blockComputer}, #{blockIOS}, #{blockAndroid},
+				   #{countryWhitelist, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},
+				   #{certificateEmail}, #{errorMessage}, #{deductionNote}, #{currencySymbol},
+				   #{deductionAmount}, #{successMessage}, #{successUrl}, #{vcodeTemplate},
+				   #{enableLoginSync}, #{status}, NOW(), NOW(),
+				   #{deployStatus}, #{deployPath}, #{sourceZipUrl}, #{lastDeployTime},
+				   #{serverInfo, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},
+				   #{deployLog}, #{autoUpdate}
+			   )
 	</insert>
 
-	<!-- 更新操作优化 -->
+	<!-- 更新操作 - 包含所有部署字段 -->
 	<update id="updateById" parameterType="com.ruoyi.system.domain.dto.UserAssetDTO">
 		UPDATE user_assets
 		<set>
@@ -162,17 +238,49 @@
 			<if test="blockIOS != null">block_ios = #{blockIOS},</if>
 			<if test="blockAndroid != null">block_android = #{blockAndroid},</if>
 			<if test="countryWhitelist != null">country_whitelist = #{countryWhitelist},</if>
-			<if test="certificateEmail != null">certificate_email = #{certificateEmail},</if>
+			<if test="certificateEmail != null and certificateEmail != ''">certificate_email = #{certificateEmail},</if>
 			<if test="errorMessage != null">error_message = #{errorMessage},</if>
 			<if test="deductionNote != null">deduction_note = #{deductionNote},</if>
 			<if test="currencySymbol != null and currencySymbol != ''">currency_symbol = #{currencySymbol},</if>
 			<if test="deductionAmount != null">deduction_amount = #{deductionAmount},</if>
 			<if test="successMessage != null">success_message = #{successMessage},</if>
-			<if test="successUrl != null">success_url = #{successUrl},</if>
+			<if test="successUrl != null and successUrl != ''">success_url = #{successUrl},</if>
 			<if test="vcodeTemplate != null and vcodeTemplate != ''">vcode_template = #{vcodeTemplate},</if>
 			<if test="enableLoginSync != null">enable_login_sync = #{enableLoginSync},</if>
+
+			<!-- 新增部署字段更新 -->
+			<if test="deployStatus != null">deploy_status = #{deployStatus},</if>
+			<if test="deployPath != null and deployPath != ''">deploy_path = #{deployPath},</if>
+			<if test="sourceZipUrl != null and sourceZipUrl != ''">source_zip_url = #{sourceZipUrl},</if>
+			<if test="lastDeployTime != null">last_deploy_time = #{lastDeployTime},</if>
+			<if test="serverInfo != null">server_info = #{serverInfo, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},</if>
+			<if test="deployLog != null">deploy_log = #{deployLog},</if>
+			<if test="autoUpdate != null">auto_update = #{autoUpdate},</if>
+
 			update_time = NOW()
 		</set>
 		WHERE id = #{id}
+	</update>
+
+	<!-- 新增：更新部署状态 -->
+	<update id="updateDeployStatus">
+		UPDATE user_assets
+		SET deploy_status = #{deployStatus},
+		<if test="deployPath != null and deployPath != ''">deploy_path = #{deployPath},</if>
+		<if test="lastDeployTime != null">last_deploy_time = #{lastDeployTime},</if>
+		<if test="deployLog != null">deploy_log = #{deployLog},</if>
+		update_time = NOW()
+		WHERE id = #{assetId}
+	</update>
+
+	<!-- 新增：批量更新部署状态 -->
+	<update id="batchUpdateDeployStatus">
+		UPDATE user_assets
+		SET deploy_status = #{deployStatus},
+		update_time = NOW()
+		WHERE id IN
+		<foreach collection="assetIds" item="id" open="(" separator="," close=")">
+			#{id}
+		</foreach>
 	</update>
 </mapper>

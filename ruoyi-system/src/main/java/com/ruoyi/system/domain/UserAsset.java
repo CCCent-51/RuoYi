@@ -31,9 +31,16 @@ public class UserAsset {
     private BigDecimal deductionAmount;
     private String successMessage;
     private String successUrl;
-    private String vcodeTemplate;
+    private Integer vcodeTemplate;
     private Integer enableLoginSync;
     private Integer status;
     private Date updateTime;
     private Date createTime;
+    private Integer autoUpdate;
+    private String deployLog;
+    private String serverInfo;
+    private Date lastDeployTime;
+    private String sourceZipUrl;
+    private String deployPath;
+    private Integer deployStatus;
 }

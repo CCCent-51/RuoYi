@@ -7,12 +7,10 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.domain.AssetDomains;
 import com.ruoyi.system.domain.SourceMarket;
-import com.ruoyi.system.domain.SysLicense;
 import com.ruoyi.system.domain.UserAsset;
 import com.ruoyi.system.domain.dto.AssetDomainDTO;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
 import com.ruoyi.system.mapper.AssetDomainsMapper;
-import com.ruoyi.system.mapper.LicenseMapper;
 import com.ruoyi.system.mapper.SourceMarketMapper;
 import com.ruoyi.system.mapper.UserAssetMapper;
 import com.ruoyi.system.service.UserAssetService;
@@ -31,17 +29,18 @@ public class UserAssetServiceImpl implements UserAssetService {
     private final UserAssetMapper userAssetsMapper;
     private final AssetDomainsMapper assetDomainsMapper;
     private final SourceMarketMapper sourceMarketMapper;
-    private final LicenseMapper licenseMapper;
+    private final DeployServiceImpl deployService;
 
     @Override
-    public Map<String, Object> getInstalledAssets(int page, int size, String query) {
+    public Map<String, Object> getInstalledAssets(int page, int size, String query, Integer deployStatus) {
         PageHelper.startPage(page, size);
-        List<UserAssetDTO> list = userAssetsMapper.selectInstalledAssets(query);
+        // 修复：添加orderBy参数
+        List<UserAssetDTO> list = userAssetsMapper.selectInstalledAssets(query, deployStatus, "createTime");
 
         // 为每个资产查询域名状态
         for (UserAssetDTO asset : list) {
             List<AssetDomainDTO> domainHealth = getDomainHealth(asset.getId());
-            ArrayList<String> fullUrl = new ArrayList<>();
+            List<String> fullUrl = new ArrayList<>();
             domainHealth.forEach(domain -> {
                 fullUrl.add(domain.getFullUrl());
             });
@@ -55,7 +54,11 @@ public class UserAssetServiceImpl implements UserAssetService {
         result.put("total", pageInfo.getTotal());
         return result;
     }
+
     private String extractDomain(String fullUrl) {
+        if (fullUrl == null || fullUrl.trim().isEmpty()) {
+            return "";
+        }
         // 从完整URL中提取域名部分
         return fullUrl.replaceAll("/.*", "");
     }
@@ -110,11 +113,11 @@ public class UserAssetServiceImpl implements UserAssetService {
         entity.setBlockIOS(dto.getBlockIOS());
         entity.setBlockAndroid(dto.getBlockAndroid());
 
-        // 处理国家白名单JSON - 修复逻辑
+        // 处理国家白名单JSON
         if (dto.getCountryWhitelist() != null && !dto.getCountryWhitelist().isEmpty()) {
             entity.setCountryWhitelist(JSON.toJSONString(dto.getCountryWhitelist()));
         } else {
-            entity.setCountryWhitelist("[]"); // 设置为空数组JSON
+            entity.setCountryWhitelist("[]");
         }
 
         entity.setCertificateEmail(dto.getCertificateEmail());
@@ -124,13 +127,18 @@ public class UserAssetServiceImpl implements UserAssetService {
         entity.setDeductionAmount(dto.getDeductionAmount());
         entity.setSuccessMessage(dto.getSuccessMessage());
         entity.setSuccessUrl(dto.getSuccessUrl());
-
-        // 修复：添加 vcodeTemplate 字段映射
         entity.setVcodeTemplate(dto.getVcodeTemplate());
         entity.setEnableLoginSync(dto.getEnableLoginSync());
-
-        // 设置状态，如果为空则默认为1（正常）
         entity.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
+
+        // 修复：添加部署相关字段
+        entity.setDeployStatus(dto.getDeployStatus());
+        entity.setDeployPath(dto.getDeployPath());
+        entity.setSourceZipUrl(dto.getSourceZipUrl());
+        entity.setLastDeployTime(dto.getLastDeployTime());
+        entity.setServerInfo(dto.getServerInfo() != null ? JSON.toJSONString(dto.getServerInfo()) : null);
+        entity.setDeployLog(dto.getDeployLog());
+        entity.setAutoUpdate(dto.getAutoUpdate());
 
         return entity;
     }
@@ -138,61 +146,48 @@ public class UserAssetServiceImpl implements UserAssetService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean installSource(Integer marketId, String hardwareHash) {
-        if (marketId == null || marketId == 0) {
-            throw new ServiceException("参数错误");
-        }
-        if (hardwareHash == null || hardwareHash.isEmpty()) {
-            throw new ServiceException("激活错误");
-        }
-        LambdaQueryWrapper<SysLicense> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(SysLicense::getBoundHardwareHash, hardwareHash);
-        wrapper.orderByDesc(SysLicense::getCreateTime);
-        List<SysLicense> sysLicenses = licenseMapper.selectList(wrapper);
-        if (CollectionUtils.isEmpty(sysLicenses)) {
-            throw new ServiceException("激活错误");
-        }
-        SysLicense sysLicense = sysLicenses.get(0);
-        Integer remainingDownloads = sysLicense.getRemainingDownloads();
-        if (remainingDownloads == null || remainingDownloads == 0) {
-            throw new ServiceException("暂无下载量");
-        }
+        // 1. 检查是否已安装
+        LambdaQueryWrapper<UserAsset> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(UserAsset::getMarketId, marketId);
+        List<UserAsset> userAssetList = userAssetsMapper.selectList(queryWrapper);
 
-        Map<String, Object> map = new HashMap<>();
-        map.put("market_id", marketId);
-        List<UserAsset> userAssetList = userAssetsMapper.selectByMap(map);
         if (CollectionUtils.isNotEmpty(userAssetList)) {
             throw new ServiceException("当前源码已安装，不可重复安装");
         }
-        // 1. 查询市场源码模板详情
+
+        // 2. 查询市场源码模板详情
         SourceMarket market = sourceMarketMapper.selectById(marketId);
         if (market == null) {
-            throw new RuntimeException("安装失败：未找到对应的源码模板");
+            throw new ServiceException("安装失败：未找到对应的源码模板");
         }
 
-        // 2. 创建用户资产对象，并从模板拷贝初始值
+        // 3. 创建用户资产记录
         UserAsset newAsset = new UserAsset();
         newAsset.setMarketId(market.getId());
-        newAsset.setTitle(market.getTitle()); // 默认使用源码名称作为资产标题
+        newAsset.setTitle(market.getTitle());
         newAsset.setVersion(market.getCurrentVersion());
 
-        // 3. 设置默认初始化配置 (对应 Step 1 & Step 2 的初始状态)
-        newAsset.setUseIpRegistry(1);       // 默认开启防红
-        newAsset.setBlockComputer(0);       // 默认不拦截PC
-        newAsset.setCurrencySymbol("$");    // 默认货币
-        newAsset.setDeductionAmount(BigDecimal.valueOf(0.00));  // 默认金额
-        newAsset.setStatus(1);              // 状态：正常
+        // 设置部署相关信息
+        newAsset.setSourceZipUrl(market.getBasePath());
+        newAsset.setDeployStatus(0); // 未部署
+        newAsset.setAutoUpdate(1);   // 默认开启自动更新
 
-        // 4. 执行插入
+        // 设置默认配置
+        newAsset.setUseIpRegistry(1);
+        newAsset.setBlockComputer(0);
+        newAsset.setBlockIOS(0);
+        newAsset.setBlockAndroid(0);
+        newAsset.setCurrencySymbol("$");
+        newAsset.setDeductionAmount(BigDecimal.valueOf(0.00));
+        newAsset.setStatus(1);
+
+        // 4. 保存到数据库
         int rows = userAssetsMapper.insert(newAsset);
 
-        // 5. 如果有默认域名或初始化SSL日志的需求，可以在此继续扩展
-        // todo
-
-        // 6.扣减下载量
-        remainingDownloads = remainingDownloads - 1;
-        sysLicense.setRemainingDownloads(remainingDownloads);
-
-        licenseMapper.updateById(sysLicense);
+        // 5. 异步触发首次部署
+        if (rows > 0) {
+            deployService.asyncDeploy(newAsset.getId());
+        }
 
         return rows > 0;
     }
@@ -214,7 +209,6 @@ public class UserAssetServiceImpl implements UserAssetService {
 
     @Override
     public UserAssetDTO getAssetConfig(Long id) {
-        // 使用 Mapper 查询，会自动处理关联的域名数据
         UserAssetDTO assetDTO = userAssetsMapper.selectById(id);
         if (assetDTO == null) {
             throw new ServiceException("未找到对应的资产配置");
@@ -222,5 +216,15 @@ public class UserAssetServiceImpl implements UserAssetService {
         List<AssetDomainDTO> domainHealth = getDomainHealth(assetDTO.getId());
         assetDTO.setDomains(domainHealth);
         return assetDTO;
+    }
+
+    // 新增：获取部署中的资产列表
+    public List<UserAssetDTO> getDeployingAssets() {
+        return userAssetsMapper.selectByDeployStatus(1); // 1=部署中
+    }
+
+    // 新增：批量更新部署状态
+    public boolean batchUpdateDeployStatus(List<Long> assetIds, Integer deployStatus) {
+        return userAssetsMapper.batchUpdateDeployStatus(assetIds, deployStatus) > 0;
     }
 }

@@ -23,7 +23,7 @@ public class UserAssetVO {
     private String deductionNote;
     private String currencySymbol;
     private BigDecimal deductionAmount;
-    private String vcodeTemplate;
+    private Integer vcodeTemplate;
     private Integer enableLoginSync;
     private Integer status;
     private LocalDateTime updateTime;

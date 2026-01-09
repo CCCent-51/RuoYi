@@ -35,21 +35,12 @@
     <div class="content-section">
       <div class="section-header">访问安全拦截</div>
       <div class="switch-grid">
-        <div class="switch-card">
-          <span>使用 Ipregistry 防红</span>
-          <el-switch :value="domainData.useIpRegistry===1" @change="(val) => $emit('update-data', 'useIpRegistry', val)" />
-        </div>
-        <div class="switch-card">
-          <span>拦截 PC 设备</span>
-          <el-switch :value="domainData.blockComputer===1" @change="(val) => $emit('update-data', 'blockComputer', val)" />
-        </div>
-        <div class="switch-card">
-          <span>拦截 IOS 设备</span>
-          <el-switch :value="domainData.blockIOS===1" @change="(val) => $emit('update-data', 'blockIOS', val)" />
-        </div>
-        <div class="switch-card">
-          <span>拦截 Android 设备</span>
-          <el-switch :value="domainData.blockAndroid===1" @change="(val) => $emit('update-data', 'blockAndroid', val)" />
+        <div class="switch-card" v-for="item in switchConfigs" :key="item.key">
+          <span>{{ item.label }}</span>
+          <el-switch
+            :value="domainData[item.key] === 1"
+            @change="(val) => handleSwitchChange(item.key, val)"
+          />
         </div>
       </div>
     </div>
@@ -119,7 +110,13 @@ export default {
       newDomainText: '',
       countryNameList: [],
       localEntry: this.domainData.frontendEntry || '',
-      countryWhitelist: this.domainData.countryWhitelist || []
+      countryWhitelist: this.domainData.countryWhitelist || [],
+      switchConfigs: [
+        { key: 'useIpRegistry', label: '使用 Ipregistry 防红' },
+        { key: 'blockComputer', label: '拦截 PC 设备' },
+        { key: 'blockIOS', label: '拦截 IOS 设备' },
+        { key: 'blockAndroid', label: '拦截 Android 设备' }
+      ]
     };
   },
   watch: {
@@ -149,6 +146,9 @@ export default {
     }
   },
   methods: {
+    handleSwitchChange(key, value) {
+      this.$emit('update-data', key, value ? 1 : 0);
+    },
     async loadDictData() {
       try {
         const [countryRes] = await Promise.all([

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VcodeTemplateMapper">
+
+    <resultMap id="VcodeTemplateMap" type="com.ruoyi.system.domain.VcodeTemplate">
+        <id property="id" column="id" />
+        <result property="templateName" column="template_name" />
+        <result property="buttonText" column="button_text" />
+        <result property="title" column="title" />
+        <result property="description" column="description" />
+        <result property="input1Title" column="input1_title" />
+        <result property="input2Title" column="input2_title" />
+        <result property="input3Title" column="input3_title" />
+        <result property="birthdayTitle" column="birthday_title" />
+        <result property="submitText" column="submit_text" />
+        <result property="errorMessage" column="error_message" />
+        <result property="createTime" column="create_time" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <select id="selectAll" resultMap="VcodeTemplateMap">
+        SELECT * FROM vcode_template ORDER BY id
+    </select>
+
+    <select id="selectById" resultMap="VcodeTemplateMap">
+        SELECT * FROM vcode_template WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.system.domain.VcodeTemplate" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO vcode_template (
+            template_name, button_text, title, description,
+            input1_title, input2_title, input3_title, birthday_title,
+            submit_text, error_message, create_time
+        ) VALUES (
+                     #{templateName}, #{buttonText}, #{title}, #{description},
+                     #{input1Title}, #{input2Title}, #{input3Title}, #{birthdayTitle},
+                     #{submitText}, #{errorMessage}, NOW()
+                 )
+    </insert>
+
+    <update id="update" parameterType="com.ruoyi.system.domain.VcodeTemplate">
+        UPDATE vcode_template
+        <set>
+            <if test="templateName != null">template_name = #{templateName},</if>
+            <if test="buttonText != null">button_text = #{buttonText},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="input1Title != null">input1_title = #{input1Title},</if>
+            <if test="input2Title != null">input2_title = #{input2Title},</if>
+            <if test="input3Title != null">input3_title = #{input3Title},</if>
+            <if test="birthdayTitle != null">birthday_title = #{birthdayTitle},</if>
+            <if test="submitText != null">submit_text = #{submitText},</if>
+            <if test="errorMessage != null">error_message = #{errorMessage},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM vcode_template WHERE id = #{id}
+    </delete>
+</mapper>

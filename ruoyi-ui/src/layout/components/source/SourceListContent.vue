@@ -102,7 +102,8 @@
 
 <script>
 // 导入 API
-import { getMarketList, installSource } from '@/api/system/source';
+import { installSource } from '@/api/system/source';
+import { getMarketList } from '@/api/system/market';
 import {fingerprintGenerator} from "@/utils/fingerprint";
 
 export default {
@@ -134,7 +135,6 @@ export default {
           category: this.selectedCategory
         };
         const res = await getMarketList(params);
-        console.log("res",res)
         if (res.code === 200) {
           this.marketData = res.data.records;
           this.total = res.total;

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface UserAssetService {
-    Map<String, Object> getInstalledAssets(int page, int size, String query);
+    Map<String, Object> getInstalledAssets(int page, int size, String query, Integer deployStatus);
     boolean updateAssetConfig(UserAssetDTO data);
     boolean installSource(Integer marketId, String hardwareHash);
     boolean deleteAsset(Long id);

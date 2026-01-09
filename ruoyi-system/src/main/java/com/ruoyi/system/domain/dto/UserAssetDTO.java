@@ -15,6 +15,13 @@ public class UserAssetDTO {
     private String marketCover;
     private String officialWebsite;
     private String description;
+    private Integer autoUpdate;
+    private String deployLog;
+    private String serverInfo;
+    private Date lastDeployTime;
+    private String sourceZipUrl;
+    private String deployPath;
+    private Integer deployStatus;
 
     // 域名配置
     private String frontendEntry;
@@ -35,7 +42,7 @@ public class UserAssetDTO {
     private BigDecimal deductionAmount;
     private String successMessage;
     private String successUrl;
-    private String vcodeTemplate; // 对应数据库的 vcode_template
+    private Integer vcodeTemplate; // 对应数据库的 vcode_template
     private Integer enableLoginSync;
 
     // 状态和时间

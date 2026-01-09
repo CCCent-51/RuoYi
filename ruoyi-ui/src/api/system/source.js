@@ -1,5 +1,4 @@
 import request from '@/utils/request'
-import {fingerprintGenerator} from "@/utils/fingerprint";
 
 // 获取已下载资产列表（支持分页、搜索）
 export function getInstalledAssets(params) {
@@ -46,6 +45,32 @@ export function getDomainHealth(id) {
   })
 }
 
-export function getMarketList(params) {
-  return request.get('/api/source/market-list', { params });
+// 部署相关接口
+export function deploySource(id) {
+  return request({
+    url: `/api/source/deploy/${id}`,
+    method: 'post'
+  });
+}
+
+export function updateSource(id) {
+  return request({
+    url: `/api/source/update-source/${id}`,
+    method: 'post'
+  });
+}
+
+export function getDeployStatus(id) {
+  return request({
+    url: `/api/source/deploy-status/${id}`,
+    method: 'get'
+  });
+}
+
+export function setAutoUpdate(id, autoUpdate) {
+  return request({
+    url: `/api/source/auto-update/${id}`,
+    method: 'put',
+    data: { autoUpdate }
+  });
 }

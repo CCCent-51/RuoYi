@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 
 @Data
 @TableName("source_market")
@@ -19,5 +19,5 @@ public class SourceMarket {
     private String description;
     private String currentVersion;
     private String basePath;
-    private LocalDateTime createTime;
+    private Date createTime;
 }

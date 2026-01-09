@@ -5,11 +5,13 @@ import com.ruoyi.system.domain.UserAsset;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
 import org.apache.ibatis.annotations.Param;
 import java.util.List;
-import java.util.Map;
 
 public interface UserAssetMapper extends BaseMapper<UserAsset> {
+
     // 列表查询（含联表）
-    List<UserAssetDTO> selectInstalledAssets(@Param("query") String query);
+    List<UserAssetDTO> selectInstalledAssets(@Param("query") String query,
+                                             @Param("deployStatus") Integer deployStatus,
+                                             @Param("orderBy") String orderBy);
 
     // 基础操作
     int insert(UserAsset userAssets);
@@ -24,4 +26,17 @@ public interface UserAssetMapper extends BaseMapper<UserAsset> {
      */
     UserAssetDTO selectById(Long id);
 
+    UserAsset selectAssetsById(Long assetId);
+
+    // 新增：部署相关方法
+    List<UserAssetDTO> selectByDeployStatus(@Param("deployStatus") Integer deployStatus);
+
+    int updateDeployStatus(@Param("assetId") Long assetId,
+                           @Param("deployStatus") Integer deployStatus,
+                           @Param("deployPath") String deployPath,
+                           @Param("lastDeployTime") java.util.Date lastDeployTime,
+                           @Param("deployLog") String deployLog);
+
+    int batchUpdateDeployStatus(@Param("assetIds") List<Long> assetIds,
+                                @Param("deployStatus") Integer deployStatus);
 }
