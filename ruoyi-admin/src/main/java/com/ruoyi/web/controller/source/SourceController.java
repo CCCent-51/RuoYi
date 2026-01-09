@@ -88,9 +88,9 @@ public class SourceController {
     public R<?> getMarketList(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String query,
             @RequestParam(required = false) String category) {
-        return R.ok(sourceMarketService.listPage(page, size, title, category));
+        return R.ok(sourceMarketService.listPage(page, size, query, category));
     }
 
     // 源码市场管理相关接口

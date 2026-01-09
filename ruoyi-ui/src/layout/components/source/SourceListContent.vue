@@ -91,11 +91,11 @@
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
         :current-page="currentPage"
-        :page-sizes="[15, 30, 50]"
+        :page-sizes="[10, 30, 50, 100]"
         :page-size="pageSize"
         layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-      />
+        :total="total">
+      </el-pagination>
     </div>
   </div>
 </template>
@@ -115,7 +115,7 @@ export default {
       searchQuery: '',
       selectedCategory: '',
       currentPage: 1,
-      pageSize: 15,
+      pageSize: 10,
       total: 0,
       marketData: [],
     };
@@ -137,7 +137,8 @@ export default {
         const res = await getMarketList(params);
         if (res.code === 200) {
           this.marketData = res.data.records;
-          this.total = res.total;
+          this.total = res.data.total;
+          this.currentPage = res.data.current;
         }
       } catch (err) {
         this.$message.error('加载市场列表失败');

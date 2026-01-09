@@ -24,12 +24,13 @@ public class SourceMarketServiceImpl implements SourceMarketService {
     private final SourceMarketMapper sourceMarketMapper;
 
     @Override
-    public IPage<SourceMarket> listPage(int page, int size, String title, String category) {
+    public IPage<SourceMarket> listPage(int page, int size, String query, String category) {
         PageHelper.startPage(page, size);
         LambdaQueryWrapper<SourceMarket> wrapper = new LambdaQueryWrapper<>();
 
-        if (StringUtils.hasText(title)) {
-            wrapper.like(SourceMarket::getTitle, title);
+        if (StringUtils.hasText(query)) {
+            wrapper.like(SourceMarket::getTitle, query)
+                    .or().like(SourceMarket::getDescription, query);
         }
 
         if (StringUtils.hasText(category)) {
@@ -39,9 +40,9 @@ public class SourceMarketServiceImpl implements SourceMarketService {
         wrapper.orderByDesc(SourceMarket::getCreateTime);
 
         List<SourceMarket> sourceMarketPage = sourceMarketMapper.selectList(wrapper);
-        IPage<SourceMarket> iPage = new Page<>();
+        Long total = sourceMarketMapper.selectCount(wrapper);
+        IPage<SourceMarket> iPage = new Page<>(page, size, total);
         iPage.setRecords(sourceMarketPage);
-        iPage.setTotal(sourceMarketMapper.selectCount(wrapper));
         return iPage;
     }
 
