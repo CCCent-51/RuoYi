@@ -38,6 +38,11 @@ public class R<T> implements Serializable
     {
         return restResult(data, SUCCESS, msg);
     }
+    
+    public static <T> R<T> ok(String msg, int code, T data)
+    {
+        return restResult(data, code, msg);
+    }
 
     public static <T> R<T> fail()
     {

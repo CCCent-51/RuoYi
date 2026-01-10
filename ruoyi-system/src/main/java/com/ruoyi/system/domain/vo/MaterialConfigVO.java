@@ -1,50 +1,59 @@
 package com.ruoyi.system.domain.vo;
 
-import java.util.ArrayList;
+
 import java.util.List;
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONArray;
 import com.ruoyi.common.core.domain.BaseEntity;
 import com.ruoyi.common.enums.ManufacturerType;
-import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.MaterialConfig;
 import com.ruoyi.system.domain.MaterialPool;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
 
 /**
  * 素材配置VO对象（用于返回配置详情时，包含关联的素材列表）
- * 
+ *
  * @author ruoyi
  * @date 2025-01-01
  */
+@ApiModel(value = "MaterialConfigVO", description = "素材配置VO对象")
 public class MaterialConfigVO extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 配置ID */
+    @ApiModelProperty("配置ID")
     private Integer configId;
 
     /** 包名类型（1:应用、9:其他等） */
+    @ApiModelProperty("包名类型（1:应用、9:其他等）")
     private String packageType;
 
     /** 所属包名 */
+    @ApiModelProperty("所属包名")
     private String packageName;
 
     /** 厂商（1：荣耀，2：VIVO，3：华为，4：OPPO，5：小米） */
+    @ApiModelProperty("厂商（1：荣耀，2：VIVO，3：华为，4：OPPO，5：小米）")
     private Integer manufacturer;
 
     /** 渠道 */
+    @ApiModelProperty("渠道")
     private String channel;
 
     /** 状态（0正常 1停用） */
+    @ApiModelProperty("状态（0正常 1停用）")
     private String status;
 
     /** 删除标志（0代表存在 2代表删除） */
+    @ApiModelProperty("删除标志（0代表存在 2代表删除）")
     private String delFlag;
 
     /** 背景图片列表 */
+    @ApiModelProperty("背景图片列表")
     private List<MaterialPool> backgroundMaterials;
 
     /** 弹窗图片列表 */
+    @ApiModelProperty("弹窗图片列表")
     private List<MaterialPool> popupMaterials;
 
     public MaterialConfigVO()
