@@ -1,6 +1,7 @@
 package com.ruoyi.system.service;
 
 import java.util.List;
+import java.util.Map;
 import com.ruoyi.system.domain.SysConfig;
 
 /**
@@ -20,11 +21,19 @@ public interface ISysConfigService
 
     /**
      * 根据键名查询参数配置信息
-     * 
+     *
      * @param configKey 参数键名
      * @return 参数键值
      */
     public String selectConfigByKey(String configKey);
+
+    /**
+     * 根据键名列表批量查询参数配置信息（开放接口用）
+     *
+     * @param configKeys 参数键名列表
+     * @return 参数键值对，key为参数键名，value为参数值
+     */
+    public Map<String, String> selectConfigByKeys(List<String> configKeys);
 
     /**
      * 获取验证码开关

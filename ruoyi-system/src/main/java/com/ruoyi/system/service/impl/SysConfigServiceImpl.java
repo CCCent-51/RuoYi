@@ -1,8 +1,13 @@
 package com.ruoyi.system.service.impl;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.common.annotation.DataSource;
@@ -25,6 +30,8 @@ import com.ruoyi.system.service.ISysConfigService;
 @Service
 public class SysConfigServiceImpl implements ISysConfigService
 {
+    private static final Logger log = LoggerFactory.getLogger(SysConfigServiceImpl.class);
+
     @Autowired
     private SysConfigMapper configMapper;
 
@@ -57,7 +64,7 @@ public class SysConfigServiceImpl implements ISysConfigService
 
     /**
      * 根据键名查询参数配置信息
-     * 
+     *
      * @param configKey 参数key
      * @return 参数键值
      */
@@ -78,6 +85,64 @@ public class SysConfigServiceImpl implements ISysConfigService
             return retConfig.getConfigValue();
         }
         return StringUtils.EMPTY;
+    }
+
+    /**
+     * 根据键名列表批量查询参数配置信息（开放接口用）
+     *
+     * @param configKeys 参数键名列表
+     * @return 参数键值对，key为参数键名，value为参数值
+     */
+    @Override
+    public Map<String, String> selectConfigByKeys(List<String> configKeys)
+    {
+        Map<String, String> result = new HashMap<>();
+        if (configKeys == null || configKeys.isEmpty())
+        {
+            return result;
+        }
+
+        // 打印入口日志
+        log.info("批量查询参数配置，参数数量: {}, keys: {}", configKeys.size(), configKeys);
+
+        // 校验参数数量
+        if (configKeys.size() > 100)
+        {
+            log.error("批量查询参数配置失败，参数数量超过100个，实际数量: {}", configKeys.size());
+            return result;
+        }
+
+        // 批量分页查询，每次20条
+        final int BATCH_SIZE = 20;
+        List<String> filteredKeys = new ArrayList<>();
+        for (String key : configKeys)
+        {
+            if (StringUtils.isNotEmpty(key))
+            {
+                filteredKeys.add(key);
+            }
+        }
+
+        for (int i = 0; i < filteredKeys.size(); i += BATCH_SIZE)
+        {
+            int endIndex = Math.min(i + BATCH_SIZE, filteredKeys.size());
+            List<String> batchKeys = filteredKeys.subList(i, endIndex);
+
+            try
+            {
+                List<SysConfig> configs = configMapper.selectConfigByKeys(batchKeys);
+                for (SysConfig config : configs)
+                {
+                    result.put(config.getConfigKey(), config.getConfigValue());
+                }
+            }
+            catch (Exception e)
+            {
+                log.error("批量查询参数配置异常，批次: {}-{}, keys: {}", i, endIndex, batchKeys, e);
+            }
+        }
+
+        return result;
     }
 
     /**

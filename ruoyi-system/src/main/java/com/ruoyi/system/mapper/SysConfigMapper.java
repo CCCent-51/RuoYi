@@ -36,11 +36,19 @@ public interface SysConfigMapper
 
     /**
      * 根据键名查询参数配置信息
-     * 
+     *
      * @param configKey 参数键名
      * @return 参数配置信息
      */
     public SysConfig checkConfigKeyUnique(String configKey);
+
+    /**
+     * 根据键名列表批量查询参数配置信息
+     *
+     * @param configKeys 参数键名列表
+     * @return 参数配置集合
+     */
+    public List<SysConfig> selectConfigByKeys(List<String> configKeys);
 
     /**
      * 新增参数配置
