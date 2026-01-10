@@ -53,10 +53,8 @@ export default {
       sideThemes: [
         { label: '简约极客', value: 'theme-tech' },
         { label: '商务精英', value: 'theme-business' },
-        { label: '森林秘境', value: 'theme-organic' },
         { label: '赛博深色', value: 'theme-cyber' },
         { label: '莫兰迪文艺', value: 'theme-morandi' },
-        { label: '暖阳活力', value: 'theme-warm' },
         { label: '极致极简', value: 'theme-monochrome' },
         { label: '纯净之白', value: 'theme-light' },
         { label: '深邃之黑', value: 'theme-dark' }
@@ -107,10 +105,8 @@ export default {
       const colorMap = {
         'theme-tech': '#38BDF8',
         'theme-business': '#F97316',
-        'theme-organic': '#A7F3D0',
         'theme-cyber': '#8B5CF6',
         'theme-morandi': '#E2E8F0',
-        'theme-warm': '#7C3AED',
         'theme-monochrome': '#000000',
         'theme-light': '#1890FF',
         'theme-dark': '#1890FF',
@@ -234,12 +230,6 @@ export default {
       &::before { background: #1D4ED8; } // 克莱因蓝侧边
     }
 
-    // 3. 森林秘境
-    .theme-organic-preview {
-      background: #f0fdf4;
-      &::before { background: #065F46; } // 森林绿侧边
-    }
-
     // 4. 赛博深色
     .theme-cyber-preview {
       background: #09090B; // 深色背景
@@ -250,12 +240,6 @@ export default {
     .theme-morandi-preview {
       background: #faf9f6;
       &::before { background: #94A3B8; } // 灰蓝侧边
-    }
-
-    // 6. 暖阳活力
-    .theme-warm-preview {
-      background: #fffbeb;
-      &::before { background: #FACC15; } // 明黄侧边
     }
 
     // 7. 极致极简

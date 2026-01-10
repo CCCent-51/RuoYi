@@ -228,16 +228,14 @@ export default {
   /* --- 九种主题背景色配置 --- */
   &.theme-tech       { background-color: #0F172A !important; }
   &.theme-business   { background-color: #1D4ED8 !important; }
-  &.theme-organic    { background-color: #065F46 !important; }
   &.theme-cyber      { background-color: #09090B !important; }
   &.theme-morandi    { background-color: #94A3B8 !important; }
-  &.theme-warm       { background-color: #FACC15 !important; }
   &.theme-monochrome { background-color: #374151 !important; }
   &.theme-light      { background-color: #FFFFFF !important; .label { color: #666 !important; } .value { color: #333 !important; } .info-item, .status-text { color: #666 !important; } }
   &.theme-dark       { background-color: #000000 !important; }
 
   /* 非浅色主题的通用文字颜色优化 */
-  &:not(.theme-light):not(.theme-warm) {
+  &:not(.theme-light) {
     color: #ffffff !important; // 基础文字颜色
 
     ::v-deep {
@@ -251,15 +249,6 @@ export default {
         color: #ffffff !important;
         i { color: #ffffff !important; }
       }
-    }
-  }
-
-  /* 针对暖阳色(黄色)的文字深色处理 */
-  &.theme-warm {
-    color: #1e293b !important;
-    ::v-deep .el-menu-item, ::v-deep .el-submenu__title {
-      color: #1e293b !important;
-      i { color: #1e293b !important; }
     }
   }
 
@@ -351,15 +340,6 @@ export default {
       }
       .el-menu-item.is-active {
         background: rgba(var(--theme-rgb), 0.1) !important;
-      }
-    }
-
-    // 暖阳色主题：对比度增强
-    .theme-warm & {
-      .el-menu-item.is-active {
-        background: rgba(0, 0, 0, 0.06) !important;
-        color: #000 !important;
-        &::after { background-color: #000; box-shadow: none; }
       }
     }
   }

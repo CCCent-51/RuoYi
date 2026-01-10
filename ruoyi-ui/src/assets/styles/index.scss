@@ -177,15 +177,15 @@ aside {
   }
 }
 
-$dark-themes: ".theme-tech, .theme-dark, .theme-business, .theme-cyber, .theme-organic, .theme-monochrome";
+$dark-themes: ".theme-tech, .theme-dark, .theme-business, .theme-cyber, .theme-monochrome";
 
 /* 定义主题列表变量（注意没有点） */
-$dark-theme-list: "theme-tech", "theme-dark", "theme-business", "theme-cyber", "theme-organic", "theme-monochrome";
+$dark-theme-list: "theme-tech", "theme-dark", "theme-business", "theme-cyber", "theme-monochrome";
 
 /* 使用循环或手动拼接 */
 #app {
   &.theme-tech, &.theme-dark, &.theme-business,
-  &.theme-cyber, &.theme-organic, &.theme-monochrome {
+  &.theme-cyber, &.theme-monochrome {
 
     /* 修复面包屑（Breadcrumb） */
     .el-breadcrumb__inner,
@@ -237,10 +237,4 @@ $dark-theme-list: "theme-tech", "theme-dark", "theme-business", "theme-cyber", "
     background-color: #374151 !important;
     .user-nickname, .el-breadcrumb__inner { color: #fff !important; }
   }
-}
-
-// 暖阳主题
-.theme-warm {
-  --settings-theme: #FACC15;
-  --border-color: #EAB308;
 }

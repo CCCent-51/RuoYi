@@ -270,10 +270,8 @@
 // 批量生成九种主题类名
 @include theme-factory('theme-tech', $tech-bg, $tech-active);
 @include theme-factory('theme-business', $business-bg, $business-active);
-@include theme-factory('theme-organic', $organic-bg, $active-color: #166534);
 @include theme-factory('theme-cyber', $cyber-bg, $cyber-active);
 @include theme-factory('theme-morandi', $morandi-bg, #475569);
-@include theme-factory('theme-warm', $warm-bg, $warm-active, $text-color: #333);
 @include theme-factory('theme-monochrome', $mono-bg, $mono-active);
 @include theme-factory('theme-light', $light-bg, $light-active, $text-color: #333);
 @include theme-factory('theme-dark', $dark-bg, $dark-active);

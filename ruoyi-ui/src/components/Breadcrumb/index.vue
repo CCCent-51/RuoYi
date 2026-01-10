@@ -122,8 +122,7 @@ export default {
   }
 
   /* --- 深色模式适配（当父级包含以下类名时） --- */
-  &.theme-tech, &.theme-business, &.theme-organic,
-  &.theme-cyber, &.theme-monochrome, &.theme-dark, &.theme-morandi {
+  &.theme-tech, &.theme-business, &.theme-cyber, &.theme-monochrome, &.theme-dark, &.theme-morandi {
 
     .no-redirect {
       color: #ffffff !important; // 选中页变纯白
@@ -139,13 +138,6 @@ export default {
     ::v-deep .el-breadcrumb__separator {
       color: rgba(255, 255, 255, 0.5) !important; // 分隔符变淡
     }
-  }
-
-  /* --- 暖阳/黄色模式适配（保持黑色文字） --- */
-  &.theme-warm {
-    .no-redirect { color: #000000 !important; }
-    .redirect-link { color: #1e293b !important; }
-    ::v-deep .el-breadcrumb__separator { color: #1e293b !important; }
   }
 }
 </style>

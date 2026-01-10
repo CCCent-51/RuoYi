@@ -87,11 +87,6 @@ export default {
   --nav-bg: #1D4ED8; --nav-text: #ffffff; --app-main-bg: #f8fafc;
   --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #475569; --text-title: #1e293b;
 }
-// 森林秘境 - 清新绿
-.theme-organic {
-  --nav-bg: #065F46; --nav-text: #ffffff; --app-main-bg: #f0fdf4;
-  --card-bg: #ffffff; --card-border: #dcfce7; --text-main: #065f46; --text-title: #064e3b;
-}
 // 赛博深色 - 霓虹黑
 .theme-cyber {
   --nav-bg: #09090B; --nav-text: #bc13fe; --app-main-bg: #000000;
@@ -101,11 +96,6 @@ export default {
 .theme-morandi {
   --nav-bg: #94A3B8; --nav-text: #ffffff; --app-main-bg: #f1f5f9;
   --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #64748b; --text-title: #334155;
-}
-// 暖阳活力 - 亮黄白
-.theme-warm {
-  --nav-bg: #FACC15; --nav-text: #422006; --app-main-bg: #fffdf0;
-  --card-bg: #ffffff; --card-border: #fef3c7; --text-main: #78350f; --text-title: #422006;
 }
 // 极致极简 - 灰阶
 .theme-monochrome {
@@ -212,12 +202,12 @@ export default {
 }
 
 // 亮黄/白色背景下的文字可读性修正
-.theme-warm, .theme-light {
+.theme-light {
   .navbar { border-bottom: 1px solid rgba(0,0,0,0.05) !important; }
 }
 
 // 面包屑颜色自动切换
-.theme-tech, .theme-business, .theme-organic, .theme-cyber, .theme-morandi, .theme-monochrome, .theme-dark {
+.theme-tech, .theme-business, .theme-cyber, .theme-morandi, .theme-monochrome, .theme-dark {
   .navbar {
     .el-breadcrumb__inner, .el-breadcrumb__separator, .no-redirect {
       color: var(--nav-text) !important;

@@ -60,10 +60,8 @@ export default {
       const themeMap = {
         'theme-tech':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.85)', activeColor: '#38BDF8' },
         'theme-business': { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
-        'theme-organic':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#A7F3D0' },
         'theme-cyber':    { bgColor: 'transparent', textColor: 'rgba(139, 92, 246, 0.8)', activeColor: '#8B5CF6' },
         'theme-morandi':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
-        'theme-warm':     { bgColor: 'transparent', textColor: '#1e293b',                activeColor: '#000000' },
         'theme-monochrome':{ bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)', activeColor: '#ffffff' },
         'theme-light':    { bgColor: 'transparent', textColor: '#666666',                activeColor: this.theme },
         'theme-dark':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.8)',  activeColor: this.theme }
@@ -229,17 +227,6 @@ export default {
       &.is-active {
         color: var(--theme) !important;
         border-bottom-color: var(--theme) !important;
-      }
-    }
-  }
-
-  // 暖阳主题：强制黑色
-  &.theme-warm, .theme-warm & {
-    .el-menu-item, .el-submenu__title {
-      color: #1e293b !important;
-      &.is-active {
-        color: #000 !important;
-        border-bottom-color: #000 !important;
       }
     }
   }

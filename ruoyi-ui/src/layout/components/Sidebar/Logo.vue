@@ -69,11 +69,6 @@ export default {
     background-color: #1D4ED8 !important;
   }
 
-  // 3. 森林秘境
-  &.theme-organic {
-    background-color: #065F46 !important;
-  }
-
   // 4. 赛博深色
   &.theme-cyber {
     background-color: #09090B !important;
@@ -83,11 +78,6 @@ export default {
   // 5. 莫兰迪文艺
   &.theme-morandi {
     background-color: #94A3B8 !important;
-  }
-
-  // 6. 暖阳活力
-  &.theme-warm {
-    background-color: #FACC15 !important;
   }
 
   // 7. 极致极简
@@ -105,7 +95,7 @@ export default {
   &.theme-dark {
     background-color: #000000 !important;
   }
-  &.theme-tech, &.theme-business, &.theme-organic,
+  &.theme-tech, &.theme-business,
   &.theme-cyber, &.theme-monochrome, &.theme-dark, &.theme-red, &.theme-purple {
     .sidebar-title {
       color: #FFFFFF !important;
@@ -113,7 +103,7 @@ export default {
   }
 
   // 针对亮色主题，保持深色文字
-  &.theme-light, &.theme-warm {
+  &.theme-light {
     .sidebar-title {
       color: #333333 !important;
     }
