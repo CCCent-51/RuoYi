@@ -35,6 +35,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </where>
         order by create_time desc
     </select>
+
+    <select id="selectMinIdConfig" resultMap="AdOrderConfigResult">
+        <include refid="selectAdOrderConfigVo"/>
+        where del_flag = '0'
+        order by id asc
+        limit 1
+    </select>
+
+    <select id="selectTop3MinIdConfigs" resultMap="AdOrderConfigResult">
+        <include refid="selectAdOrderConfigVo"/>
+        where del_flag = '0'
+        order by id asc
+        limit 3
+    </select>
     
     <insert id="insertAdOrderConfig" parameterType="AdOrderConfig" useGeneratedKeys="true" keyProperty="id">
         insert into ad_order_config (

@@ -21,11 +21,25 @@ public interface AdOrderConfigMapper
 
     /**
      * 查询广告顺序配置列表
-     * 
+     *
      * @param adOrderConfig 广告顺序配置查询条件
      * @return 广告顺序配置集合
      */
     List<AdOrderConfig> selectAdOrderConfigList(AdOrderConfig adOrderConfig);
+
+    /**
+     * 查询ID最小的有效广告顺序配置（用于开放接口）
+     *
+     * @return 广告顺序配置信息，如果不存在返回null
+     */
+    AdOrderConfig selectMinIdConfig();
+
+    /**
+     * 查询前3个ID最小的有效广告顺序配置（用于开放接口兜底逻辑）
+     *
+     * @return 广告顺序配置集合，最多返回3条记录
+     */
+    List<AdOrderConfig> selectTop3MinIdConfigs();
 
     /**
      * 新增广告顺序配置

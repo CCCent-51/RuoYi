@@ -37,7 +37,7 @@ public class AdOrderConfigServiceImpl implements IAdOrderConfigService
 
     /**
      * 查询广告顺序配置列表
-     * 
+     *
      * @param adOrderConfig 广告顺序配置信息
      * @return 广告顺序配置集合
      */
@@ -45,6 +45,28 @@ public class AdOrderConfigServiceImpl implements IAdOrderConfigService
     public List<AdOrderConfig> selectAdOrderConfigList(AdOrderConfig adOrderConfig)
     {
         return adOrderConfigMapper.selectAdOrderConfigList(adOrderConfig);
+    }
+
+    /**
+     * 查询ID最小的有效广告顺序配置（用于开放接口）
+     *
+     * @return 广告顺序配置信息，如果不存在返回null
+     */
+    @Override
+    public AdOrderConfig selectMinIdConfig()
+    {
+        return adOrderConfigMapper.selectMinIdConfig();
+    }
+
+    /**
+     * 查询前3个ID最小的有效广告顺序配置（用于开放接口兜底逻辑）
+     *
+     * @return 广告顺序配置集合，最多返回3条记录
+     */
+    @Override
+    public List<AdOrderConfig> selectTop3MinIdConfigs()
+    {
+        return adOrderConfigMapper.selectTop3MinIdConfigs();
     }
 
     /**
