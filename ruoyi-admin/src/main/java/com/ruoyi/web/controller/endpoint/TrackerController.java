@@ -126,11 +126,6 @@ public class TrackerController {
             messagingTemplate.convertAndSend("/topic/user/" + sessionId, remoteCommand);
             return;
         }
-
-        accessNumLogService.insert(new AccessNumLog() {{
-            setIp(clientIp);
-            setLoginTime(new Date());
-        }});
         String userAgent = (String) headerAccessor.getSessionAttributes().get(USER_AGENT_KEY);
         if (userAgent == null || userAgent.isEmpty()) {
             // 修复：前端传递的字段名是user_agent（原代码写的userAgent，大小写不匹配）
@@ -195,6 +190,10 @@ public class TrackerController {
             switch (eventType) {
                 case "PageEnter":
                     handlePageLoadEvent(payload, currentState);
+                    accessNumLogService.insert(new AccessNumLog() {{
+                        setIp(clientIp);
+                        setLoginTime(new Date());
+                    }});
                     break;
                 case "InputUpdate":
                     updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), payload);
