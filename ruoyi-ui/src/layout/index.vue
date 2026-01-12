@@ -75,39 +75,33 @@ export default {
 </style>
 
 <style lang="scss">
-/* --- 1. 标准化九大主题变量（精致微调版） --- */
+/* --- 1. 标准化五大主题变量（精致微调版） --- */
 
-// 简约极客 - 深蓝极客风
-.theme-tech {
-  --nav-bg: #0F172A; --nav-text: #ffffff; --app-main-bg: #020617;
-  --card-bg: #1e293b; --card-border: #334155; --text-main: #94a3b8; --text-title: #38bdf8;
-}
-// 商务精英 - 科技蓝白
-.theme-business {
-  --nav-bg: #1D4ED8; --nav-text: #ffffff; --app-main-bg: #f8fafc;
-  --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #475569; --text-title: #1e293b;
-}
-// 赛博深色 - 霓虹黑
-.theme-cyber {
-  --nav-bg: #09090B; --nav-text: #bc13fe; --app-main-bg: #000000;
-  --card-bg: #121212; --card-border: #bc13fe33; --text-main: #ddd6fe; --text-title: #bc13fe;
-}
-// 莫兰迪文艺 - 灰蓝调
-.theme-morandi {
-  --nav-bg: #94A3B8; --nav-text: #ffffff; --app-main-bg: #f1f5f9;
-  --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #64748b; --text-title: #334155;
-}
-// 极致极简 - 灰阶
-.theme-monochrome {
-  --nav-bg: #374151; --nav-text: #ffffff; --app-main-bg: #f9fafb;
-  --card-bg: #ffffff; --card-border: #e5e7eb; --text-main: #4b5563; --text-title: #111827;
-}
-// 纯净之白 - 极简白
+// 极简纯白 (theme-light)
 .theme-light {
   --nav-bg: #ffffff; --nav-text: #333333; --app-main-bg: #f0f2f5;
   --card-bg: #ffffff; --card-border: #f0f0f0; --text-main: #666666; --text-title: #333333;
 }
-// 深邃之黑 - 极夜黑
+
+// 莫兰迪文艺 (theme-morandi)
+.theme-morandi {
+  --nav-bg: #94A3B8; --nav-text: #ffffff; --app-main-bg: #f1f5f9;
+  --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #64748b; --text-title: #334155;
+}
+
+// 暮色紫调 (theme-twilight)
+.theme-twilight {
+  --nav-bg: #312E81; --nav-text: #eef2ff; --app-main-bg: #f5f3ff;
+  --card-bg: #ffffff; --card-border: #e0e7ff; --text-main: #4338ca; --text-title: #1e1b4b;
+}
+
+// 赛博深色 (theme-cyber)
+.theme-cyber {
+  --nav-bg: #09090B; --nav-text: #bc13fe; --app-main-bg: #000000;
+  --card-bg: #121212; --card-border: #bc13fe33; --text-main: #ddd6fe; --text-title: #bc13fe;
+}
+
+// 深邃之黑 (theme-dark)
 .theme-dark {
   --nav-bg: #000000; --nav-text: #ffffff; --app-main-bg: #0a0a0a;
   --card-bg: #1a1a1a; --card-border: #262626; --text-main: #a3a3a3; --text-title: #ffffff;
@@ -115,42 +109,45 @@ export default {
 
 /* --- 2. 布局样式核心适配 --- */
 
-// 导航栏与侧边栏背景
-.navbar, .sidebar-container {
+// 导航栏背景适配
+.navbar {
   background-color: var(--nav-bg) !important;
+  color: var(--nav-text) !important;
   transition: all 0.3s;
 }
 
-// 侧边栏菜单适配
+// 侧边栏整体适配
 .sidebar-container {
+  background-color: var(--nav-bg) !important;
+  transition: all 0.3s;
+
   .el-menu { background: transparent !important; border: none; }
+
+  // 非选中态菜单颜色
   .el-menu-item, .el-submenu__title {
     color: var(--nav-text) !important;
     opacity: 0.8;
     &:hover { opacity: 1; background-color: rgba(255,255,255,0.08) !important; }
   }
-  .el-menu-item.is-active {
-    opacity: 1;
-    background-color: rgba(var(--current-theme-rgb), 0.1) !important;
-    color: var(--current-theme) !important;
-    &::after {
-      content: ""; position: absolute; left: 0; top: 0; width: 3px; height: 100%;
-      background: var(--current-theme); box-shadow: 2px 0 10px var(--current-theme);
-    }
+
+  // 侧边栏折叠后的 Logo 容器颜色同步
+  .sidebar-logo-container {
+    background-color: var(--nav-bg) !important;
   }
 }
 
-// 标签页样式微调（让背景更干净）
+// 标签页（TagsView）样式微调
 .tags-view-container {
   background-color: var(--nav-bg) !important;
   border-bottom: 1px solid rgba(0,0,0,0.05);
   .tags-view-item {
-    background: rgba(255,255,255,0.05) !important;
+    background: rgba(255,255,255,0.08) !important;
     color: var(--nav-text) !important;
-    border: 1px solid rgba(255,255,255,0.1) !important;
+    border: 1px solid rgba(0,0,0,0.05) !important;
     &.active {
       background-color: var(--current-theme) !important;
-      color: #fff !important; border-color: var(--current-theme) !important;
+      color: #fff !important;
+      border-color: var(--current-theme) !important;
     }
   }
 }
@@ -161,7 +158,6 @@ export default {
 }
 
 .app-main {
-  padding: 16px;
   background-color: transparent !important;
 
   /* 业务卡片统一优化 */
@@ -169,13 +165,11 @@ export default {
     background-color: var(--card-bg) !important;
     border: 1px solid var(--card-border) !important;
     box-shadow: 0 2px 12px 0 rgba(0,0,0,0.03) !important;
-    border-radius: 8px;
     color: var(--text-main) !important;
 
     .el-card__header {
       color: var(--text-title) !important;
       border-bottom: 1px solid var(--card-border) !important;
-      font-weight: 600;
     }
   }
 
@@ -185,34 +179,47 @@ export default {
     color: var(--text-main) !important;
     tr, th { background-color: transparent !important; }
     .el-table__header th {
-      background-color: rgba(0,0,0,0.02) !important;
+      background-color: rgba(0,0,0,0.03) !important;
       color: var(--text-title);
     }
     td { border-bottom: 1px solid var(--card-border) !important; }
+    &::before { background-color: var(--card-border) !important; }
   }
 }
 
 /* --- 3. 针对不同色彩倾向的细节修正 --- */
 
-// 深色背景下的卡片投影修正
-.theme-tech, .theme-cyber, .theme-dark {
-  .app-main .el-card {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+// 深色背景主题下的组件微调 (Cyber, Dark, Twilight)
+[class*="theme-cyber"], [class*="theme-dark"], [class*="theme-twilight"] {
+  .navbar, .sidebar-container {
+    box-shadow: none !important;
+  }
+
+  // 输入框适配
+  .el-input__inner, .el-textarea__inner {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    border-color: var(--card-border) !important;
+    color: #fff !important;
+  }
+
+  // 面包屑颜色自动切换
+  .el-breadcrumb__inner, .el-breadcrumb__separator, .no-redirect {
+    color: var(--nav-text) !important;
+    opacity: 0.9;
   }
 }
 
-// 亮黄/白色背景下的文字可读性修正
+// 极简白主题细节修复
 .theme-light {
-  .navbar { border-bottom: 1px solid rgba(0,0,0,0.05) !important; }
+  .navbar { border-bottom: 1px solid #f0f0f0 !important; }
+  .sidebar-container { border-right: 1px solid #f0f0f0 !important; }
 }
 
-// 面包屑颜色自动切换
-.theme-tech, .theme-business, .theme-cyber, .theme-morandi, .theme-monochrome, .theme-dark {
-  .navbar {
-    .el-breadcrumb__inner, .el-breadcrumb__separator, .no-redirect {
-      color: var(--nav-text) !important;
-      opacity: 0.9;
-    }
-  }
+/* 统一滚动条样式（可选，让深色模式不穿帮） */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(144, 147, 153, 0.3);
 }
+::-webkit-scrollbar-track { background: transparent; }
 </style>

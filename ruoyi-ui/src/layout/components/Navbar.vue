@@ -20,8 +20,9 @@
         class="avatar-container right-menu-item hover-effect"
         trigger="click"
         :popper-class="`custom-dropdown custom-dropdown-${sideTheme}`"
+        @visible-change="val => dropdownActive = val"
       >
-        <div class="avatar-wrapper">
+        <div class="avatar-wrapper" :class="{'is-active': dropdownActive}">
           <img :src="avatar" class="user-avatar">
           <span class="user-nickname">{{ nickName }}</span>
           <i class="el-icon-arrow-down arrow-icon"></i>
@@ -58,6 +59,11 @@ import Search from '@/components/HeaderSearch'
 
 export default {
   components: { Breadcrumb, TopNav, Hamburger, Screenfull, SizeSelect, Search },
+  data() {
+    return {
+      dropdownActive: false
+    }
+  },
   computed: {
     ...mapGetters(['sidebar', 'avatar', 'device', 'nickName']),
     setting() { return this.$store.state.settings.showSettings },
@@ -69,10 +75,10 @@ export default {
     setLayout() { this.$emit('setLayout') },
     logout() {
       this.$confirm('确定注销并退出系统吗？', '提示', {
-        type: 'warning',
-        customClass: `confirm-dialog-${this.sideTheme}`,
         confirmButtonText: '确定',
-        cancelButtonText: '取消'
+        cancelButtonText: '取消',
+        type: 'warning',
+        customClass: `custom-confirm-box confirm-dialog-${this.sideTheme}`
       }).then(() => {
         this.$store.dispatch('LogOut').then(() => {
           location.href = '/index'
@@ -85,100 +91,67 @@ export default {
 
 <style lang="scss" scoped>
 .navbar {
-  height: 60px; /* 增加高度 */
+  height: 60px;
   display: flex;
   align-items: center;
   overflow: hidden;
   position: relative;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); /* 增强阴影效果 */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
   z-index: 10;
-  transition: all 0.3s ease; /* 添加过渡动画 */
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(10px); /* 磨砂玻璃效果 */
 
-  /* 主题背景色 */
-  &.theme-tech {
-    background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  &.theme-business {
-    background: linear-gradient(135deg, #1D4ED8 0%, #3B82F6 100%) !important;
-  }
-  &.theme-cyber {
-    background: linear-gradient(135deg, #09090B 0%, #18181B 100%) !important;
-    border-bottom: 1px solid #3F3F46;
+  /* --- 5 大主题背景适配 --- */
+  &.theme-light {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-bottom: 1px solid #f0f0f0;
   }
   &.theme-morandi {
-    background: linear-gradient(135deg, #94A3B8 0%, #CBD5E1 100%) !important;
+    background: linear-gradient(135deg, #94A3B8 0%, #64748B 100%) !important;
   }
-  &.theme-light {
-    background: linear-gradient(135deg, #ffffff 0%, #F8FAFC 100%) !important;
-    border-bottom: 1px solid #E2E8F0;
+  &.theme-twilight {
+    background: linear-gradient(135deg, #312E81 0%, #1E1B4B 100%) !important;
+  }
+  &.theme-cyber {
+    background: #09090B !important;
+    border-bottom: 1px solid rgba(139, 92, 246, 0.3);
   }
   &.theme-dark {
-    background: linear-gradient(135deg, #000000 0%, #1A202C 100%) !important;
+    background: #000000 !important;
+    border-bottom: 1px solid #262626;
   }
 
-  /* 深色主题下的文字和图标颜色 */
-  &.theme-tech, &.theme-business,
-  &.theme-cyber, &.theme-dark {
-    .hamburger-container .hamburger {
-      fill: #ffffff !important;
+  /* --- 文字与图标颜色状态控制 --- */
+
+  // 深色系组
+  &.theme-cyber, &.theme-dark, &.theme-twilight, &.theme-morandi {
+    ::v-deep .hamburger-container .hamburger { fill: #ffffff !important; }
+    .user-nickname { color: #ffffff !important; }
+    .right-menu-item {
+      color: rgba(255, 255, 255, 0.8) !important;
+      &:hover { color: #ffffff !important; background: rgba(255, 255, 255, 0.1) !important; }
     }
+    .arrow-icon { color: rgba(255, 255, 255, 0.7); }
+  }
 
-    .breadcrumb-container .no-redirect {
-      color: rgba(255, 255, 255, 0.9) !important;
-    }
-
-    .right-menu {
-      .right-menu-item {
-        color: #ffffff !important;
-        i {
-          color: #ffffff !important;
-          transition: color 0.3s ease;
-        }
-
-        &.hover-effect:hover {
-          background: rgba(255, 255, 255, 0.15) !important;
-          border-radius: 8px;
-        }
-      }
-
-      .user-nickname {
-        color: #ffffff !important;
-      }
+  // 浅色系组
+  &.theme-light {
+    .user-nickname { color: #334155 !important; }
+    .right-menu-item {
+      color: #64748B !important;
+      &:hover { background: rgba(0, 0, 0, 0.04) !important; }
     }
   }
 
-  /* 浅色主题样式 */
-  &.theme-light, &.theme-morandi {
-    .right-menu {
-      .right-menu-item {
-        color: #64748B !important;
-        i { color: #64748B !important; }
-
-        &.hover-effect:hover {
-          background: rgba(15, 23, 42, 0.08) !important;
-          border-radius: 8px;
-        }
-      }
-
-      .user-nickname {
-        color: #1E293B !important;
-      }
-    }
-  }
-
+  /* --- 组件布局 --- */
   .hamburger-container {
-    padding: 0 20px; /* 增加内边距 */
+    line-height: 60px;
     height: 100%;
-    display: flex;
-    align-items: center;
+    float: left;
     cursor: pointer;
-    transition: all 0.3s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.15) !important;
-      transform: scale(1.05); /* 添加悬停放大效果 */
-    }
+    transition: background .3s;
+    -webkit-tap-highlight-color:transparent;
+    padding: 0 20px;
   }
 
   .nav-center-wrapper {
@@ -186,329 +159,134 @@ export default {
     height: 100%;
     display: flex;
     align-items: center;
-    overflow: hidden;
-  }
-
-  .topmenu-container {
-    height: 100%;
-    flex: 1;
+    padding-left: 10px;
   }
 
   .right-menu {
     display: flex;
     align-items: center;
     height: 100%;
-    padding-right: 20px; /* 增加内边距 */
-    gap: 8px; /* 添加间距 */
+    padding-right: 15px;
 
     .right-menu-item {
       display: flex;
       align-items: center;
-      padding: 0 12px; /* 调整内边距 */
-      color: inherit;
-      height: 36px; /* 固定高度 */
+      padding: 0 10px;
+      height: 40px;
+      margin: 0 2px;
       font-size: 18px;
-      transition: all 0.3s ease; /* 添加过渡动画 */
-      border-radius: 8px; /* 圆角效果 */
-      position: relative;
+      border-radius: 8px;
+      transition: all 0.2s;
 
       &.hover-effect {
         cursor: pointer;
-
-        &:hover {
-          transform: translateY(-1px); /* 悬停上浮效果 */
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-      }
-
-      /* 添加徽标效果 */
-      &::after {
-        content: '';
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 6px;
-        height: 6px;
-        background: #EF4444;
-        border-radius: 50%;
-        opacity: 0;
-        transition: opacity 0.3s ease;
-      }
-
-      &.has-notification::after {
-        opacity: 1;
       }
     }
 
     .avatar-container {
-      margin-left: 8px;
+      margin-left: 10px;
 
       .avatar-wrapper {
         display: flex;
         align-items: center;
-        gap: 12px; /* 增加间距 */
+        gap: 8px;
+        cursor: pointer;
         padding: 4px 8px;
-        border-radius: 12px;
-        transition: all 0.3s ease;
-        position: relative;
+        border-radius: 8px;
+        transition: all 0.3s;
 
-        &:hover {
-          background: rgba(255, 255, 255, 0.1);
-          transform: translateY(-1px);
+        &.is-active {
+          background: rgba(var(--current-theme-rgb), 0.1);
+          .arrow-icon { transform: rotate(180deg); }
         }
 
         .user-avatar {
-          width: 36px; /* 稍微增大头像 */
-          height: 36px;
-          border-radius: 50%;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          transition: all 0.3s ease;
-          object-fit: cover;
-
-          &:hover {
-            border-color: rgba(255, 255, 255, 0.6);
-            transform: scale(1.05);
-          }
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
 
         .user-nickname {
           font-size: 14px;
-          font-weight: 600; /* 加重字体 */
-          white-space: nowrap;
-          max-width: 120px;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          font-weight: 500;
         }
 
         .arrow-icon {
           font-size: 12px;
-          transition: transform 0.3s ease;
-          opacity: 0.7;
+          transition: transform 0.3s;
         }
-      }
-
-      /* 下拉菜单展开时箭头旋转 */
-      &.is-active .arrow-icon {
-        transform: rotate(180deg);
       }
     }
   }
 }
 
-/* 响应式设计 */
+/* 移动端适配 */
 @media (max-width: 768px) {
-  .navbar {
-    height: 56px;
-
-    .right-menu {
-      padding-right: 12px;
-
-      .right-menu-item {
-        padding: 0 8px;
-        height: 32px;
-
-        &:not(.avatar-container) {
-          display: none; /* 移动端隐藏非必要图标 */
-        }
-      }
-
-      .avatar-container .avatar-wrapper {
-        .user-nickname {
-          display: none; /* 移动端隐藏用户名 */
-        }
-      }
-    }
-
-    .hamburger-container {
-      padding: 0 12px;
-    }
-  }
+  .user-nickname, .breadcrumb-container { display: none !important; }
 }
 </style>
 
 <style lang="scss">
-/* 全局下拉菜单样式 - 不使用scoped以影响下拉菜单 */
+/* --- 全局注入：下拉菜单与弹窗适配 --- */
+
 .custom-dropdown {
   border: none !important;
   border-radius: 12px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
-  overflow: hidden;
-  margin-top: 8px !important;
-
-  .el-dropdown-menu {
-    padding: 8px !important;
-    border: none !important;
-    background: transparent !important;
-  }
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+  padding: 6px !important;
+  animation: dropdownIn 0.3s ease;
 
   .el-dropdown-menu__item {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 12px 16px !important;
-    border-radius: 8px !important;
-    margin: 2px 0 !important;
-    transition: all 0.3s ease !important;
-    font-size: 14px !important;
-    font-weight: 500 !important;
-    border: none !important;
+    border-radius: 6px;
+    padding: 10px 18px !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
 
-    i {
-      font-size: 16px !important;
-      width: 16px !important;
-      text-align: center !important;
-    }
-
-    &:not(.is-disabled):focus,
-    &:not(.is-disabled):hover {
-      background: rgba(59, 130, 246, 0.1) !important;
-      color: #3B82F6 !important;
-      transform: translateX(4px) !important;
-    }
-  }
-
-  .el-dropdown-menu__item--divided {
-    border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
-    margin-top: 8px !important;
-    padding-top: 16px !important;
-  }
-
-  /* 退出登录项特殊样式 */
-  .logout-item {
-    color: #EF4444 !important;
-
-    &:not(.is-disabled):focus,
-    &:not(.is-disabled):hover {
-      background: rgba(239, 68, 68, 0.1) !important;
-      color: #EF4444 !important;
-    }
-  }
-}
-
-/* 深色主题下拉菜单 */
-.custom-dropdown-theme-tech,
-.custom-dropdown-theme-business,
-.custom-dropdown-theme-cyber,
-.custom-dropdown-theme-dark {
-  background: #1F2937 !important;
-
-  .el-dropdown-menu__item {
-    color: #FFFFFF !important;
-
-    &:not(.is-disabled):focus,
-    &:not(.is-disabled):hover {
-      background: rgba(59, 130, 246, 0.2) !important;
-    }
-  }
-
-  .el-dropdown-menu__item--divided {
-    border-top-color: rgba(255, 255, 255, 0.1) !important;
+    i { font-size: 16px; margin: 0; }
+    &:hover { transform: translateX(4px); }
   }
 
   .logout-item {
-    color: #EF4444 !important;
-
-    &:not(.is-disabled):focus,
-    &:not(.is-disabled):hover {
-      background: rgba(239, 68, 68, 0.2) !important;
-    }
+    color: #f56c6c !important;
+    &:hover { background: #fef2f2 !important; }
   }
 }
 
-/* 浅色主题下拉菜单 */
-.custom-dropdown-theme-light,
-.custom-dropdown-theme-morandi {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E8F0 !important;
+/* 深色主题下拉框适配 */
+[class*="custom-dropdown-theme-dark"],
+[class*="custom-dropdown-theme-cyber"],
+[class*="custom-dropdown-theme-twilight"] {
+  background: #1f1f1f !important;
+  border: 1px solid #333 !important;
 
   .el-dropdown-menu__item {
-    color: #64748B !important;
-
-    &:not(.is-disabled):focus,
-    &:not(.is-disabled):hover {
-      background: #F1F5F9 !important;
-      color: #1E293B !important;
-    }
+    color: #eee !important;
+    &:hover { background: rgba(255,255,255,0.1) !important; color: #fff !important; }
+  }
+  .el-dropdown-menu__item--divided {
+    border-top: 1px solid #333 !important;
+    &::before { background: #1f1f1f !important; }
   }
 }
 
-/* 特殊主题定制 */
-.custom-dropdown-theme-morandi {
-  background: #F8FAFC !important;
-  border: 1px solid #E2E8F0 !important;
-}
+/* --- 确认弹窗主题适配 --- */
+.custom-confirm-box {
+  border-radius: 12px !important;
+  border: none !important;
 
-.custom-dropdown-theme-business {
-  background: #1E40AF !important;
-}
-
-.custom-dropdown-theme-cyber {
-  background: #18181B !important;
-  border: 1px solid #3F3F46 !important;
-}
-
-/* 确认对话框主题适配 */
-.confirm-dialog-theme-tech,
-.confirm-dialog-theme-business,
-.confirm-dialog-theme-cyber,
-.confirm-dialog-theme-dark {
-  .el-message-box {
-    background: #1F2937 !important;
-    color: #FFFFFF !important;
-    border: 1px solid #374151 !important;
-  }
-
-  .el-message-box__title {
-    color: #FFFFFF !important;
-  }
-
-  .el-message-box__content {
-    color: #D1D5DB !important;
+  &[class*="confirm-dialog-theme-dark"],
+  &[class*="confirm-dialog-theme-cyber"] {
+    background: #18181b !important;
+    .el-message-box__title, .el-message-box__content { color: #fff !important; }
+    .el-button--default { background: #27272a !important; border: none; color: #ccc; }
   }
 }
 
-/* 动画效果 */
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.custom-dropdown {
-  animation: slideIn 0.2s ease-out !important;
-}
-
-/* 图标悬停动效 */
-.right-menu-item {
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0;
-    height: 0;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 50%;
-    transition: all 0.3s ease;
-    transform: translate(-50%, -50%);
-  }
-
-  &:hover::before {
-    width: 100%;
-    height: 100%;
-  }
-}
-
-.navbar.theme-light .right-menu-item::before,
-.navbar.theme-morandi .right-menu-item::before {
-  background: rgba(15, 23, 42, 0.05) !important;
+@keyframes dropdownIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 </style>

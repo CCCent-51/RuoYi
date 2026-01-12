@@ -29,7 +29,7 @@ export default {
     }
   },
   computed: {
-    // 获取当前的主题名（theme-tech, theme-light 等）
+    // 获取当前的主题名，用于绑定在 class 上
     sideTheme() {
       return this.$store.state.settings.sideTheme;
     }
@@ -102,18 +102,19 @@ export default {
   line-height: 50px;
   margin-left: 8px;
 
-  /* --- 默认样式（浅色模式/默认情况） --- */
+  /* --- 默认/极简纯白主题 (theme-light) --- */
   .no-redirect {
-    color: #303133 !important; // 默认深灰色
+    color: #303133 !important;
     cursor: text;
     font-weight: 600;
   }
 
   .redirect-link {
-    color: #666666 !important;
+    color: #606266 !important;
     font-weight: 400;
+    transition: color 0.2s;
     &:hover {
-      color: var(--current-theme, #1890ff) !important;
+      color: #1890ff !important; // 悬浮时使用主蓝色
     }
   }
 
@@ -121,23 +122,29 @@ export default {
     color: #97a8be !important;
   }
 
-  /* --- 深色模式适配（当父级包含以下类名时） --- */
-  &.theme-tech, &.theme-business, &.theme-cyber, &.theme-monochrome, &.theme-dark, &.theme-morandi {
+  /* --- 深色背景组适配 (包含莫兰迪、暮色紫、赛博、深邃黑) --- */
+  &.theme-morandi,
+  &.theme-twilight,
+  &.theme-cyber,
+  &.theme-dark {
 
     .no-redirect {
-      color: #ffffff !important; // 选中页变纯白
+      color: #ffffff !important; // 当前页面标题显示纯白
+      font-weight: 600;
     }
 
     .redirect-link {
-      color: rgba(255, 255, 255, 0.7) !important; // 层级链接变半透明白
+      color: rgba(255, 255, 255, 0.7) !important; // 上级路径显示半透明白
       &:hover {
-        color: #ffffff !important;
+        color: #ffffff !important; // 悬浮变亮
       }
     }
 
     ::v-deep .el-breadcrumb__separator {
-      color: rgba(255, 255, 255, 0.5) !important; // 分隔符变淡
+      color: rgba(255, 255, 255, 0.5) !important; // 分隔符 "/" 变淡
     }
   }
 }
+
+/* 兼容处理：如果面包屑在内容区（亮色背景），可以增加一个特定父级类名判断 */
 </style>

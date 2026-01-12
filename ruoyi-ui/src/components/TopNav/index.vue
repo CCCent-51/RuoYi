@@ -38,7 +38,6 @@
 import { constantRoutes } from "@/router"
 import { isHttp } from "@/utils/validate"
 
-// 隐藏侧边栏路由
 const hideList = ['/index', '/user/profile']
 
 export default {
@@ -55,16 +54,14 @@ export default {
     sideTheme() {
       return this.$store.state.settings.sideTheme;
     },
-    // 核心优化：匹配全套九种主题色
+    // --- 适配 5 种主题的核心配置 ---
     currentNavTheme() {
       const themeMap = {
-        'theme-tech':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.85)', activeColor: '#38BDF8' },
-        'theme-business': { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
-        'theme-cyber':    { bgColor: 'transparent', textColor: 'rgba(139, 92, 246, 0.8)', activeColor: '#8B5CF6' },
-        'theme-morandi':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
-        'theme-monochrome':{ bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)', activeColor: '#ffffff' },
         'theme-light':    { bgColor: 'transparent', textColor: '#666666',                activeColor: this.theme },
-        'theme-dark':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.8)',  activeColor: this.theme }
+        'theme-morandi':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
+        'theme-twilight': { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
+        'theme-cyber':    { bgColor: 'transparent', textColor: 'rgba(139, 92, 246, 0.8)', activeColor: '#8B5CF6' },
+        'theme-dark':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.8)',  activeColor: '#ffffff' }
       };
       return themeMap[this.sideTheme] || themeMap['theme-light'];
     },
@@ -173,78 +170,76 @@ export default {
 </script>
 
 <style lang="scss">
-/* 注意：为了覆盖 Element 弹出层，这里不加 scoped */
-
+/* 强制覆盖 Element 默认样式 */
 .topmenu-el-menu.el-menu--horizontal {
   border-bottom: none !important;
   height: 50px;
-  display: flex;
-  align-items: center;
   background-color: transparent !important;
 
-  /* 1. 基础状态：强制所有菜单项继承父级定义的动态 textColor */
   .el-menu-item,
   .el-submenu__title {
     height: 50px !important;
     line-height: 50px !important;
     padding: 0 16px !important;
     background-color: transparent !important;
-    color: inherit !important; // 关键：继承 el-menu 绑定的 text-color
-    font-size: 14px; // 统一字号
-    font-family: inherit !important; // 强制字体统一
     transition: all 0.3s;
+    font-size: 14px;
 
     i, .svg-icon {
-      color: inherit !important; // 图标也跟随文字颜色
+      color: inherit !important;
       margin-right: 5px;
       vertical-align: middle;
     }
 
     &:hover {
-      background-color: rgba(255, 255, 255, 0.12) !important;
+      background-color: rgba(255, 255, 255, 0.1) !important;
     }
   }
 
-  /* 2. 激活状态（包含首页被选中时） */
+  /* 激活态统一样式（边框） */
   .el-menu-item.is-active,
   .el-submenu.is-active .el-submenu__title {
-    /* 默认激活态为白色（深色主题下） */
-    color: #ffffff !important;
-    border-bottom: 2px solid #ffffff !important;
+    border-bottom: 2px solid currentColor !important;
     font-weight: 600 !important;
+  }
 
-    i, .svg-icon {
-      color: #ffffff !important;
+  /* --- 特殊主题微调 --- */
+
+  // 1. 极简纯白主题下，悬浮不应是白色背景
+  &.theme-light {
+    .el-menu-item:hover, .el-submenu__title:hover {
+      background-color: rgba(0, 0, 0, 0.04) !important;
+      color: var(--theme) !important;
     }
   }
 
-  /* 3. 针对不同主题的特殊覆盖（修正首页和文字不一致） */
-
-  // 浅色主题：强制变黑
-  &.theme-light, .theme-light & {
-    .el-menu-item, .el-submenu__title {
-      color: #666 !important;
-      &.is-active {
-        color: var(--theme) !important;
-        border-bottom-color: var(--theme) !important;
-      }
-    }
-  }
-
-  // 科技/深色主题：增强对比度
-  &.theme-tech, &.theme-dark, &.theme-business {
-    .el-menu-item:not(.is-active), .el-submenu__title:not(.is-active) {
-      color: rgba(255, 255, 255, 0.8) !important;
+  // 2. 赛博主题增加文字阴影感
+  &.theme-cyber {
+    .el-menu-item.is-active {
+      text-shadow: 0 0 8px rgba(139, 92, 246, 0.6);
     }
   }
 }
 
-/* 4. 修复“更多”弹出框内的字体 */
-.el-menu--horizontal .el-menu .el-menu-item {
-  color: #666 !important; // 弹出框背景通常是白的，所以字要黑
-  &.is-active {
-    color: var(--theme) !important;
-    background-color: rgba(0,0,0,0.05) !important;
+/* 更多菜单弹出框适配 */
+.el-menu--horizontal {
+  .el-menu {
+    .el-menu-item, .el-submenu__title {
+      background-color: #ffffff !important;
+      color: #666 !important;
+      height: 40px !important;
+      line-height: 40px !important;
+
+      &:hover {
+        background-color: #f5f7fa !important;
+        color: var(--theme) !important;
+      }
+
+      &.is-active {
+        color: var(--theme) !important;
+        background-color: rgba(0, 0, 0, 0.02) !important;
+      }
+    }
   }
 }
 </style>

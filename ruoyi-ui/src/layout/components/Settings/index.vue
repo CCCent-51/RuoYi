@@ -51,12 +51,10 @@ export default {
       sideTheme: this.$store.state.settings.sideTheme,
       showSettings: false,
       sideThemes: [
-        { label: '简约极客', value: 'theme-tech' },
-        { label: '商务精英', value: 'theme-business' },
-        { label: '赛博深色', value: 'theme-cyber' },
+        { label: '极简纯白', value: 'theme-light' },
         { label: '莫兰迪文艺', value: 'theme-morandi' },
-        { label: '极致极简', value: 'theme-monochrome' },
-        { label: '纯净之白', value: 'theme-light' },
+        { label: '暮色紫调', value: 'theme-twilight' },
+        { label: '赛博深色', value: 'theme-cyber' },
         { label: '深邃之黑', value: 'theme-dark' }
       ],
       layoutOptions: {
@@ -69,12 +67,10 @@ export default {
     }
   },
   computed: {
-    // 动态计算属性绑定 Vuex
     layoutModels: {
       get() { return this.$store.state.settings },
-      set(val) { /* 通过 changeSetting 修改 */ }
+      set() {}
     },
-    // 为每个开关创建独立的计算属性（简写逻辑）
     ...['topNav', 'tagsView', 'fixedHeader', 'sidebarLogo', 'dynamicTitle'].reduce((acc, key) => {
       acc[key] = {
         get() { return this.$store.state.settings[key] },
@@ -92,29 +88,22 @@ export default {
       this.$store.dispatch('settings/changeSetting', { key: 'sideTheme', value: val });
       this.sideTheme = val;
 
-      // 1. 清理旧的主题类
       const body = document.body;
       const oldClasses = Array.from(body.classList).filter(c => c.startsWith('theme-'));
       oldClasses.forEach(c => body.classList.remove(c));
-
-      // 2. 添加新的主题类
       body.classList.add(val);
 
-      // 3. 特殊逻辑：如果是极简或赛博模式，建议强制同步系统主色变量
-      // 这样 ThemePicker 里的颜色也会自动同步到 Vuex 中
+      // 自动适配系统主色
       const colorMap = {
-        'theme-tech': '#38BDF8',
-        'theme-business': '#F97316',
-        'theme-cyber': '#8B5CF6',
-        'theme-morandi': '#E2E8F0',
-        'theme-monochrome': '#000000',
-        'theme-light': '#1890FF',
-        'theme-dark': '#1890FF',
-
+        'theme-light': '#0052D9',    // 科技蓝
+        'theme-morandi': '#3d55f4',  // 优雅蓝
+        'theme-twilight': '#6366F1', // 暮色紫
+        'theme-cyber': '#8B5CF6',    // 霓虹紫
+        'theme-dark': '#1890FF',     // 标准蓝
       };
 
       if (colorMap[val]) {
-        this.themeChange(colorMap[val]); // 调用你原来的 themeChange 方法同步 element 变量
+        this.themeChange(colorMap[val]);
       }
     },
     openSetting() { this.showSettings = true },
@@ -144,22 +133,31 @@ export default {
 <style lang="scss" scoped>
 .drawer-container {
   padding: 24px;
+  background-color: #fff;
+  height: 100%;
+
   .drawer-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 20px 0 16px;
     display: flex;
     align-items: center;
+    color: #1a1a1a;
+    &:first-child { margin-top: 0; }
     &::before {
       content: '';
-      width: 4px;
-      height: 16px;
-      background: #1890ff;
+      width: 3px;
+      height: 14px;
+      background: #409EFF;
       margin-right: 8px;
-      border-radius: 2px;
+      border-radius: 10px;
     }
   }
+
   .drawer-item {
-    padding: 12px 0;
-    font-size: 14px;
-    color: #666;
+    padding: 10px 0;
+    font-size: 13px;
+    color: #444;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -168,105 +166,104 @@ export default {
 
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
   margin-bottom: 20px;
+
   .theme-item {
     cursor: pointer;
-    border: 2px solid transparent;
+    position: relative;
+    border: 1px solid #f0f0f0;
     border-radius: 8px;
-    padding: 8px;
-    transition: transform 0.2s, box-shadow 0.2s;
+    padding: 6px;
+    background: #fff;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     text-align: center;
+
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border-color: #409EFF;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
+
     &.active {
+      border-color: #409EFF;
+      background: #f0f7ff;
       &::after {
-        content: "\e6da"; // Element-UI 的对勾图标 (需要字体库支持) 或用 CSS 画一个
+        content: "\e6da";
         font-family: 'element-icons' !important;
         position: absolute;
-        right: 5px;
-        bottom: 25px;
-        color: #1890ff;
-        font-size: 16px;
+        right: 4px;
+        top: 2px;
+        color: #409EFF;
+        font-size: 12px;
         font-weight: bold;
       }
-      .preview {
-        box-shadow: 0 0 0 2px #1890ff; // 选中时预览图描边
-      }
     }
+
     .preview {
-      height: 50px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      border: 1px solid #e2e8f0;
+      height: 38px;
+      border-radius: 4px;
+      margin-bottom: 6px;
       position: relative;
       overflow: hidden;
-      background: #f8fafc; // 默认主体背景色
+      border: 1px solid rgba(0,0,0,0.04);
 
       &::before {
         content: '';
         position: absolute;
         left: 0;
-        width: 33%; // 模拟侧边栏宽度
+        width: 30%;
         height: 100%;
       }
     }
 
-    /* --- 九种预览图标的具体配色 --- */
+    /* --- 各主题预览图样式 --- */
 
-    // 1. 简约极客
-    .theme-tech-preview {
-      background: #f8fafc;
-      &::before { background: #0F172A; } // 深靛蓝侧边
-      &::after { content: ''; position: absolute; top: 0; right: 10%; width: 15%; height: 4px; background: #38BDF8; } // 主色横条
-    }
-
-    // 2. 商务精英
-    .theme-business-preview {
-      background: #ffffff;
-      &::before { background: #1D4ED8; } // 克莱因蓝侧边
-    }
-
-    // 4. 赛博深色
-    .theme-cyber-preview {
-      background: #09090B; // 深色背景
-      &::before { background: #18181B; border-right: 1px solid #8B5CF6; } // 幻彩紫边框
-    }
-
-    // 5. 莫兰迪文艺
-    .theme-morandi-preview {
-      background: #faf9f6;
-      &::before { background: #94A3B8; } // 灰蓝侧边
-    }
-
-    // 7. 极致极简
-    .theme-monochrome-preview {
-      background: #ffffff;
-      &::before { background: #374151; } // 炭灰侧边
-    }
-
-    // 8. 纯净之白
     .theme-light-preview {
-      background: #f5f7f9;
-      &::before { background: #ffffff; border-right: 1px solid #ddd; } // 纯白侧边
+      background: #f6f8fa;
+      &::before { background: #ffffff; border-right: 1px solid #eef0f2; }
     }
 
-    // 9. 深邃之黑
-    .theme-dark-preview {
-      background: #1e1e1e;
-      &::before { background: #000000; } // 纯黑侧边
+    .theme-morandi-preview {
+      background: #f1f5f9;
+      &::before { background: #94A3B8; }
     }
-    span { font-size: 12px; }
+
+    .theme-twilight-preview {
+      background: #f5f3ff;
+      &::before { background: #312e81; }
+    }
+
+    .theme-cyber-preview {
+      background: #000;
+      &::before { background: #121212; border-right: 1px solid #8B5CF6; }
+    }
+
+    .theme-dark-preview {
+      background: #1a1a1a;
+      &::before { background: #000000; }
+    }
+
+    span {
+      font-size: 11px;
+      color: #555;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }
 
 .btn-group {
   display: flex;
   gap: 10px;
-  margin-top: 20px;
-  .el-button { flex: 1; }
+  margin-top: 24px;
+  .el-button {
+    flex: 1;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
 }
 </style>

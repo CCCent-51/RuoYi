@@ -177,22 +177,26 @@ aside {
   }
 }
 
-$dark-themes: ".theme-tech, .theme-dark, .theme-business, .theme-cyber, .theme-monochrome";
+/* 更新后的主题列表变量 */
+$dark-themes: ".theme-dark, .theme-cyber, .theme-twilight, .theme-morandi";
+$dark-theme-list: "theme-dark", "theme-cyber", "theme-twilight", "theme-morandi";
 
-/* 定义主题列表变量（注意没有点） */
-$dark-theme-list: "theme-tech", "theme-dark", "theme-business", "theme-cyber", "theme-monochrome";
-
-/* 使用循环或手动拼接 */
+/* 核心颜色逻辑覆盖 */
 #app {
-  &.theme-tech, &.theme-dark, &.theme-business,
-  &.theme-cyber, &.theme-monochrome {
+  // 基础变量默认值 (极简纯白)
+  --app-main-bg: #f5f7f9;
+  --card-bg: #ffffff;
+  --card-border: #eef0f2;
+  --text-main: #666666;
+  --text-title: #1a1a1a;
 
+  &.theme-dark, &.theme-cyber, &.theme-twilight, &.theme-morandi {
     /* 修复面包屑（Breadcrumb） */
     .el-breadcrumb__inner,
     .el-breadcrumb__inner a,
     .el-breadcrumb__inner.is-link,
     .el-breadcrumb__item:last-child .el-breadcrumb__inner {
-      color: rgba(255, 255, 255, 0.9) !important; // 变白
+      color: rgba(255, 255, 255, 0.9) !important;
       font-weight: 400;
 
       &:hover {
@@ -209,32 +213,64 @@ $dark-theme-list: "theme-tech", "theme-dark", "theme-business", "theme-cyber", "
       color: #ffffff !important;
     }
   }
+
+  /* 针对各主题的 CSS 变量具体定义 */
+  &.theme-morandi {
+    --app-main-bg: #f1f5f9;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --text-main: #64748b;
+    --text-title: #334155;
+    .navbar { background: #94A3B8 !important; }
+    .sidebar-container { background-color: #94A3B8 !important; }
+  }
+
+  &.theme-twilight {
+    --app-main-bg: #f5f3ff;
+    --card-bg: #ffffff;
+    --card-border: #e0e7ff;
+    --text-main: #4338ca;
+    --text-title: #1e1b4b;
+    .navbar { background: #312e81 !important; }
+    .sidebar-container { background-color: #312e81 !important; }
+  }
+
+  &.theme-cyber {
+    --app-main-bg: #09090b;
+    --card-bg: #121212;
+    --card-border: rgba(139, 92, 246, 0.3);
+    --text-main: #a78bfa;
+    --text-title: #8B5CF6;
+    .navbar { background: #000000 !important; }
+    .sidebar-container { background-color: #000000 !important; }
+  }
+
+  &.theme-dark {
+    --app-main-bg: #0a0a0a;
+    --card-bg: #1a1a1a;
+    --card-border: #262626;
+    --text-main: #a3a3a3;
+    --text-title: #ffffff;
+    .navbar { background: #000000 !important; }
+    .sidebar-container { background-color: #000000 !important; }
+  }
+
+  &.theme-light {
+    --app-main-bg: #f5f7f9;
+    --card-bg: #ffffff;
+    .navbar { background: #ffffff !important; }
+    .sidebar-container { background-color: #ffffff !important; }
+  }
 }
 
-/* index.scss */
+/* 统一内容区背景适配 */
+.app-main {
+  background-color: var(--app-main-bg) !important;
+  min-height: calc(100vh - 50px);
+}
 
-// 默认值（亮色模式）
+/* index.scss 原始变量位置 */
 :root {
   --settings-theme: #1890ff;
   --border-color: #dfe4ed;
-}
-
-// 科技蓝主题
-.theme-tech {
-  --settings-theme: #38BDF8;
-  --border-color: #1E293B;
-  // 你可以继续定义其他 Element 组件用到的变量
-  .el-card { background-color: #0F172A; color: #fff; }
-}
-
-// 单色模式 (修复你刚才提到的不生效问题)
-.theme-monochrome {
-  --settings-theme: #4B5563;
-  --border-color: #374151;
-
-  // 针对单色模式下的 Navbar 特殊处理
-  .navbar {
-    background-color: #374151 !important;
-    .user-nickname, .el-breadcrumb__inner { color: #fff !important; }
-  }
 }

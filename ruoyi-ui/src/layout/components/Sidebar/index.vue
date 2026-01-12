@@ -229,165 +229,101 @@ export default {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 
-  /* --- 九种主题背景色配置 --- */
-  &.theme-tech       { background-color: #0F172A !important; }
-  &.theme-business   { background-color: #1D4ED8 !important; }
-  &.theme-cyber      { background-color: #09090B !important; }
+  /* --- 5 种核心主题背景色适配 --- */
+  &.theme-light      { background-color: #FFFFFF !important; }
   &.theme-morandi    { background-color: #94A3B8 !important; }
-  &.theme-monochrome { background-color: #374151 !important; }
-  &.theme-light      { background-color: #FFFFFF !important; .label { color: #666 !important; } .value { color: #333 !important; } .info-item, .status-text { color: #666 !important; } }
+  &.theme-twilight   { background-color: #312E81 !important; }
+  &.theme-cyber      { background-color: #09090B !important; }
   &.theme-dark       { background-color: #000000 !important; }
 
-  /* 非浅色主题的通用文字颜色优化 */
+  /* --- 卡片与基础文字适配逻辑 --- */
+
+  // 1. 深色背景主题通用（莫兰迪、暮色、赛博、深邃黑）
   &:not(.theme-light) {
-    color: #ffffff !important; // 基础文字颜色
-
-    ::v-deep {
-      .el-menu-item, .el-submenu__title {
-        color: rgba(255, 255, 255, 0.85) !important;
-        i { color: rgba(255, 255, 255, 0.85) !important; }
-      }
-
-      /* 鼠标悬停时更亮 */
-      .el-menu-item:hover, .el-submenu__title:hover {
-        color: #ffffff !important;
-        i { color: #ffffff !important; }
-      }
-    }
+    color: #ffffff !important;
+    .label, .info-item, .status-text { color: rgba(255, 255, 255, 0.7) !important; }
+    .value { color: #ffffff !important; }
+    .art-card { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
   }
 
-  /* --- 深度覆盖 Element Menu 样式，实现全主题融合 --- */
-  /* --- 深度重构菜单样式，提升高级感 --- */
+  // 2. 浅色背景主题（极简纯白）
+  &.theme-light {
+    .label { color: #666 !important; }
+    .value { color: #333 !important; }
+    .info-item, .status-text { color: #666 !important; }
+    .art-card {
+      background: rgba(var(--theme-rgb), 0.08);
+      border-color: rgba(var(--theme-rgb), 0.15);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .art-btn:not(.special) { background: #fff !important; color: #666 !important; border-color: #eee !important; }
+  }
+
+  /* --- 菜单 UI 深度重构 --- */
   ::v-deep {
-    /* 1. 基础背景透明化 */
     .el-menu {
       background-color: transparent !important;
       border: none;
     }
 
-    /* 2. 菜单项通用样式：增加圆角和间距，形成“卡片感” */
     .el-menu-item, .el-submenu__title {
       height: 48px !important;
       line-height: 48px !important;
-      margin: 4px 12px !important; // 上下间距 4px, 左右间距 12px
-      border-radius: 10px !important; // 圆角化
+      margin: 4px 12px !important;
+      border-radius: 10px !important;
       transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1) !important;
       color: inherit !important;
       opacity: 0.8;
 
-      i, .svg-icon {
-        color: inherit !important;
-        margin-right: 12px;
-        font-size: 16px;
-        transition: transform 0.3s;
-      }
+      i, .svg-icon { color: inherit !important; margin-right: 12px; font-size: 16px; }
 
-      /* 悬浮效果：轻微提亮 */
       &:hover {
-        background-color: rgba(255, 255, 255, 0.12) !important;
+        background-color: rgba(255, 255, 255, 0.1) !important;
         opacity: 1;
-        i, .svg-icon {
-          transform: scale(1.1); // 图标微动
-        }
       }
     }
 
-    /* 3. 选中态重构：解决“亮块”问题 (核心) */
+    /* 选中态：使用动态 RGB 主色融合背景 */
     .el-menu-item.is-active {
-      /* 使用主色的低饱和度透明版作为背景，不再是死板的亮橙色 */
       background: linear-gradient(90deg,
-        rgba(var(--theme-rgb), 0.2) 0%,
+        rgba(var(--theme-rgb), 0.15) 0%,
         rgba(var(--theme-rgb), 0.05) 100%) !important;
-
-      color: var(--settings-theme) !important; // 文字颜色对齐主题色
+      color: var(--settings-theme) !important;
       font-weight: 600;
       opacity: 1;
 
-      /* 右侧精致指示点（可选，增加灵动感） */
       &::after {
-        content: "";
-        position: absolute;
-        right: 12px;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background-color: var(--settings-theme);
-        box-shadow: 0 0 8px var(--settings-theme);
+        content: ""; position: absolute; right: 12px; width: 4px; height: 4px; border-radius: 50%;
+        background-color: var(--settings-theme); box-shadow: 0 0 8px var(--settings-theme);
       }
     }
 
-    /* 4. 子菜单展开后的父级样式 */
     .el-submenu.is-active > .el-submenu__title {
       color: var(--settings-theme) !important;
       opacity: 1;
-      font-weight: 600;
     }
 
-    /* 5. 极简折叠状态适配 */
+    /* 折叠状态 */
     .el-menu--collapse {
-      .el-menu-item, .el-submenu__title {
-        margin: 4px 4px !important;
-        padding: 0 !important;
-        text-align: center;
-        justify-content: center;
-        display: flex;
-      }
+      .el-menu-item, .el-submenu__title { margin: 4px 4px !important; display: flex; justify-content: center; }
       .svg-icon { margin-right: 0; }
     }
-
-    /* --- 特殊主题适配 --- */
-
-    // 白色主题：使用深色文字和灰色背景
-    .theme-light & {
-      .el-menu-item, .el-submenu__title {
-        &:hover { background-color: #f5f7fa !important; }
-      }
-      .el-menu-item.is-active {
-        background: rgba(var(--theme-rgb), 0.1) !important;
-      }
-    }
   }
 }
 
+/* 布局元素 */
 .menu-scrollbar { flex: 1; min-height: 0; }
+.system-card-container { width: 100%; padding: 16px; box-sizing: border-box; flex-shrink: 0; }
 
-.system-card-container {
-  width: 100%;
-  padding: 16px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-/* 艺术卡片 */
 .art-card {
-  position: relative;
-  width: 100%;
-  border-radius: 16px;
-  overflow: hidden;
-  box-sizing: border-box;
-  background: linear-gradient(135deg,
-    rgba(var(--theme-rgb), 0.2) 0%,
-    rgba(var(--theme-rgb), 0.08) 100%);
-  border: 1px solid rgba(var(--theme-rgb), 0.3);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
-  transition: all 0.4s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 15px 35px -5px rgba(var(--theme-rgb), 0.4);
-  }
+  position: relative; width: 100%; border-radius: 16px; overflow: hidden;
+  backdrop-filter: blur(12px); transition: all 0.4s ease; z-index: 1;
 }
 
 .fluid-bg {
-  position: absolute;
-  top: -60%; left: -60%; width: 220%; height: 220%;
-  background: radial-gradient(circle at center,
-    rgba(var(--theme-rgb), 0.25) 0%,
-    transparent 65%
-  );
-  animation: rotate 20s linear infinite;
-  z-index: 0;
+  position: absolute; top: -60%; left: -60%; width: 220%; height: 220%;
+  background: radial-gradient(circle at center, rgba(var(--theme-rgb), 0.15) 0%, transparent 65%);
+  animation: rotate 20s linear infinite; z-index: 0;
 }
 
 @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -399,107 +335,49 @@ export default {
   .art-btn {
     flex: 1; height: 32px; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 4px;
     border-radius: 8px; cursor: pointer; transition: 0.3s;
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-
-    &.special {
-      border: none;
-      box-shadow: 0 4px 10px rgba(var(--theme-rgb), 0.4);
-    }
-    &:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.2);
-    }
+    background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.05);
+    &.special { border: none; box-shadow: 0 4px 10px rgba(var(--theme-rgb), 0.3); }
+    &:hover { transform: translateY(-1px); filter: brightness(1.1); }
   }
 }
 
 .art-data-panel {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   .data-row {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 4px;
-    .label { font-size: 11px; font-weight: 500; }
-    .value { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    .label { font-size: 11px; }
+    .value { font-size: 20px; font-weight: 800; }
   }
-
   .art-progress {
-    height: 6px;
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: 10px;
-    margin-top: 8px;
-    overflow: hidden;
-    position: relative;
-
+    height: 6px; background: rgba(0, 0, 0, 0.1); border-radius: 10px; margin-top: 8px; overflow: hidden;
     .progress-bar {
-      height: 100%;
-      border-radius: 10px;
-      transition: width 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      box-shadow: 0 0 10px rgba(var(--theme-rgb), 0.6);
-
-      &::after {
-        content: "";
-        position: absolute;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
-        animation: progress-shimmer 2s infinite;
-      }
+      height: 100%; border-radius: 10px; transition: width 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative; box-shadow: 0 0 10px rgba(var(--theme-rgb), 0.4);
     }
   }
 }
 
-@keyframes progress-shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
 .art-footer-info {
-  margin-top: 12px;
-  margin-bottom: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 11px;
-
-  .info-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    i { font-size: 13px; }
-  }
+  margin: 12px 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px;
 }
 
 .art-trigger {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 8px 12px; border-radius: 10px; cursor: pointer;
-  transition: 0.3s;
-
+  padding: 6px 10px; border-radius: 8px; cursor: pointer; background: rgba(0,0,0,0.05);
   .status-wrap {
-    display: flex; align-items: center; gap: 8px;
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #909399; }
-    .dot.active { background: #67c23a; box-shadow: 0 0 8px #67c23a; }
-    .status-text { font-size: 12px; font-weight: 600; }
+    display: flex; align-items: center; gap: 6px;
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #909399; }
+    .dot.active { background: #67c23a; box-shadow: 0 0 6px #67c23a; }
+    .status-text { font-size: 11px; }
   }
-  .ver-tag { font-size: 10px; opacity: 0.5; }
+  .ver-tag { font-size: 10px; opacity: 0.4; }
 }
 
-.mini-card-trigger {
-  padding: 10px 0;
-  display: flex;
-  justify-content: center;
-}
+.mini-card-trigger { padding: 10px 0; display: flex; justify-content: center; }
 .art-mini-trigger {
-  width: 36px; height: 36px; border-radius: 8px;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(var(--theme-rgb), 0.15);
-  color: var(--settings-theme);
-  font-size: 18px; cursor: pointer;
-  &.active { color: #67c23a; border: 1px solid rgba(103, 194, 58, 0.3); }
+  width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: rgba(var(--theme-rgb), 0.1); color: var(--settings-theme); font-size: 16px;
 }
 
-/* 针对 Collapse 状态下 Logo 的背景处理 */
-.logo-section {
-  background-color: transparent !important;
-}
+.logo-section { background-color: transparent !important; }
 </style>

@@ -2,9 +2,10 @@
 
   .main-container {
     height: 100%;
-    transition: margin-left .28s;
+    transition: margin-left .28s cubic-bezier(0.4, 0, 0.2, 1);
     margin-left: $base-sidebar-width;
     position: relative;
+    background-color: var(--app-main-bg); // 使用 Layout 定义的全局背景变量
   }
 
   .sidebarHide {
@@ -12,10 +13,9 @@
   }
 
   .sidebar-container {
-    -webkit-transition: width .28s;
-    transition: width 0.28s;
+    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     width: $base-sidebar-width !important;
-    background-color: $base-menu-background;
+    background-color: var(--nav-bg) !important; // 核心：同步主题变量
     height: 100%;
     position: fixed;
     font-size: 0px;
@@ -24,10 +24,9 @@
     left: 0;
     z-index: 1001;
     overflow: hidden;
-    -webkit-box-shadow: 2px 0 6px rgba(0,21,41,.35);
-    box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, 0.1);
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
 
-    // reset element-ui css
+    // 重置 element-ui 默认折叠动画，解决卡顿
     .horizontal-collapse-transition {
       transition: 0s width ease-in-out, 0s padding-left ease-in-out, 0s padding-right ease-in-out;
     }
@@ -62,51 +61,58 @@
 
     .svg-icon {
       margin-right: 16px;
+      vertical-align: middle;
     }
 
     .el-menu {
       border: none;
       height: 100%;
       width: 100% !important;
+      background-color: transparent !important; // 必须透明，背景交给容器
     }
 
+    /* --- 菜单项通用样式适配 --- */
     .el-menu-item, .el-submenu__title {
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      white-space: nowrap !important;
-    }
+      height: 48px !important;
+      line-height: 48px !important;
+      color: var(--nav-text) !important;
+      transition: all 0.3s;
 
-    // menu hover
-    .submenu-title-noDropdown,
-    .el-submenu__title {
       &:hover {
-        background-color: rgba(0, 0, 0, 0.06) !important;
+        background-color: rgba(255, 255, 255, 0.1) !important;
       }
     }
 
-    & .theme-dark .is-active > .el-submenu__title {
-      color: $base-menu-color-active !important;
+    /* --- 激活状态 --- */
+    .el-menu-item.is-active {
+      color: var(--current-theme) !important;
+      background-color: rgba(var(--current-theme-rgb), 0.12) !important;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 3px;
+        height: 100%;
+        background-color: var(--current-theme);
+        box-shadow: 2px 0 8px var(--current-theme);
+      }
     }
 
-    & .nest-menu .el-submenu>.el-submenu__title,
-    & .el-submenu .el-menu-item {
+    /* 子菜单缩进样式 */
+    .nest-menu .el-submenu>.el-submenu__title,
+    .el-submenu .el-menu-item {
       min-width: $base-sidebar-width !important;
+      background-color: rgba(0, 0, 0, 0.05) !important; // 自动叠加半透明形成深浅感
 
       &:hover {
-        background-color: rgba(0, 0, 0, 0.06) !important;
-      }
-    }
-
-    & .theme-dark .nest-menu .el-submenu>.el-submenu__title,
-    & .theme-dark .el-submenu .el-menu-item {
-      background-color: $base-sub-menu-background !important;
-
-      &:hover {
-        background-color: $base-sub-menu-hover !important;
+        background-color: rgba(0, 0, 0, 0.15) !important;
       }
     }
   }
 
+  /* --- 折叠状态处理 --- */
   .hideSidebar {
     .sidebar-container {
       width: 54px !important;
@@ -122,9 +128,11 @@
 
       .el-tooltip {
         padding: 0 !important;
+        display: flex !important;
+        justify-content: center;
 
         .svg-icon {
-          margin-left: 20px;
+          margin: 0;
         }
       }
     }
@@ -134,34 +142,21 @@
 
       &>.el-submenu__title {
         padding: 0 !important;
+        display: flex;
+        justify-content: center;
 
         .svg-icon {
-          margin-left: 20px;
+          margin: 0;
         }
 
-      }
-    }
-
-    .el-menu--collapse {
-      .el-submenu {
-        &>.el-submenu__title {
-          &>span {
-            height: 0;
-            width: 0;
-            overflow: hidden;
-            visibility: hidden;
-            display: inline-block;
-          }
+        .el-submenu__icon-arrow {
+          display: none;
         }
       }
     }
   }
 
-  .el-menu--collapse .el-menu .el-submenu {
-    min-width: $base-sidebar-width !important;
-  }
-
-  // mobile responsive
+  /* 移动端适配 */
   .mobile {
     .main-container {
       margin-left: 0px;
@@ -182,7 +177,6 @@
   }
 
   .withoutAnimation {
-
     .main-container,
     .sidebar-container {
       transition: none;
@@ -190,88 +184,53 @@
   }
 }
 
-// when menu collapsed
+/* --- 悬浮菜单适配（折叠后弹出的菜单） --- */
 .el-menu--vertical {
   &>.el-menu {
+    background-color: var(--nav-bg) !important;
     .svg-icon {
       margin-right: 16px;
     }
-  }
-
-  .nest-menu .el-submenu>.el-submenu__title,
-  .el-menu-item {
-    &:hover {
-      // you can use $subMenuHover
-      background-color: rgba(0, 0, 0, 0.06) !important;
-    }
-  }
-
-  // the scroll bar appears when the subMenu is too long
-  >.el-menu--popup {
-    max-height: 100vh;
-    overflow-y: auto;
-
-    &::-webkit-scrollbar-track-piece {
-      background: #d3dce6;
-    }
-
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: #99a9bf;
-      border-radius: 20px;
-    }
-  }
-}
-
-/* 适配九种主题的覆盖样式 */
-@import "./theme-colors.scss";
-
-@mixin theme-factory($theme-name, $bg-color, $active-color, $text-color: #fff) {
-  .#{$theme-name} {
-    .sidebar-container {
-      background-color: $bg-color !important;
-
-      .el-menu {
-        background-color: $bg-color !important;
-        border: none;
+    .el-menu-item {
+      color: var(--nav-text) !important;
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
       }
-
-      // 菜单项文字颜色
-      .el-menu-item, .el-submenu__title {
-        color: rgba($text-color, 0.8) !important;
-        &:hover {
-          background-color: rgba(0, 0, 0, 0.1) !important;
-          color: $text-color !important;
-        }
-      }
-
-      // 激活状态
-      .el-menu-item.is-active {
-        background-color: $active-color !important;
-        color: #fff !important;
-        font-weight: bold;
-      }
-
-      // 处理子菜单背景
-      .nest-menu .el-submenu>.el-submenu__title,
-      .el-submenu .el-menu-item {
-        background-color: darken($bg-color, 5%) !important;
-        &:hover {
-          background-color: rgba(0, 0, 0, 0.2) !important;
-        }
+      &.is-active {
+        color: var(--current-theme) !important;
       }
     }
   }
 }
 
-// 批量生成九种主题类名
-@include theme-factory('theme-tech', $tech-bg, $tech-active);
-@include theme-factory('theme-business', $business-bg, $business-active);
-@include theme-factory('theme-cyber', $cyber-bg, $cyber-active);
-@include theme-factory('theme-morandi', $morandi-bg, #475569);
-@include theme-factory('theme-monochrome', $mono-bg, $mono-active);
-@include theme-factory('theme-light', $light-bg, $light-active, $text-color: #333);
-@include theme-factory('theme-dark', $dark-bg, $dark-active);
+/* --- 主题特殊细节覆盖 --- */
+
+// 纯白模式额外边框
+.theme-light {
+  .sidebar-container {
+    border-right: 1px solid #eee;
+    .el-menu-item.is-active {
+      background-color: rgba(var(--current-theme-rgb), 0.06) !important;
+    }
+    .nest-menu .el-submenu>.el-submenu__title,
+    .el-submenu .el-menu-item {
+      background-color: #f9fafb !important;
+    }
+  }
+}
+
+// 赛博/深邃黑模式阴影增强
+.theme-cyber, .theme-dark {
+  .sidebar-container {
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.5);
+  }
+}
+
+// 莫兰迪/暮色紫模式微调
+.theme-morandi, .theme-twilight {
+  .sidebar-container {
+    .el-menu-item, .el-submenu__title {
+      font-weight: 500;
+    }
+  }
+}

@@ -400,23 +400,26 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 1. 全局容器适配：背景色跟随主题主背景 */
+/* 1. 基础容器：背景色透传与流畅过渡 */
 .art-full-wrapper {
   min-height: calc(100vh - 50px);
   width: 100%;
   position: relative;
-  background-color: var(--app-main-bg) !important; /* 关键：继承主题背景 */
-  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background-color: var(--app-main-bg) !important;
+  transition: background-color 0.3s ease;
+  overflow-x: hidden;
 }
 
-/* 2. 导航栏适配：磨砂玻璃感 + 边框主题化 */
+/* 2. 顶部导航：磨砂玻璃质感 + 主题边框 */
 .top-navigation {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 40px;
-  background: rgba(var(--card-bg-rgb, 255, 255, 255), 0.7); /* 根据主题卡片背景透明化 */
-  backdrop-filter: blur(20px);
+  /* 使用主题卡片色的透明版，营造玻璃感 */
+  background: rgba(var(--current-theme-rgb, "255,255,255"), 0.03);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
   border-bottom: 1px solid var(--card-border);
   position: sticky;
   top: 0;
@@ -424,125 +427,134 @@ export default {
   height: 64px;
 }
 
-/* 3. 状态指示灯适配 */
+/* 3. 系统状态指示灯：使用主题色(var(--current-theme)) */
 .system-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 13px;
-  color: var(--text-muted); /* 文字随主题变色 */
-  font-weight: 600;
+  color: var(--text-main);
+  background: var(--card-bg);
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 
   .status-pulse {
     width: 8px;
     height: 8px;
-    background: var(--current-theme); /* 使用系统主色调 */
+    background: var(--current-theme); /* 随主题变色 */
     border-radius: 50%;
     position: relative;
     box-shadow: 0 0 8px var(--current-theme);
+
     &::after {
       content: "";
       position: absolute;
       width: 100%; height: 100%;
       background: inherit;
       border-radius: inherit;
-      animation: pulse 2s infinite;
+      animation: pulse-ring 2s infinite;
     }
   }
 }
 
-@keyframes pulse {
+@keyframes pulse-ring {
   0% { transform: scale(1); opacity: 0.6; }
   100% { transform: scale(3); opacity: 0; }
 }
 
-/* 4. Tabs 统一样式适配 */
+/* 4. Tabs 深度适配：文字色与激活条 */
 ::v-deep .clean-tabs {
   .el-tabs__header { margin: 0; }
   .el-tabs__nav-wrap::after { display: none; }
   .el-tabs__active-bar {
-    background-color: var(--current-theme); /* 线条随主题变 */
+    background-color: var(--current-theme);
     height: 3px;
     border-radius: 3px;
   }
   .el-tabs__item {
-    font-weight: 700;
-    color: var(--text-muted);
+    font-weight: 600;
+    color: var(--text-main);
+    opacity: 0.7;
     height: 64px;
     line-height: 64px;
     font-size: 15px;
-    transition: color 0.3s;
+    transition: all 0.3s;
     &.is-active {
-      color: var(--text-title); /* 激活项随主题变 */
+      color: var(--text-title);
+      opacity: 1;
     }
     &:hover {
       color: var(--current-theme);
+      opacity: 1;
     }
   }
 }
 
-/* 5. 主内容区适配 */
+/* 5. 视口与布局 */
 .content-viewport {
   width: 100%;
-  padding: 32px 40px;
+  padding: 30px 40px;
   box-sizing: border-box;
-  background: transparent;
 }
 
-/* 6. 分页器适配 */
+/* 6. 分页器：背景与按钮主题化 */
 .matrix-footer {
   margin-top: 40px;
-  padding: 30px 0;
+  padding-bottom: 30px;
   display: flex;
   justify-content: center;
 
   ::v-deep .flat-pagination {
-    background: transparent;
+    background: var(--card-bg) !important;
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+
     .el-pagination__total, .el-pagination__jump {
       color: var(--text-main);
     }
+
     button, .el-pager li {
-      background-color: var(--card-bg) !important;
+      background-color: transparent !important;
       color: var(--text-main);
       border: 1px solid var(--card-border);
-      border-radius: 4px;
+      margin: 0 3px;
+      border-radius: 6px;
       &:hover {
-        color: var(--current-theme);
+        color: var(--current-theme) !important;
       }
       &.active {
         background-color: var(--current-theme) !important;
         border-color: var(--current-theme);
-        color: #fff;
+        color: #ffffff !important;
       }
     }
   }
 }
 
-.page-fade-enter-active, .page-fade-leave-active { transition: all 0.25s ease; }
-.page-fade-enter, .page-fade-leave-to { opacity: 0; transform: translateY(10px); }
-
-/* 市场视图包装器（确保其内部组件背景也能透传） */
-.market-view-wrapper {
-  background: transparent;
+/* 7. 动画过渡 */
+.page-fade-enter-active, .page-fade-leave-active {
+  transition: all 0.3s ease;
+}
+.page-fade-enter {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
 }
 
-/* 部署日志弹窗样式优化 */
-::v-deep .el-dialog {
-  border-radius: 12px !important;
-
-  .el-dialog__header {
-    border-bottom: 1px solid #e8e8e8;
-    padding-bottom: 16px;
-
-    .el-dialog__title {
-      font-size: 16px;
-      font-weight: 600;
-      color: #333;
-    }
+/* 8. 针对深色模式(Cyber/Dark)的特殊微调 */
+[class*="theme-cyber"], [class*="theme-dark"] {
+  .top-navigation {
+    background: rgba(0, 0, 0, 0.4);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   }
-
-  .el-dialog__body {
-    padding-top: 20px;
+  .matrix-footer .flat-pagination {
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
   }
 }
 </style>

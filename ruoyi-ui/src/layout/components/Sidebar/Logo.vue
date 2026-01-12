@@ -55,58 +55,40 @@ export default {
   line-height: 50px;
   text-align: center;
   overflow: hidden;
+  /* 关键：默认透明，继承父级 Sidebar 的背景色，避免色差 */
+  background-color: transparent !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* --- 适配九种全新主题配色 --- */
+  /* --- 适配 5 种核心主题 --- */
 
-  // 1. 简约极客
-  &.theme-tech {
-    background-color: #0F172A !important;
+  // 1. 极简纯白 (theme-light)
+  &.theme-light {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    .sidebar-title { color: #333333 !important; }
   }
 
-  // 2. 商务精英
-  &.theme-business {
-    background-color: #1D4ED8 !important;
-  }
-
-  // 4. 赛博深色
-  &.theme-cyber {
-    background-color: #09090B !important;
-    border-bottom: 1px solid rgba(139, 92, 246, 0.2); // 淡淡的紫色底边
-  }
-
-  // 5. 莫兰迪文艺
+  // 2. 莫兰迪文艺 (theme-morandi)
   &.theme-morandi {
-    background-color: #94A3B8 !important;
+    .sidebar-title { color: #ffffff !important; }
   }
 
-  // 7. 极致极简
-  &.theme-monochrome {
-    background-color: #374151 !important;
+  // 3. 暮色紫调 (theme-twilight)
+  &.theme-twilight {
+    .sidebar-title { color: #ffffff !important; }
   }
 
-  // 8. 纯净之白
-  &.theme-light {
-    background-color: #ffffff !important;
-    border-bottom: 1px solid #f0f0f0;
+  // 4. 赛博深色 (theme-cyber)
+  &.theme-cyber {
+    border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+    .sidebar-title {
+      color: #bc13fe !important; // 使用霓虹紫
+      text-shadow: 0 0 5px rgba(188, 19, 254, 0.3);
+    }
   }
 
-  // 9. 深邃之黑
+  // 5. 深邃之黑 (theme-dark)
   &.theme-dark {
-    background-color: #000000 !important;
-  }
-  &.theme-tech, &.theme-business,
-  &.theme-cyber, &.theme-monochrome, &.theme-dark, &.theme-red, &.theme-purple {
-    .sidebar-title {
-      color: #FFFFFF !important;
-    }
-  }
-
-  // 针对亮色主题，保持深色文字
-  &.theme-light {
-    .sidebar-title {
-      color: #333333 !important;
-    }
+    .sidebar-title { color: #ffffff !important; }
   }
 
   & .sidebar-logo-link {
@@ -133,13 +115,13 @@ export default {
       font-family: Avenir, Helvetica Neue, Arial, Helvetica, sans-serif;
       vertical-align: middle;
       white-space: nowrap;
+      transition: color 0.3s;
     }
   }
 
   &.collapse {
     .sidebar-logo {
-      margin-right: 0px;
-      margin-left: 0px;
+      margin: 0;
     }
     .sidebar-title {
       display: none;
@@ -147,9 +129,9 @@ export default {
   }
 }
 
-// 增加 Logo 在悬停时的微互动，更有极客感
+/* 悬停微互动 */
 .sidebar-logo-container:hover .sidebar-logo {
   transform: scale(1.1) rotate(5deg);
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.3));
+  filter: drop-shadow(0 0 8px rgba(var(--current-theme-rgb, "255,255,255"), 0.5));
 }
 </style>
