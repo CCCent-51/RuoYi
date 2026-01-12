@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.domain.DeployLog;
 import com.ruoyi.system.domain.SourceMarket;
@@ -11,6 +12,9 @@ import com.ruoyi.system.mapper.SourceMarketMapper;
 import com.ruoyi.system.mapper.UserAssetMapper;
 import com.ruoyi.system.service.DeployService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +22,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class DeployServiceImpl implements DeployService {
 
+    private static final Logger log = LoggerFactory.getLogger(DeployServiceImpl.class);
     private final UserAssetMapper userAssetsMapper;
     private final SourceMarketMapper sourceMarketMapper;
     private final DeployLogMapper deployLogMapper;
@@ -155,6 +162,25 @@ public class DeployServiceImpl implements DeployService {
         }
 
         return result;
+    }
+
+    @Override
+    public boolean updateSourceAll() {
+        updateDeploySource();
+        return true;
+    }
+
+    @Async
+    public void updateDeploySource() {
+        LambdaQueryWrapper<UserAsset> wr = new LambdaQueryWrapper<>();
+        List<Long> collect = userAssetsMapper.selectList(wr).stream().map(UserAsset::getId).collect(Collectors.toList());
+        for (Long id : collect) {
+            try {
+                updateSource(id);
+            } catch (Exception e) {
+                log.info(e.getMessage());
+            }
+        }
     }
 
     private String generateDeployPath(UserAsset asset) {

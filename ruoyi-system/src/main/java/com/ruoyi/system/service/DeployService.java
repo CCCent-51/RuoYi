@@ -23,4 +23,6 @@ public interface DeployService {
      * 获取部署状态
      */
     Map<String, Object> getDeployStatus(Long assetId);
+
+    boolean updateSourceAll();
 }

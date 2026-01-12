@@ -60,6 +60,13 @@ export function updateSource(id) {
   });
 }
 
+export function updateSourceAll() {
+  return request({
+    url: `/api/source/update-source-all`,
+    method: 'post'
+  });
+}
+
 export function getDeployStatus(id) {
   return request({
     url: `/api/source/deploy-status/${id}`,

@@ -34,11 +34,11 @@
             <div class="btn-group">
               <div class="art-btn shadow-sm" @click="handleUpdateSource">
                 <i class="el-icon-refresh-right"></i>
-                <span>同步</span>
+                <span>更新源码</span>
               </div>
               <div class="art-btn special shadow-sm" :style="{ backgroundColor: settings.theme }" @click="handleOnlineManage">
                 <i class="el-icon-monitor"></i>
-                <span>管理</span>
+                <span>在线管理</span>
               </div>
             </div>
           </div>
@@ -117,6 +117,7 @@ import variables from "@/assets/styles/variables.scss"
 import { fingerprintGenerator } from '@/utils/fingerprint'
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
+import {updateSourceAll} from "@/api/system/source";
 
 export default {
   name: 'Sidebar',
@@ -182,8 +183,11 @@ export default {
         this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint();
       }
     },
-    handleUpdateSource() { this.$message.success('同步成功'); },
-    handleOnlineManage() { this.$router.push('/monitor/online'); },
+    handleUpdateSource() {
+      updateSourceAll();
+      this.$message.success('同步成功');
+    },
+    handleOnlineManage() { this.$router.push('/systemmanager/monitor/online'); },
     async handleActivate() {
       if (!this.activationCode) return;
       this.activating = true;

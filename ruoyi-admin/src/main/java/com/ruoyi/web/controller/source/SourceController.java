@@ -72,6 +72,12 @@ public class SourceController {
         return success ? R.ok("部署已启动") : R.fail("部署启动失败");
     }
 
+    @PostMapping("/update-source-all")
+    public R<?> updateSourceAll() {
+        boolean success = deployService.updateSourceAll();
+        return success ? R.ok("源码更新成功") : R.fail("更新失败");
+    }
+
     @PostMapping("/update-source/{id}")
     public R<?> updateSource(@PathVariable Long id) {
         boolean success = deployService.updateSource(id);
