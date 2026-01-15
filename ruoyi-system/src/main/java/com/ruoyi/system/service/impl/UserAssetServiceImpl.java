@@ -15,9 +15,11 @@ import com.ruoyi.system.mapper.AssetDomainsMapper;
 import com.ruoyi.system.mapper.LicenseMapper;
 import com.ruoyi.system.mapper.SourceMarketMapper;
 import com.ruoyi.system.mapper.UserAssetMapper;
+import com.ruoyi.system.service.DeployService;
 import com.ruoyi.system.service.UserAssetService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +33,8 @@ public class UserAssetServiceImpl implements UserAssetService {
     private final UserAssetMapper userAssetsMapper;
     private final AssetDomainsMapper assetDomainsMapper;
     private final SourceMarketMapper sourceMarketMapper;
-    private final DeployServiceImpl deployService;
+    @Autowired
+    private DeployService deployService;
     private final LicenseMapper licenseMapper;
 
     @Override

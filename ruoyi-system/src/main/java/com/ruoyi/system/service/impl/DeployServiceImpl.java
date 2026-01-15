@@ -159,8 +159,16 @@ public class DeployServiceImpl implements DeployService {
             // SSH 执行指令
             ChannelExec exec = (ChannelExec) session.openChannel("exec");
             // 核心修复：mkdir -p 确保目录存在
-            String cmd = String.format("mkdir -p '%s' && unzip -o '%s' -d '%s' && rm -f '%s'",
-                    remoteTargetDir, remoteTempZip, remoteTargetDir, remoteTempZip);
+            String cmd = String.format(
+                    "rm -rf '%s' && mkdir -p '%s' && " + // 1. 先删再建，保证环境纯净
+                            "TMP_DIR='/tmp/unzip_%s' && mkdir -p $TMP_DIR && " + // 2. 创建临时解压目录
+                            "unzip -o '%s' -d $TMP_DIR && " + // 3. 解压到临时目录
+                            "SUB_DIR=$(ls $TMP_DIR | head -n 1) && " + // 4. 获取压缩包里的那个 pjproject-2.16 文件夹名
+                            "mv $TMP_DIR/$SUB_DIR/* '%s/' && " + // 5. 将内容移动到你指定的 targetDir
+                            "rm -rf $TMP_DIR '%s'", // 6. 清理临时目录和 ZIP 包
+                    remoteTargetDir, remoteTargetDir, System.currentTimeMillis(),
+                    remoteTempZip, remoteTargetDir, remoteTempZip
+            );
 
             exec.setCommand(cmd);
             exec.connect();
@@ -183,47 +191,45 @@ public class DeployServiceImpl implements DeployService {
      * 本地服务器文件系统处理
      */
     private void realFileSystemDeploy(String sourcePath, String targetPath) throws Exception {
-        // 关键：检查父目录 /var/www/html 是否存在
-        File baseDir = new File("/var/www/html");
-        if (!baseDir.exists() && !baseDir.mkdirs()) {
-            throw new Exception("基准路径 /var/www/html 无法访问或创建，请检查系统权限");
+        File targetDir = new File(targetPath);
+
+        // 1. 彻底清理旧目录，防止版本混杂
+        if (targetDir.exists()) {
+            cn.hutool.core.io.FileUtil.del(targetDir);
+        }
+        targetDir.mkdirs();
+
+        String zipFile = sourcePath;
+        if (sourcePath.startsWith("http")) {
+            zipFile = "/tmp/" + System.currentTimeMillis() + ".zip";
+            HttpUtil.downloadFile(sourcePath, zipFile);
         }
 
-        File targetDir = new File(targetPath);
-        if (!targetDir.exists()) targetDir.mkdirs();
+        // 2. 执行解压并平铺逻辑
+        // 为了处理“压缩包内带文件夹”的情况，我们先解压到临时目录再移动
+        String tempUnzipPath = targetPath + "_temp";
+        try {
+            ZipUtil.unzip(zipFile, tempUnzipPath);
 
-        if (sourcePath.startsWith("http")) {
-            String tempZip = "/tmp/" + System.currentTimeMillis() + ".zip";
-            HttpUtil.downloadFile(sourcePath, tempZip);
-            ZipUtil.unzip(tempZip, targetPath);
-        } else {
-            File sourceFile = new File(sourcePath);
-            if (!sourceFile.exists()) throw new Exception("本地源码包文件不存在: " + sourcePath);
-
-            // 执行解压并捕获 ExitCode 2 的原因
-            String cmd = String.format("unzip -o '%s' -d '%s'", sourcePath, targetPath);
-            Process process = Runtime.getRuntime().exec(new String[]{"/bin/sh", "-c", cmd});
-
-            java.io.BufferedReader reader = new java.io.BufferedReader(
-                    new java.io.InputStreamReader(process.getErrorStream())
-            );
-            StringBuilder errorMsg = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                errorMsg.append(line);
+            // 获取解压出来的第一个文件夹
+            File[] subFiles = new File(tempUnzipPath).listFiles();
+            if (subFiles != null && subFiles.length > 0 && subFiles[0].isDirectory()) {
+                // 将子文件夹里的内容全部移动到真正的 targetPath
+                cn.hutool.core.io.FileUtil.moveContent(subFiles[0], targetDir, true);
+            } else {
+                // 如果压缩包本身没有根目录，直接移动内容
+                cn.hutool.core.io.FileUtil.moveContent(new File(tempUnzipPath), targetDir, true);
             }
-
-            int exitCode = process.waitFor();
-            if (exitCode != 0) {
-                throw new Exception("本地解压失败: " + errorMsg.toString());
-            }
+        } finally {
+            // 3. 彻底删除临时目录
+            cn.hutool.core.io.FileUtil.del(tempUnzipPath);
+            if (sourcePath.startsWith("http")) cn.hutool.core.io.FileUtil.del(zipFile);
         }
     }
 
     // ================= 原有逻辑完整保留 =================
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public boolean updateSource(Long assetId) {
         UserAsset asset = userAssetsMapper.selectAssetsById(assetId);
         if (asset == null) throw new ServiceException("资产不存在");
@@ -233,16 +239,26 @@ public class DeployServiceImpl implements DeployService {
             throw new ServiceException("当前已是最新版本");
         }
 
+        // 2. 这是一个独立的更新操作，执行完立即释放行锁
         userAssetsMapper.updateDeployStatus(assetId, 1, null, new Date(), market.getTitle(), "开始更新代码...");
 
         try {
-            // 模拟更新耗时 (此处后续可改为调用 deploy 逻辑实现真更新)
-            Thread.sleep(2000);
-            asset.setVersion(market.getCurrentVersion());
-            userAssetsMapper.updateById(asset);
-            userAssetsMapper.updateDeployStatus(assetId, 2, asset.getDeployPath(), new Date(), market.getTitle(), "代码更新成功");
-            return true;
+            // 3. 调用 deploy。注意：deploy 内部已经处理了数据库状态更新，不要在事务里跑它
+            boolean success = deploy(assetId);
+
+            if (success) {
+                // 4. 更新版本号
+                UserAsset updateVo = new UserAsset();
+                updateVo.setId(assetId);
+                updateVo.setVersion(market.getCurrentVersion());
+                userAssetsMapper.updateById(updateVo);
+                return true;
+            } else {
+                throw new Exception("部署环节返回失败");
+            }
         } catch (Exception e) {
+            log.error("更新代码异常", e);
+            // 5. 失败处理
             userAssetsMapper.updateDeployStatus(assetId, 3, null, new Date(), market.getTitle(), "更新失败: " + e.getMessage());
             throw new ServiceException("更新失败: " + e.getMessage());
         }
@@ -296,7 +312,6 @@ public class DeployServiceImpl implements DeployService {
     }
 
     private String generateDeployPath(UserAsset asset) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-        return "asset_" + asset.getId() + "_" + sdf.format(new Date());
+        return "asset_" + asset.getId();
     }
 }
