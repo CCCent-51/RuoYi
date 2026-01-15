@@ -4,6 +4,9 @@ import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import com.jcraft.jsch.ChannelExec;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.Session;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.domain.AssetDomains;
 import com.ruoyi.system.domain.SourceMarket;
@@ -19,6 +22,8 @@ import com.ruoyi.system.service.DeployService;
 import com.ruoyi.system.service.UserAssetService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +34,8 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class UserAssetServiceImpl implements UserAssetService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserAssetServiceImpl.class);
 
     private final UserAssetMapper userAssetsMapper;
     private final AssetDomainsMapper assetDomainsMapper;
@@ -203,11 +210,50 @@ public class UserAssetServiceImpl implements UserAssetService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteAsset(Long id) {
-        // 联动删除：1. 域名表 2. SSL日志表 3. 采集数据表 4. 主表
+        // 1. 获取资产信息（为了拿到部署路径）
+        UserAsset asset = userAssetsMapper.selectAssetsById(id);
+        if (asset == null) return false;
+
+        // 2. 联动删除数据库记录 (这一步很快，保持事务)
         assetDomainsMapper.deleteByAssetId(id);
         userAssetsMapper.deleteSslLogsByAssetId(id);
         userAssetsMapper.deleteCapturedDataByAssetId(id);
-        return userAssetsMapper.deleteById(id) > 0;
+        boolean deleted = userAssetsMapper.deleteById(id) > 0;
+
+        // 3. 如果数据库删除成功，执行物理文件清理 (异步或在事务外执行)
+        if (deleted && asset.getDeployPath() != null) {
+            // 注意：物理删除不需要事务，且不应因为文件删除失败导致数据库回滚
+            clearPhysicalFiles(asset);
+        }
+
+        return deleted;
+    }
+
+    /**
+     * 清理物理文件逻辑
+     */
+    private void clearPhysicalFiles(UserAsset asset) {
+        String path = asset.getDeployPath();
+        // 安全检查：防止误删系统关键目录 (极其重要！)
+        if (path == null || path.length() < 15 || !path.startsWith("/var/www/html/")) {
+            log.warn("路径安全校验未通过，跳过物理删除: {}", path);
+            return;
+        }
+
+        try {
+            if (asset.getServerInfo() != null && !asset.getServerInfo().equals("{}")) {
+                // 远程删除
+                executeRemoteCommand(asset.getServerInfo(), "rm -rf '" + path + "'");
+                log.info("已成功清理远程服务器文件: {}", path);
+            } else {
+                // 本地删除 (使用 HuTool)
+                cn.hutool.core.io.FileUtil.del(path);
+                log.info("已成功清理本地服务器文件: {}", path);
+            }
+        } catch (Exception e) {
+            // 这里只记录日志，不抛出异常，以免影响业务主流程
+            log.error("物理文件清理失败，请手动处理路径: {}", path, e);
+        }
     }
 
     @Override
@@ -239,5 +285,36 @@ public class UserAssetServiceImpl implements UserAssetService {
     // 新增：批量更新部署状态
     public boolean batchUpdateDeployStatus(List<Long> assetIds, Integer deployStatus) {
         return userAssetsMapper.batchUpdateDeployStatus(assetIds, deployStatus) > 0;
+    }
+
+    private void executeRemoteCommand(String serverInfoJson, String cmd) throws Exception {
+        Map<String, Object> srv = JSON.parseObject(serverInfoJson, Map.class);
+        String host = (String) srv.get("ip");
+        int port = srv.get("port") != null ? Integer.parseInt(srv.get("port").toString()) : 22;
+        String user = (String) srv.get("user");
+        String password = (String) srv.get("password");
+        String privateKey = (String) srv.get("privateKey");
+
+        JSch jsch = new JSch();
+        if (cn.hutool.core.util.StrUtil.isNotEmpty(privateKey)) {
+            jsch.addIdentity("key", privateKey.getBytes(), null, null);
+        }
+
+        Session session = jsch.getSession(user, host, port);
+        if (cn.hutool.core.util.StrUtil.isNotEmpty(password)) {
+            session.setPassword(password);
+        }
+        session.setConfig("StrictHostKeyChecking", "no");
+        session.connect(10000); // 10秒连接超时
+
+        try {
+            ChannelExec exec = (ChannelExec) session.openChannel("exec");
+            exec.setCommand(cmd);
+            exec.connect();
+            log.info("执行远程清理指令: {}", cmd);
+            exec.disconnect();
+        } finally {
+            session.disconnect();
+        }
     }
 }
