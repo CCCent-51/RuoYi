@@ -72,7 +72,7 @@ public class DeployServiceImpl implements DeployService {
         try {
             // 4. 获取源码包信息
             SourceMarket market = sourceMarketMapper.selectById(asset.getMarketId());
-            String localZipPath = asset.getSourceZipUrl() != null ? asset.getSourceZipUrl() : market.getBasePath();
+            String localZipPath = market.getBasePath();
 
             // 5. 确定部署路径 (逻辑：frontend_entry > 自动生成)
             String folderName = (asset.getFrontendEntry() != null && !asset.getFrontendEntry().isEmpty())
@@ -95,6 +95,7 @@ public class DeployServiceImpl implements DeployService {
             asset.setDeployStatus(2); // 已部署
             asset.setDeployPath(targetDir);
             asset.setLastDeployTime(new Date());
+            asset.setSourceZipUrl(market.getBasePath());
             asset.setVersion(market.getCurrentVersion()); // 同步市场当前版本
             userAssetsMapper.updateById(asset);
 
