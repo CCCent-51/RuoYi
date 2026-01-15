@@ -17,4 +17,6 @@ public interface LicenseMapper extends BaseMapper<SysLicense> {
     int updateById(SysLicense license);
 
     SysLicense findActiveByHardwareHash(@Param("hardwareHash") String hardwareHash, @Param("isActive") int isActive);
+
+    int updateByHardwareHash(@Param("hardwareHash") String hardwareHash);
 }

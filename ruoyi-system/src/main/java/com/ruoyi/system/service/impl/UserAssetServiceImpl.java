@@ -7,10 +7,12 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.domain.AssetDomains;
 import com.ruoyi.system.domain.SourceMarket;
+import com.ruoyi.system.domain.SysLicense;
 import com.ruoyi.system.domain.UserAsset;
 import com.ruoyi.system.domain.dto.AssetDomainDTO;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
 import com.ruoyi.system.mapper.AssetDomainsMapper;
+import com.ruoyi.system.mapper.LicenseMapper;
 import com.ruoyi.system.mapper.SourceMarketMapper;
 import com.ruoyi.system.mapper.UserAssetMapper;
 import com.ruoyi.system.service.UserAssetService;
@@ -30,6 +32,7 @@ public class UserAssetServiceImpl implements UserAssetService {
     private final AssetDomainsMapper assetDomainsMapper;
     private final SourceMarketMapper sourceMarketMapper;
     private final DeployServiceImpl deployService;
+    private final LicenseMapper licenseMapper;
 
     @Override
     public Map<String, Object> getInstalledAssets(int page, int size, String query, Integer deployStatus, Integer marketStatus) {
@@ -188,6 +191,8 @@ public class UserAssetServiceImpl implements UserAssetService {
         if (rows > 0) {
             deployService.asyncDeploy(newAsset.getId());
         }
+        // 6. 扣减下载数量
+        licenseMapper.updateByHardwareHash(hardwareHash);
 
         return rows > 0;
     }

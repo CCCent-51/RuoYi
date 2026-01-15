@@ -119,6 +119,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         WHERE `id` = #{id}
     </update>
 
+    <update id="updateByHardwareHash">
+        UPDATE `sys_license`
+        <set>
+            `remaining_downloads` = `remaining_downloads` - 1,
+            `update_time` = sysdate()
+        </set>
+        WHERE `bound_hardware_hash` = #{hardwareHash}
+    </update>
+
     <select id="findByCodeData" parameterType="String" resultMap="SysLicenseResult">
         SELECT
             <include refid="licese"/>

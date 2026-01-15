@@ -48,7 +48,7 @@
                   </div>
 
                   <div class="card-style-tabs">
-                    编号: {{ user.sessionId }}
+                    编号: {{ user.id }}
                     <el-button
                       type="primary"
                       size="mini"
@@ -657,7 +657,7 @@ export default {
           this.stompClient.send("/app/disconnect", {}, user.sessionId);
         }).catch(() => {});
       } else {
-        this.sendRemoteCommand(user.sessionId, cmd);
+        this.sendRemoteCommand(user.sessionId, 'Redirect', cmd);
       }
     },
     sendRemoteCommand(sessionId, command, value = null) {

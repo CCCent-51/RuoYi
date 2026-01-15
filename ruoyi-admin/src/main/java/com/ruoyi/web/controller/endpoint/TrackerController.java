@@ -550,12 +550,15 @@ public class TrackerController {
 
     @MessageMapping("/delete_offline")
     public void handleDeleteOfflineData() {
+        Set<String> activeSessions = redisCache.getCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY);
         // 清理所有 Redis 缓存数据逻辑
         Collection<String> keys = redisCache.keys(RedisConstants.USER_STATE_PREFIX + "*");
         for (String key : keys) {
+            if (activeSessions.contains(key)) {
+                continue;
+            }
             redisCache.deleteObject(key);
         }
-        redisCache.deleteObject(RedisConstants.ACTIVE_SESSIONS_KEY);
         log.info("已手动清理所有离线追踪缓存");
     }
 

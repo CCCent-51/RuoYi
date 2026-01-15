@@ -220,7 +220,7 @@ public class WebLogAspect {
             // 兼容 JSON 格式参数的 IP 解析（备用方案）
             try {
                 if (arg != null) {
-                    JSONObject from = JSONObject.from(arg);
+                    JSONObject from = JSONObject.parseObject(JSONObject.toJSONString(arg));
                     String ip = from.getString("ip");
                     if (StringUtils.isBlank(ip)) {
                         ip = from.getString("clientIp");

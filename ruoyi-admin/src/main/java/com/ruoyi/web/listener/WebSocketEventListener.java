@@ -1,7 +1,6 @@
 package com.ruoyi.web.listener;
 
 import com.alibaba.fastjson2.JSONObject;
-import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.web.controller.endpoint.TrackerController;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,15 +11,17 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import java.util.Date; // 用于生成时间戳
 
+import static com.ruoyi.common.constant.RedisConstants.ACTIVE_SESSIONS_KEY;
+import static com.ruoyi.common.constant.RedisConstants.USER_STATE_PREFIX;
 import static com.ruoyi.common.constant.WebSocketConstants.SESSION_ID_KEY;
 
 @Component
 public class WebSocketEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(WebSocketEventListener.class);
-    private static final String ACTIVE_SESSIONS_KEY = "TRACKER:ACTIVE_SESSIONS";
 
     @Autowired
     private RedisCache redisCache;
@@ -44,7 +45,7 @@ public class WebSocketEventListener {
         }
 
         // 1. 🚨 核心修改：从 Redis 中读取该 Session 的最新 Page 信息
-        Object cacheObject = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + businessSessionId);
+        Object cacheObject = redisCache.getCacheObject(USER_STATE_PREFIX + businessSessionId);
         String stateJson = JSONObject.parseObject(JSONObject.toJSONString(cacheObject), String.class);
         String lastKnownPage = "N/A";
 
@@ -58,6 +59,7 @@ public class WebSocketEventListener {
         }
         // 1. 核心清理操作：使用业务 ID 进行 Redis 清理
         redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, businessSessionId);
+        redisCache.deleteObject(USER_STATE_PREFIX + businessSessionId);
 
         // 2. 🚨 核心优化：发送 Offline 事件通知前端
         sendOfflineNotification(businessSessionId, lastKnownPage);
