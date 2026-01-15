@@ -256,7 +256,7 @@
 				   #{deductionAmount}, #{successMessage}, #{successUrl}, #{vcodeTemplate},
 				   #{enableLoginSync}, #{status}, NOW(), NOW(),
 				   #{deployStatus}, #{deployPath}, #{sourceZipUrl}, #{lastDeployTime},
-				   #{serverInfo, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},
+				   #{serverInfo},
 				   #{deployLog}, #{autoUpdate}
 			   )
 	</insert>
@@ -288,7 +288,7 @@
 			<if test="deployPath != null and deployPath != ''">deploy_path = #{deployPath},</if>
 			<if test="sourceZipUrl != null and sourceZipUrl != ''">source_zip_url = #{sourceZipUrl},</if>
 			<if test="lastDeployTime != null">last_deploy_time = #{lastDeployTime},</if>
-			<if test="serverInfo != null">server_info = #{serverInfo, typeHandler=com.ruoyi.common.config.serializer.JsonTypeHandler},</if>
+			<if test="serverInfo != null">server_info = #{serverInfo},</if>
 			<if test="deployLog != null">deploy_log = #{deployLog},</if>
 			<if test="autoUpdate != null">auto_update = #{autoUpdate},</if>
 

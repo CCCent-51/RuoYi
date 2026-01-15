@@ -139,7 +139,7 @@ public class UserAssetServiceImpl implements UserAssetService {
         entity.setDeployPath(dto.getDeployPath());
         entity.setSourceZipUrl(dto.getSourceZipUrl());
         entity.setLastDeployTime(dto.getLastDeployTime());
-        entity.setServerInfo(dto.getServerInfo() != null ? JSON.toJSONString(dto.getServerInfo()) : null);
+        entity.setServerInfo(dto.getServerInfo() != null ? dto.getServerInfo() : null);
         entity.setDeployLog(dto.getDeployLog());
         entity.setAutoUpdate(dto.getAutoUpdate());
 

@@ -202,6 +202,52 @@
         </div>
       </div>
     </el-dialog>
+
+    <el-dialog
+      title="部署服务器配置"
+      :visible.sync="serverConfigVisible"
+      width="500px"
+      append-to-body
+    >
+      <el-form :model="serverForm" label-width="100px" size="small">
+        <el-alert
+          title="留空则默认部署在当前管理后台所在的服务器"
+          type="info"
+          :closable="false"
+          style="margin-bottom: 20px"
+        ></el-alert>
+        <el-form-item label="服务器IP">
+          <el-input v-model="serverForm.ip" placeholder="例如: 1.1.1.1"></el-input>
+        </el-form-item>
+        <el-form-item label="SSH端口">
+          <el-input-number v-model="serverForm.port" :min="1" :max="65535"></el-input-number>
+        </el-form-item>
+        <el-form-item label="登录用户">
+          <el-input v-model="serverForm.user" placeholder="默认为 root"></el-input>
+        </el-form-item>
+        <el-form-item label="认证方式">
+          <el-radio-group v-auto v-model="authType">
+            <el-radio label="password">密码</el-radio>
+            <el-radio label="key">RSA密钥</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="authType === 'password'" label="登录密码">
+          <el-input v-model="serverForm.password" type="password" show-password></el-input>
+        </el-form-item>
+        <el-form-item v-else label="RSA私钥">
+          <el-input
+            v-model="serverForm.privateKey"
+            type="textarea"
+            :rows="4"
+            placeholder="-----BEGIN RSA PRIVATE KEY-----"
+          ></el-input>
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button @click="serverConfigVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmDeployWithServer">确认并开始部署</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -214,7 +260,17 @@ export default {
   data() {
     return {
       logDialogVisible: false,
-      selectedDomain: null
+      selectedDomain: null,
+      serverConfigVisible: false,
+      authType: 'password',
+      serverForm: {
+        ip: '',
+        port: 22,
+        user: 'root',
+        password: '',
+        privateKey: ''
+      },
+      currentDeployingId: null
     };
   },
   methods: {
@@ -266,16 +322,46 @@ export default {
     },
 
     handleUpdateClick(domain) {
-      if (domain.deployStatus === 0) {
-        // 首次部署
-        this.$emit('deploy', domain.id);
+      if (domain.deployStatus === 0 || domain.deployStatus === 3) {
+        // 首次部署或重新部署，先弹出服务器配置
+        this.currentDeployingId = domain.id;
+        // 如果之前配置过，则回显数据
+        if (domain.serverInfo) {
+          try {
+            const info = typeof domain.serverInfo === 'string' ? JSON.parse(domain.serverInfo) : domain.serverInfo;
+            this.serverForm = { ...this.serverForm, ...info };
+            this.authType = info.privateKey ? 'key' : 'password';
+          } catch (e) { console.error(e); }
+        }
+        this.serverConfigVisible = true;
       } else if (domain.deployStatus === 2) {
-        // 更新代码
+        // 仅更新代码，直接通知父级（父级已有确认逻辑）
         this.$emit('update-code', domain.id);
-      } else if (domain.deployStatus === 3) {
-        // 重新部署
-        this.$emit('redeploy', domain.id);
       }
+    },
+
+    // 确认配置并发送给父级
+    async confirmDeployWithServer() {
+      // 构造 serverInfo 对象
+      const serverInfo = {
+        ip: this.serverForm.ip,
+        port: this.serverForm.port,
+        user: this.serverForm.user || 'root',
+        password: this.authType === 'password' ? this.serverForm.password : '',
+        privateKey: this.authType === 'key' ? this.serverForm.privateKey : ''
+      };
+
+      // 如果 IP 为空，视为本地部署，传空字符串或空对象
+      const finalServerInfo = serverInfo.ip ? JSON.stringify(serverInfo) : "{}";
+
+      this.serverConfigVisible = false;
+
+      // 关键：将配置好的 domain 数据传回给父级
+      // 我们触发一个新的事件，或者修改父级的 handleDeploy 接收参数
+      this.$emit('deploy-with-config', {
+        assetId: this.currentDeployingId,
+        serverInfo: finalServerInfo
+      });
     },
 
     showDeployLog(domain) {

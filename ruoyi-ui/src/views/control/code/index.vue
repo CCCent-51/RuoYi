@@ -28,7 +28,7 @@
                 :domains="domains"
                 @open-config="openConfigWizard"
                 @remove-asset="removeAsset"
-                @deploy="handleDeploy"
+                @deploy-with-config="handleDeployWithConfig"
                 @update-code="handleUpdateCode"
                 @redeploy="handleRedeploy"
                 @apply-ssl="handleApplySSL"
@@ -231,29 +231,24 @@ export default {
       }, 60); // 每0.5秒轮询一次
     },
 
-    // 处理部署
-    async handleDeploy(assetId) {
+    async handleDeployWithConfig({ assetId, serverInfo }) {
       try {
-        await this.$confirm('确定要开始部署吗？这将会在服务器上安装源码。', '确认部署', {
-          confirmButtonText: '开始部署',
-          cancelButtonText: '取消',
-          type: 'info'
-        });
-
         this.globalLoading = true;
+
+        // 1. 先调用更新配置的接口，把服务器信息存进数据库
+        // 假设你的 updateAssetConfig 接口支持部分更新
+        await updateAssetConfig({ id: assetId, serverInfo: serverInfo });
+
+        // 2. 调用原有的部署逻辑
         const res = await deploySource(assetId);
 
         if (res.code === 200) {
-          this.$message.success('部署已开始，请稍候...');
-          // 启动轮询
+          this.$message.success('部署指令已下发');
           this.startDeployPolling(assetId);
-          // 刷新列表
           await this.fetchAssets(true);
         }
       } catch (error) {
-        if (error !== 'cancel') {
-          this.$message.error('部署启动失败');
-        }
+        this.$message.error('操作失败: ' + error.message);
       } finally {
         this.globalLoading = false;
       }
