@@ -2,11 +2,13 @@ package com.ruoyi.web.controller.source;
 
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.request.ActivationRequest;
+import com.ruoyi.system.domain.DeployLog;
 import com.ruoyi.system.domain.SourceMarket;
 import com.ruoyi.system.domain.UserAsset;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
 import com.ruoyi.system.mapper.SourceMarketMapper;
 import com.ruoyi.system.mapper.UserAssetMapper;
+import com.ruoyi.system.service.DeployLogService;
 import com.ruoyi.system.service.DeployService;
 import com.ruoyi.system.service.SourceMarketService;
 import com.ruoyi.system.service.UserAssetService;
@@ -25,7 +27,7 @@ public class SourceController {
     private final SourceMarketService sourceMarketService;
     private final DeployService deployService;
     private final UserAssetMapper userAssetMapper;
-    private final SourceMarketMapper sourceMarketMapper;
+    private final DeployLogService deployLogService;
 
     @GetMapping("/installed-list")
     public R<?> getInstalledList(
@@ -147,5 +149,10 @@ public class SourceController {
         asset.setAutoUpdate(autoUpdate ? 1 : 0);
         userAssetMapper.updateById(asset);
         return R.ok("设置成功");
+    }
+
+    @PostMapping("/deploy-log")
+    public R<?> getDeployLog(@RequestBody DeployLog deployLog) {
+        return R.ok(deployLogService.getDeployLogList(deployLog.getAssetId()));
     }
 }

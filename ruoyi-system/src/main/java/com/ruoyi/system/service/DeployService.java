@@ -18,6 +18,8 @@ public interface DeployService {
      * 更新源码
      */
     boolean updateSource(Long assetId);
+
+    boolean updateFrontendEntry(Long assetId, String newEntry);
     
     /**
      * 获取部署状态

@@ -7,17 +7,12 @@ import com.github.pagehelper.PageInfo;
 import com.jcraft.jsch.ChannelExec;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
+import com.ruoyi.common.constant.DeployConstants;
 import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.system.domain.AssetDomains;
-import com.ruoyi.system.domain.SourceMarket;
-import com.ruoyi.system.domain.SysLicense;
-import com.ruoyi.system.domain.UserAsset;
+import com.ruoyi.system.domain.*;
 import com.ruoyi.system.domain.dto.AssetDomainDTO;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
-import com.ruoyi.system.mapper.AssetDomainsMapper;
-import com.ruoyi.system.mapper.LicenseMapper;
-import com.ruoyi.system.mapper.SourceMarketMapper;
-import com.ruoyi.system.mapper.UserAssetMapper;
+import com.ruoyi.system.mapper.*;
 import com.ruoyi.system.service.DeployService;
 import com.ruoyi.system.service.UserAssetService;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +38,7 @@ public class UserAssetServiceImpl implements UserAssetService {
     @Autowired
     private DeployService deployService;
     private final LicenseMapper licenseMapper;
+    private final DeployLogMapper deployLogMapper;
 
     @Override
     public Map<String, Object> getInstalledAssets(int page, int size, String query, Integer deployStatus, Integer marketStatus) {
@@ -86,13 +82,22 @@ public class UserAssetServiceImpl implements UserAssetService {
 
         // 1. 更新主表 user_assets
         UserAsset userAsset = convertToEntity(data);
+        // 2. 更新域名后缀
+        if (data.getFrontendEntry() != null) {
+            try {
+                deployService.updateFrontendEntry(userAsset.getId(), userAsset.getFrontendEntry());
+            } catch (ServiceException ignored) {}
+        }
+
+        userAsset.setDeployPath("%s/%s".formatted(DeployConstants.DEPLOY_ROOT, userAsset.getFrontendEntry()));
         int updateResult = userAssetsMapper.updateById(userAsset);
 
         if (updateResult == 0) {
             throw new ServiceException("更新资产配置失败");
         }
 
-        // 2. 处理域名关联 - 先删除后插入
+
+        // 3. 处理域名关联 - 先删除后插入
         assetDomainsMapper.deleteByAssetId(data.getId());
 
         if (data.getFullUrl() != null && !data.getFullUrl().isEmpty()) {
@@ -218,9 +223,15 @@ public class UserAssetServiceImpl implements UserAssetService {
         assetDomainsMapper.deleteByAssetId(id);
         userAssetsMapper.deleteSslLogsByAssetId(id);
         userAssetsMapper.deleteCapturedDataByAssetId(id);
+
+        // 3. 清除deploy_log日志
+        LambdaQueryWrapper<DeployLog> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(DeployLog::getAssetId, id);
+        deployLogMapper.delete(wrapper);
+
         boolean deleted = userAssetsMapper.deleteById(id) > 0;
 
-        // 3. 如果数据库删除成功，执行物理文件清理 (异步或在事务外执行)
+        // 4. 如果数据库删除成功，执行物理文件清理 (异步或在事务外执行)
         if (deleted && asset.getDeployPath() != null) {
             // 注意：物理删除不需要事务，且不应因为文件删除失败导致数据库回滚
             clearPhysicalFiles(asset);

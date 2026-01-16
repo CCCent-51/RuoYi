@@ -81,3 +81,11 @@ export function setAutoUpdate(id, autoUpdate) {
     data: { autoUpdate }
   });
 }
+
+export function getDeployLog(data) {
+  return request({
+    url: `/api/source/deploy-log`,
+    method: 'post',
+    data
+  });
+}

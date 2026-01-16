@@ -197,7 +197,9 @@
         </div>
 
         <div class="log-content">
-          <pre v-if="selectedDomain.deployLog">{{ selectedDomain.deployLog }}</pre>
+          <div v-if="deployLogList!=[]">
+            <pre v-for="deployLog in deployLogList">{{ deployLog.message }}</pre>
+          </div>
           <div v-else class="no-log">暂无部署日志</div>
         </div>
       </div>
@@ -252,6 +254,8 @@
 </template>
 
 <script>
+import {getDeployLog} from "@/api/system/source";
+
 export default {
   name: 'DomainCardList',
   props: {
@@ -261,6 +265,7 @@ export default {
     return {
       logDialogVisible: false,
       selectedDomain: null,
+      deployLogList: [],
       serverConfigVisible: false,
       authType: 'password',
       serverForm: {
@@ -364,7 +369,12 @@ export default {
       });
     },
 
-    showDeployLog(domain) {
+    async showDeployLog(domain) {
+      const deployLog = {
+        assetId: domain.id
+      }
+      const getData = await getDeployLog(deployLog);
+      this.deployLogList = getData.data;
       this.selectedDomain = domain;
       this.logDialogVisible = true;
     },
