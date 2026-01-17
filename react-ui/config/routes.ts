@@ -110,4 +110,20 @@ export default [
       },
     ]
   },
+  {
+    name: 'launch',
+    path: '/launch',
+    routes: [
+      {
+        name: '链接配置',
+        path: '/launch/link-config',
+        component: './Launch/LinkConfig',
+      },
+      {
+        name: '投放链接',
+        path: '/launch/launch-link',
+        component: './Launch/LaunchLink',
+      },
+    ]
+  },
 ];

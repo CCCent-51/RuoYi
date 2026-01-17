@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.LaunchLinkMapper">
+
+    <resultMap type="LaunchLink" id="LaunchLinkResult">
+        <result property="id" column="id" />
+        <result property="linkId" column="link_id" />
+        <result property="detectionUrl" column="detection_url" />
+        <result property="hapUrl" column="hap_url" />
+        <result property="linkConfigId" column="link_config_id" />
+        <result property="remark" column="remark" />
+        <result property="delFlag" column="del_flag" />
+        <result property="createBy" column="create_by" />
+        <result property="createTimeUnix" column="create_time_unix" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTimeUnix" column="update_time_unix" />
+    </resultMap>
+
+    <sql id="selectLaunchLinkVo">
+        select id, link_id, detection_url, hap_url, link_config_id, remark, del_flag, create_by, create_time_unix, update_by, update_time_unix
+        from launch_link
+    </sql>
+
+    <select id="selectLaunchLinkById" parameterType="Long" resultMap="LaunchLinkResult">
+        <include refid="selectLaunchLinkVo"/>
+        where id = #{id} and del_flag = '0'
+    </select>
+
+    <select id="selectLaunchLinkList" parameterType="LaunchLink" resultMap="LaunchLinkResult">
+        <include refid="selectLaunchLinkVo"/>
+        <where>
+            <if test="linkId != null and linkId != ''">
+                AND link_id = #{linkId}
+            </if>
+            AND del_flag = '0'
+        </where>
+        order by update_time_unix desc
+    </select>
+
+    <insert id="insertLaunchLink" parameterType="LaunchLink" useGeneratedKeys="true" keyProperty="id">
+        insert into launch_link (
+            <if test="linkId != null and linkId != ''">link_id, </if>
+            <if test="detectionUrl != null and detectionUrl != ''">detection_url, </if>
+            <if test="hapUrl != null and hapUrl != ''">hap_url, </if>
+            <if test="linkConfigId != null">link_config_id, </if>
+            <if test="remark != null and remark != ''">remark, </if>
+            <if test="createBy != null and createBy != ''">create_by, </if>
+            create_time_unix, update_time_unix
+        ) values (
+            <if test="linkId != null and linkId != ''">#{linkId}, </if>
+            <if test="detectionUrl != null and detectionUrl != ''">#{detectionUrl}, </if>
+            <if test="hapUrl != null and hapUrl != ''">#{hapUrl}, </if>
+            <if test="linkConfigId != null">#{linkConfigId}, </if>
+            <if test="remark != null and remark != ''">#{remark}, </if>
+            <if test="createBy != null and createBy != ''">#{createBy}, </if>
+            #{createTimeUnix}, #{updateTimeUnix}
+        )
+    </insert>
+
+    <update id="updateLaunchLink" parameterType="LaunchLink">
+        update launch_link
+        <set>
+            <if test="linkId != null and linkId != ''">link_id = #{linkId}, </if>
+            <if test="detectionUrl != null and detectionUrl != ''">detection_url = #{detectionUrl}, </if>
+            <if test="hapUrl != null and hapUrl != ''">hap_url = #{hapUrl}, </if>
+            <if test="linkConfigId != null">link_config_id = #{linkConfigId}, </if>
+            <if test="remark != null">remark = #{remark}, </if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
+            update_time_unix = #{updateTimeUnix}
+        </set>
+        where id = #{id}
+    </update>
+
+    <update id="deleteLaunchLinkById" parameterType="Long">
+        update launch_link set del_flag = '2' where id = #{id}
+    </update>
+
+    <update id="deleteLaunchLinkByIds" parameterType="Long">
+        update launch_link set del_flag = '2' where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>
+
+

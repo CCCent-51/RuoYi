@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.LinkConfigMapper">
+
+    <resultMap type="LinkConfig" id="LinkConfigResult">
+        <result property="linkConfigId" column="link_config_id" />
+        <result property="title" column="title" />
+        <result property="ratio" column="ratio" />
+        <result property="packageFilter" column="package_filter" />
+        <result property="conditionContent" column="condition_content" />
+        <result property="remark" column="remark" />
+        <result property="delFlag" column="del_flag" />
+        <result property="createBy" column="create_by" />
+        <result property="createTimeUnix" column="create_time_unix" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTimeUnix" column="update_time_unix" />
+    </resultMap>
+
+    <sql id="selectLinkConfigVo">
+        select link_config_id, title, ratio, package_filter, condition_content, remark, del_flag, create_by, create_time_unix, update_by, update_time_unix
+        from link_config
+    </sql>
+
+    <select id="selectLinkConfigById" parameterType="Long" resultMap="LinkConfigResult">
+        <include refid="selectLinkConfigVo"/>
+        where link_config_id = #{linkConfigId} and del_flag = '0'
+    </select>
+
+    <select id="selectLinkConfigList" parameterType="LinkConfig" resultMap="LinkConfigResult">
+        <include refid="selectLinkConfigVo"/>
+        <where>
+            <if test="title != null and title != ''">
+                AND title like concat('%', #{title}, '%')
+            </if>
+            <if test="linkConfigId != null">
+                AND link_config_id = #{linkConfigId}
+            </if>
+            AND del_flag = '0'
+        </where>
+        order by update_time_unix desc
+    </select>
+
+    <select id="selectMinIdConfig" resultMap="LinkConfigResult">
+        <include refid="selectLinkConfigVo"/>
+        where del_flag = '0'
+        order by link_config_id asc
+        limit 1
+    </select>
+
+    <insert id="insertLinkConfig" parameterType="LinkConfig" useGeneratedKeys="true" keyProperty="linkConfigId">
+        insert into link_config (
+            <if test="title != null and title != ''">title, </if>
+            <if test="ratio != null">ratio, </if>
+            <if test="packageFilter != null and packageFilter != ''">package_filter, </if>
+            <if test="conditionContent != null and conditionContent != ''">condition_content, </if>
+            <if test="remark != null and remark != ''">remark, </if>
+            <if test="createBy != null and createBy != ''">create_by, </if>
+            create_time_unix, update_time_unix
+        ) values (
+            <if test="title != null and title != ''">#{title}, </if>
+            <if test="ratio != null">#{ratio}, </if>
+            <if test="packageFilter != null and packageFilter != ''">#{packageFilter}, </if>
+            <if test="conditionContent != null and conditionContent != ''">#{conditionContent}, </if>
+            <if test="remark != null and remark != ''">#{remark}, </if>
+            <if test="createBy != null and createBy != ''">#{createBy}, </if>
+            #{createTimeUnix}, #{updateTimeUnix}
+        )
+    </insert>
+
+    <update id="updateLinkConfig" parameterType="LinkConfig">
+        update link_config
+        <set>
+            <if test="title != null and title != ''">title = #{title}, </if>
+            <if test="ratio != null">ratio = #{ratio}, </if>
+            <if test="packageFilter != null and packageFilter != ''">package_filter = #{packageFilter}, </if>
+            <if test="conditionContent != null and conditionContent != ''">condition_content = #{conditionContent}, </if>
+            <if test="remark != null">remark = #{remark}, </if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
+            update_time_unix = #{updateTimeUnix}
+        </set>
+        where link_config_id = #{linkConfigId}
+    </update>
+
+    <update id="deleteLinkConfigById" parameterType="Long">
+        update link_config set del_flag = '2' where link_config_id = #{linkConfigId}
+    </update>
+
+    <update id="deleteLinkConfigByIds" parameterType="Long">
+        update link_config set del_flag = '2' where link_config_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>
+
+

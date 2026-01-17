@@ -153,7 +153,7 @@ create table sys_menu (
   update_time       datetime                                   comment '更新时间',
   remark            varchar(500)    default ''                 comment '备注',
   primary key (menu_id)
-) engine=innodb auto_increment=2000 comment = '菜单权限表';
+) engine=innodb auto_increment=10000 comment = '菜单权限表';
 
 -- ----------------------------
 -- 初始化-菜单信息表数据
@@ -164,6 +164,7 @@ insert into sys_menu values('2', '系统监控', '0', '2', 'monitor',          n
 insert into sys_menu values('3', '系统工具', '0', '3', 'tool',             null, '', '', 1, 0, 'M', '0', '0', '', 'tool',     'admin', sysdate(), '', null, '系统工具目录');
 insert into sys_menu values('4', '若依官网', '0', '4', 'http://ruoyi.vip', null, '', '', 0, 0, 'M', '0', '0', '', 'guide',    'admin', sysdate(), '', null, '若依官网地址');
 insert into sys_menu values(2000,'素材管理',0,10,'material',NULL,'','',1,0,'M','0','0','','config','admin','2025-11-02 10:47:38','admin','2025-11-02 14:10:10','素材管理目录');
+insert into sys_menu values(3000,'投放管理',0,11,'launch',NULL,'','',1,0,'M','0','0','','config','admin','2025-11-02 10:47:38','admin','2025-11-02 14:10:10','投放管理目录');
 
 
 -- 二级菜单
@@ -190,6 +191,11 @@ insert into sys_menu values(2001,'素材列表',2000,1,'pool','material/pool/ind
 insert into sys_menu values(2002,'素材配置',2000,2,'config','material/config/index','','',1,0,'C','0','0','','RadarChartOutlined','admin','2025-11-02 10:49:00','admin','2025-11-02 10:49:54','素材配置菜单');
 insert into sys_menu values('2003', '广告位列表', '2000', '3', 'slot', 'material/slot/index', '', '', 1, 0, 'C', '0', '0', '', 'RadarChartOutlined', 'admin', sysdate(), '', null, '广告位列表菜单');
 insert into sys_menu values(2004, '广告顺序配置', 2000, 4, 'orderconfig', 'material/OrderConfig/index', '', '',1, 0, 'C', '0', '0', '', 'RadarChartOutlined','admin', sysdate(), '', NULL, '广告顺序配置菜单');
+
+-- 投放管理 子菜单：链接配置 与 投放链接
+-- 插入位置：父菜单 menu_id = 3000 （投放管理）
+insert into sys_menu values(3001, '链接配置', 3000, 1, 'link-config', 'launch/LinkConfig/index', '', '', 1, 0, 'C', '0', '0', 'launch:linkConfig:list', 'LinkOutlined', 'admin', sysdate(), '', null, '链接配置菜单');
+insert into sys_menu values(3002, '投放链接', 3000, 2, 'launch-link', 'launch/LaunchLink/index', '', '', 1, 0, 'C', '0', '0', 'launch:launchLink:list', 'LinkOutlined', 'admin', sysdate(), '', null, '投放链接菜单');
 
 -- 三级菜单
 insert into sys_menu values('500',  '操作日志', '108', '1', 'operlog',    'monitor/operlog/index',    '', '', 1, 0, 'C', '0', '0', 'monitor:operlog:list',    'form',          'admin', sysdate(), '', null, '操作日志菜单');
