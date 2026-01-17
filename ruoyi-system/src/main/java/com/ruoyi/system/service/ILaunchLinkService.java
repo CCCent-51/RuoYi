@@ -58,6 +58,15 @@ public interface ILaunchLinkService
      * @return 结果
      */
     int deleteLaunchLinkById(Long id);
+
+    /**
+     * 检查 linkId 是否存在（排除自身）
+     *
+     * @param linkId 待检查的 linkId
+     * @param excludeId 排除的主键 id，可为 null
+     * @return true 如果存在且不是 excludeId
+     */
+    boolean checkLinkIdExists(String linkId, Long excludeId);
 }
 
 

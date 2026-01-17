@@ -64,8 +64,12 @@ public class LaunchLinkController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody LaunchLink launchLink)
     {
+        // 检查 linkId 是否重复
+        if (launchLinkService.checkLinkIdExists(launchLink.getLinkId(), null))
+        {
+            return AjaxResult.error("链接ID重复，请更换");
+        }
         launchLink.setCreateBy(getUsername());
-        // 设置秒级时间戳（创建时间和更新时间相同）
         long now = System.currentTimeMillis() / 1000;
         launchLink.setCreateTimeUnix(now);
         launchLink.setUpdateTimeUnix(now);
@@ -80,6 +84,11 @@ public class LaunchLinkController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody LaunchLink launchLink)
     {
+        // 检查 linkId 是否重复（排除自身）
+        if (launchLinkService.checkLinkIdExists(launchLink.getLinkId(), launchLink.getId()))
+        {
+            return AjaxResult.error("链接ID重复，请更换");
+        }
         launchLink.setUpdateBy(getUsername());
         launchLink.setUpdateTimeUnix(System.currentTimeMillis() / 1000);
         return toAjax(launchLinkService.updateLaunchLink(launchLink));

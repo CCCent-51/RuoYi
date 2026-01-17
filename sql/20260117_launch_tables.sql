@@ -7,7 +7,7 @@ create table link_config (
   link_config_id      bigint(20)    not null auto_increment    comment '链接配置ID（自增主键）',
   title               varchar(200)  default ''                 comment '配置标题',
   ratio               int(11)       default 0                  comment '比例（整数）',
-  package_filter      varchar(1000) default ''                 comment '屏蔽包名，逗号分隔',
+  package_filter      varchar(2000) default ''                 comment '屏蔽包名，逗号分隔',
   condition_content   varchar(1000) default ''                 comment '配置条件内容，保存为 JSON 字符串，长度不超过1000',
   remark              varchar(2000) default null               comment '备注',
   create_by           varchar(64)   default ''                 comment '创建者',

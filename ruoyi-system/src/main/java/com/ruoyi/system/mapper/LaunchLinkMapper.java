@@ -58,6 +58,14 @@ public interface LaunchLinkMapper
      * @return 结果
      */
     int deleteLaunchLinkByIds(Long[] ids);
+
+    /**
+     * 根据 linkId 查询投放链接（精确匹配）
+     *
+     * @param linkId 链接ID
+     * @return LaunchLink 或 null
+     */
+    LaunchLink selectLaunchLinkByLinkId(String linkId);
 }
 
 
