@@ -98,7 +98,7 @@ export default {
 // 赛博深色 (theme-cyber)
 .theme-cyber {
   --nav-bg: #09090B; --nav-text: #bc13fe; --app-main-bg: #000000;
-  --card-bg: #121212; --card-border: #bc13fe33; --text-main: #ddd6fe; --text-title: #bc13fe;
+  --card-bg: #121212; --card-border: #bc13fe33; --text-main: #765ef4; --text-title: #bc13fe;
 }
 
 // 深邃之黑 (theme-dark)
@@ -199,7 +199,7 @@ export default {
   .el-input__inner, .el-textarea__inner {
     background-color: rgba(255, 255, 255, 0.05) !important;
     border-color: var(--card-border) !important;
-    color: #fff !important;
+    color: #0095ff !important;
   }
 
   // 面包屑颜色自动切换

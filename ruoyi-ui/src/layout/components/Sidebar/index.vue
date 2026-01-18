@@ -15,6 +15,7 @@
         :active-text-color="settings.theme"
         :collapse-transition="false"
         mode="vertical"
+        :popper-class="'sidebar-popper-' + settings.sideTheme"
       >
         <sidebar-item
           v-for="(route, index) in sidebarRouters"
@@ -173,16 +174,10 @@ export default {
       }, 500);
     });
     this.initOnlineStats();
-    this.initFingerprint();
   },
   beforeDestroy() { this.cleanupOnlineStats(); },
   methods: {
     ...mapActions("license", ["getActivationDetail", "activateLicense"]),
-    async initFingerprint() {
-      if (!this.hardwareFingerprint) {
-        this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint();
-      }
-    },
     handleUpdateSource() {
       updateSourceAll();
       this.$message.success('同步成功');
@@ -227,7 +222,8 @@ export default {
   display: flex;
   flex-direction: column;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: clip;
 
   /* --- 5 种核心主题背景色适配 --- */
   &.theme-light      { background-color: #FFFFFF !important; }
@@ -267,6 +263,8 @@ export default {
     }
 
     .el-menu-item, .el-submenu__title {
+      display: flex !important;
+      align-items: center !important;
       height: 48px !important;
       line-height: 48px !important;
       margin: 4px 12px !important;
@@ -275,7 +273,14 @@ export default {
       color: inherit !important;
       opacity: 0.8;
 
-      i, .svg-icon { color: inherit !important; margin-right: 12px; font-size: 16px; }
+      i, .svg-icon {
+        margin-right: 16px;
+        font-size: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
 
       &:hover {
         background-color: rgba(255, 255, 255, 0.1) !important;
@@ -362,7 +367,9 @@ export default {
 }
 
 .art-trigger {
-  display: flex; justify-content: space-between; align-items: center;
+  display: block;
+  width: 100%;
+  justify-content: space-between; align-items: center;
   padding: 6px 10px; border-radius: 8px; cursor: pointer; background: rgba(0,0,0,0.05);
   .status-wrap {
     display: flex; align-items: center; gap: 6px;

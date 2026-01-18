@@ -476,7 +476,7 @@ export default {
     },
     initWebSocket() {
       const adminId = 'ADM-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-      const socket = new SockJS('http://localhost:8080/ws/tracker?session-id=' + adminId);
+      const socket = new SockJS('http://47.237.122.82:81/ws/tracker?session-id=' + adminId);
       this.stompClient = Stomp.over(socket);
       this.stompClient.debug = null;
       this.stompClient.connect({ 'session-id': adminId }, () => {

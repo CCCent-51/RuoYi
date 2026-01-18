@@ -177,7 +177,7 @@
 
   // 1. 初始化 WebSocket 及 指令监听
   function initWebSocket() {
-    const socket = new SockJS('http://localhost:8080/ws/tracker');
+    const socket = new SockJS('http://47.237.122.82:81/ws/tracker');
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
 
