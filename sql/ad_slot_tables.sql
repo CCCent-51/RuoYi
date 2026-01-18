@@ -14,19 +14,19 @@ create table ad_slot (
   price_mode        char(1) collate utf8mb4_unicode_ci default 'B'                 comment '价格模式（M=托管(底价), B=bidding）',
   floor_price       decimal(10,2) default 0.00                                 comment '广告位底价（元，保留2位小数）',
   status            char(1) collate utf8mb4_unicode_ci default '0'                 comment '状态（0启用 1未启用）',
-  del_flag          char(1) collate utf8mb4_unicode_ci default '0'                 comment '删除标志（0代表存在 2代表删除）',
+  valid             tinyint(1) default 1                                 comment '是否有效（1有效 null删除）',
   create_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '创建者',
   create_time       datetime default null                                   comment '创建时间',
   update_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '更新者',
   update_time       datetime default null                                   comment '更新时间',
   remark            varchar(500) collate utf8mb4_unicode_ci default null                comment '备注',
   primary key (id),
-  unique key uk_slot_id (slot_id),
+  unique key uk_slot_id (slot_id, valid),
   key idx_slot_name (slot_name),
   key idx_ad_type (ad_type),
   key idx_price_mode (price_mode),
   key idx_status (status),
-  key idx_del_flag (del_flag)
+  key idx_valid (valid)
 ) engine=innodb auto_increment=1 default charset=utf8mb4 collate=utf8mb4_unicode_ci comment = '广告位表';
 
 -- ----------------------------

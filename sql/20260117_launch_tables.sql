@@ -14,7 +14,7 @@ create table link_config (
   create_time_unix    int(11)       default 0                  comment '创建时间（秒级时间戳）',
   update_by           varchar(64)   default ''                 comment '更新者',
   update_time_unix    int(11)       default 0                  comment '更新时间（秒级时间戳）',
-  del_flag            char(1)       default '0'                comment '删除标志（0存在 2删除）',
+  valid               tinyint(1)    default 1                   comment '是否有效（1有效 null删除）',
   primary key (link_config_id)
 ) engine=innodb comment = '链接配置表';
 
@@ -31,9 +31,9 @@ create table launch_link (
   create_time_unix    int(11)       default 0                  comment '创建时间（秒级时间戳）',
   update_by           varchar(64)   default ''                 comment '更新者',
   update_time_unix    int(11)       default 0                  comment '更新时间（秒级时间戳）',
-  del_flag            char(1)       default '0'                comment '删除标志（0存在 2删除）',
+  valid               tinyint(1)    default 1                   comment '是否有效（1有效 null删除）',
   primary key (id),
-  unique key uk_launch_link_linkid (link_id),
+  unique key uk_launch_link_linkid (link_id, valid),
   key idx_launch_link_config (link_config_id)
 ) engine=innodb comment = '投放链接表';
 

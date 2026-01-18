@@ -7,7 +7,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <resultMap type="AdOrderConfig" id="AdOrderConfigResult">
         <result property="id"            column="id"            />
         <result property="configName"   column="config_name"  />
-        <result property="delFlag"      column="del_flag"     />
+        <result property="valid"      column="valid"     />
         <result property="createBy"     column="create_by"    />
         <result property="createTime"   column="create_time"  />
         <result property="updateBy"    column="update_by"    />
@@ -16,36 +16,36 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectAdOrderConfigVo">
-        select id, config_name, del_flag, create_by, create_time, update_by, update_time, remark 
+        select id, config_name, valid, create_by, create_time, update_by, update_time, remark 
         from ad_order_config
     </sql>
     
     <select id="selectAdOrderConfigById" parameterType="Long" resultMap="AdOrderConfigResult">
         <include refid="selectAdOrderConfigVo"/>
-        where id = #{id} and del_flag = '0'
+        where id = #{id} and valid = 1
     </select>
     
     <select id="selectAdOrderConfigList" parameterType="AdOrderConfig" resultMap="AdOrderConfigResult">
         <include refid="selectAdOrderConfigVo"/>
         <where>
+            valid = 1
             <if test="configName != null and configName != ''">
                 AND config_name like concat('%', #{configName}, '%')
             </if>
-            AND del_flag = '0'
         </where>
         order by create_time desc
     </select>
 
     <select id="selectMinIdConfig" resultMap="AdOrderConfigResult">
         <include refid="selectAdOrderConfigVo"/>
-        where del_flag = '0'
+        where valid = 1
         order by id asc
         limit 1
     </select>
 
     <select id="selectTop3MinIdConfigs" resultMap="AdOrderConfigResult">
         <include refid="selectAdOrderConfigVo"/>
-        where del_flag = '0'
+        where valid = 1
         order by id asc
         limit 3
     </select>
@@ -53,13 +53,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <insert id="insertAdOrderConfig" parameterType="AdOrderConfig" useGeneratedKeys="true" keyProperty="id">
         insert into ad_order_config (
             <if test="configName != null and configName != ''">config_name, </if>
-            <if test="delFlag != null and delFlag != ''">del_flag, </if>
+            <if test="valid != null">valid, </if>
             <if test="remark != null and remark != ''">remark, </if>
             <if test="createBy != null and createBy != ''">create_by, </if>
             create_time
         )values(
             <if test="configName != null and configName != ''">#{configName}, </if>
-            <if test="delFlag != null and delFlag != ''">#{delFlag}, </if>
+            <if test="valid != null">#{valid}, </if>
             <if test="remark != null and remark != ''">#{remark}, </if>
             <if test="createBy != null and createBy != ''">#{createBy}, </if>
             sysdate()
@@ -70,23 +70,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         update ad_order_config 
         <set>
             <if test="configName != null and configName != ''">config_name = #{configName}, </if>
-            <if test="delFlag != null and delFlag != ''">del_flag = #{delFlag}, </if>
+            <if test="valid != null">valid = #{valid}, </if>
             <if test="remark != null">remark = #{remark}, </if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
             update_time = sysdate()
         </set>
-        where id = #{id}
+        where id = #{id} and valid = 1
     </update>
     
     <update id="deleteAdOrderConfigById" parameterType="Long">
-        update ad_order_config set del_flag = '2' where id = #{id}
+        update ad_order_config set valid = null where id = #{id} and valid = 1
     </update>
-    
+
     <update id="deleteAdOrderConfigByIds" parameterType="Long">
-        update ad_order_config set del_flag = '2' where id in 
+        update ad_order_config set valid = null where id in
         <foreach item="id" collection="array" open="(" separator="," close=")">
             #{id}
         </foreach>
+        and valid = 1
     </update>
     
 </mapper>

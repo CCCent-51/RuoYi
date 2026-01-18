@@ -44,8 +44,8 @@ public class AdLevel extends BaseEntity
     @Excel(name = "代码位ID列表")
     private String slotIds;
 
-    /** 删除标志（0代表存在 2代表删除） */
-    private String delFlag;
+    /** 是否有效（1有效 null删除） */
+    private Integer valid;
 
     public void setId(Long id) 
     {
@@ -117,14 +117,14 @@ public class AdLevel extends BaseEntity
         return slotIds;
     }
 
-    public void setDelFlag(String delFlag) 
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
-    public String getDelFlag() 
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
     @Override
@@ -137,7 +137,7 @@ public class AdLevel extends BaseEntity
             .append("slotPrice", getSlotPrice())
             .append("levelOrder", getLevelOrder())
             .append("slotIds", getSlotIds())
-            .append("delFlag", getDelFlag())
+            .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

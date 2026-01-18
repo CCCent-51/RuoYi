@@ -22,8 +22,8 @@ public class AdOrderConfig extends BaseEntity
     @Excel(name = "配置名称")
     private String configName;
 
-    /** 删除标志（0代表存在 2代表删除） */
-    private String delFlag;
+    /** 是否有效（1有效 null删除） */
+    private Integer valid;
 
     public void setId(Long id) 
     {
@@ -45,14 +45,14 @@ public class AdOrderConfig extends BaseEntity
         return configName;
     }
 
-    public void setDelFlag(String delFlag) 
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
-    public String getDelFlag() 
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
     @Override
@@ -60,7 +60,7 @@ public class AdOrderConfig extends BaseEntity
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("id", getId())
             .append("configName", getConfigName())
-            .append("delFlag", getDelFlag())
+            .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

@@ -39,9 +39,9 @@ public class MaterialPool extends BaseEntity
     @Excel(name = "素材地址")
     private String materialUrl;
 
-    /** 删除标志（0代表存在 2代表删除） */
-    @ApiModelProperty("删除标志（0代表存在 2代表删除）")
-    private String delFlag;
+    /** 是否有效（1有效 null删除） */
+    @ApiModelProperty("是否有效（1有效 null删除）")
+    private Integer valid;
 
     public void setMaterialId(Integer materialId) 
     {
@@ -83,14 +83,14 @@ public class MaterialPool extends BaseEntity
         return materialUrl;
     }
 
-    public void setDelFlag(String delFlag) 
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
-    public String getDelFlag() 
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
     @Override
@@ -100,7 +100,7 @@ public class MaterialPool extends BaseEntity
             .append("title", getTitle())
             .append("materialType", getMaterialType())
             .append("materialUrl", getMaterialUrl())
-            .append("delFlag", getDelFlag())
+            .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

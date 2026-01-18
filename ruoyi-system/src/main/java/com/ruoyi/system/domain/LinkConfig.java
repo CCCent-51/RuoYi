@@ -56,8 +56,8 @@ public class LinkConfig extends BaseEntity
     /** 更新时间（秒级时间戳） */
     private Long updateTimeUnix;
 
-    /** 删除标志 */
-    private String delFlag;
+    /** 是否有效 */
+    private Integer valid;
 
     public void setLinkConfigId(Long linkConfigId)
     {
@@ -151,14 +151,14 @@ public class LinkConfig extends BaseEntity
         return remark;
     }
 
-    public void setDelFlag(String delFlag)
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
-    public String getDelFlag()
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
     public Long getCreateTimeUnix()
@@ -190,7 +190,7 @@ public class LinkConfig extends BaseEntity
             .append("packageFilter", getPackageFilter())
             .append("conditionContent", getConditionContent())
             .append("remark", getRemark())
-            .append("delFlag", getDelFlag())
+            .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTimeUnix", getCreateTimeUnix())
             .append("updateBy", getUpdateBy())

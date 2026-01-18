@@ -11,7 +11,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="packageFilter" column="package_filter" />
         <result property="conditionContent" column="condition_content" />
         <result property="remark" column="remark" />
-        <result property="delFlag" column="del_flag" />
+        <result property="valid" column="valid" />
         <result property="createBy" column="create_by" />
         <result property="createTimeUnix" column="create_time_unix" />
         <result property="updateBy" column="update_by" />
@@ -19,32 +19,32 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectLinkConfigVo">
-        select link_config_id, title, ratio, package_filter, condition_content, remark, del_flag, create_by, create_time_unix, update_by, update_time_unix
+        select link_config_id, title, ratio, package_filter, condition_content, remark, valid, create_by, create_time_unix, update_by, update_time_unix
         from link_config
     </sql>
 
     <select id="selectLinkConfigById" parameterType="Long" resultMap="LinkConfigResult">
         <include refid="selectLinkConfigVo"/>
-        where link_config_id = #{linkConfigId} and del_flag = '0'
+        where link_config_id = #{linkConfigId} and valid = 1
     </select>
 
     <select id="selectLinkConfigList" parameterType="LinkConfig" resultMap="LinkConfigResult">
         <include refid="selectLinkConfigVo"/>
         <where>
+            valid = 1
             <if test="title != null and title != ''">
                 AND title like concat('%', #{title}, '%')
             </if>
             <if test="linkConfigId != null">
                 AND link_config_id = #{linkConfigId}
             </if>
-            AND del_flag = '0'
         </where>
         order by update_time_unix desc
     </select>
 
     <select id="selectMinIdConfig" resultMap="LinkConfigResult">
         <include refid="selectLinkConfigVo"/>
-        where del_flag = '0'
+        where valid = 1
         order by link_config_id asc
         limit 1
     </select>
@@ -80,18 +80,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
             update_time_unix = #{updateTimeUnix}
         </set>
-        where link_config_id = #{linkConfigId}
+        where link_config_id = #{linkConfigId} and valid = 1
     </update>
 
     <update id="deleteLinkConfigById" parameterType="Long">
-        update link_config set del_flag = '2' where link_config_id = #{linkConfigId}
+        update link_config set valid = null where link_config_id = #{linkConfigId} and valid = 1
     </update>
 
     <update id="deleteLinkConfigByIds" parameterType="Long">
-        update link_config set del_flag = '2' where link_config_id in
+        update link_config set valid = null where link_config_id in
         <foreach item="id" collection="array" open="(" separator="," close=")">
             #{id}
         </foreach>
+        and valid = 1
     </update>
 
 </mapper>

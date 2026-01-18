@@ -68,7 +68,7 @@ public class AdLevelController extends BaseController
             return AjaxResult.error("该配置下层级" + adLevel.getLevelOrder() + "已存在，不允许重复");
         }
         adLevel.setCreateBy(getUsername());
-        adLevel.setDelFlag("0");
+        adLevel.setValid(1);
         return toAjax(adLevelService.insertAdLevel(adLevel));
     }
 

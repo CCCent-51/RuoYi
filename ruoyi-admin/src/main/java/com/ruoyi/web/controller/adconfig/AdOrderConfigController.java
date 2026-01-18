@@ -65,7 +65,7 @@ public class AdOrderConfigController extends BaseController
     public AjaxResult add(@RequestBody AdOrderConfig adOrderConfig)
     {
         adOrderConfig.setCreateBy(getUsername());
-        adOrderConfig.setDelFlag("0");
+        adOrderConfig.setValid(1);
         return toAjax(adOrderConfigService.insertAdOrderConfig(adOrderConfig));
     }
 

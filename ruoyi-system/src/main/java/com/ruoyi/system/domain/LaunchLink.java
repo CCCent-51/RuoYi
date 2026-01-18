@@ -38,8 +38,8 @@ public class LaunchLink extends BaseEntity
     @Excel(name = "备注")
     private String remark;
 
-    /** 删除标志 */
-    private String delFlag;
+    /** 是否有效 */
+    private Integer valid;
 
     public void setId(Long id)
     {
@@ -101,14 +101,14 @@ public class LaunchLink extends BaseEntity
         return remark;
     }
 
-    public void setDelFlag(String delFlag)
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
-    public String getDelFlag()
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
     /** 创建时间（秒级时间戳） */
@@ -146,7 +146,7 @@ public class LaunchLink extends BaseEntity
             .append("hapUrl", getHapUrl())
             .append("linkConfigId", getLinkConfigId())
             .append("remark", getRemark())
-            .append("delFlag", getDelFlag())
+            .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("createTimeUnix", getCreateTimeUnix())

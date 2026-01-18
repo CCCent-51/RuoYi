@@ -44,9 +44,9 @@ public class MaterialConfigVO extends BaseEntity
     @ApiModelProperty("状态（0正常 1停用）")
     private String status;
 
-    /** 删除标志（0代表存在 2代表删除） */
-    @ApiModelProperty("删除标志（0代表存在 2代表删除）")
-    private String delFlag;
+    /** 是否有效（1有效 null删除） */
+    @ApiModelProperty("是否有效（1有效 null删除）")
+    private Integer valid;
 
     /** 背景图片列表 */
     @ApiModelProperty("背景图片列表")
@@ -75,7 +75,7 @@ public class MaterialConfigVO extends BaseEntity
             this.manufacturer = config.getManufacturer();
             this.channel = config.getChannel();
             this.status = config.getStatus();
-            this.delFlag = config.getDelFlag();
+            this.valid = config.getValid();
             this.setCreateBy(config.getCreateBy());
             this.setCreateTime(config.getCreateTime());
             this.setUpdateBy(config.getUpdateBy());
@@ -158,14 +158,14 @@ public class MaterialConfigVO extends BaseEntity
         this.status = status;
     }
 
-    public String getDelFlag()
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
-    public void setDelFlag(String delFlag)
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
     public List<MaterialPool> getBackgroundMaterials()
@@ -199,7 +199,7 @@ public class MaterialConfigVO extends BaseEntity
         sb.append(", manufacturer='").append(manufacturer).append('\'');
         sb.append(", channel='").append(channel).append('\'');
         sb.append(", status='").append(status).append('\'');
-        sb.append(", delFlag='").append(delFlag).append('\'');
+        sb.append(", valid=").append(valid);
         sb.append(", createBy='").append(getCreateBy()).append('\'');
         sb.append(", createTime=").append(getCreateTime());
         sb.append(", updateBy='").append(getUpdateBy()).append('\'');

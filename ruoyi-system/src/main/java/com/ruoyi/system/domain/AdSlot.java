@@ -44,8 +44,8 @@ public class AdSlot extends BaseEntity
     @Excel(name = "状态", readConverterExp = "0=启用,1=未启用")
     private String status;
 
-    /** 删除标志（0代表存在 2代表删除） */
-    private String delFlag;
+    /** 是否有效（1有效 null删除） */
+    private Integer valid;
 
     public void setId(Long id) 
     {
@@ -117,14 +117,14 @@ public class AdSlot extends BaseEntity
         return status;
     }
 
-    public void setDelFlag(String delFlag) 
+    public void setValid(Integer valid)
     {
-        this.delFlag = delFlag;
+        this.valid = valid;
     }
 
-    public String getDelFlag() 
+    public Integer getValid()
     {
-        return delFlag;
+        return valid;
     }
 
     @Override
@@ -137,7 +137,7 @@ public class AdSlot extends BaseEntity
             .append("priceMode", getPriceMode())
             .append("floorPrice", getFloorPrice())
             .append("status", getStatus())
-            .append("delFlag", getDelFlag())
+            .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

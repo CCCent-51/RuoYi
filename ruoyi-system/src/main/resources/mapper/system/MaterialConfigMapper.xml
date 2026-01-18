@@ -11,7 +11,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="manufacturer"   column="manufacturer"    />
         <result property="channel"        column="channel"         />
         <result property="status"         column="status"          />
-        <result property="delFlag"        column="del_flag"        />
+        <result property="valid"        column="valid"        />
         <result property="createBy"       column="create_by"       />
         <result property="createTime"     column="create_time"     />
         <result property="updateBy"       column="update_by"       />
@@ -20,18 +20,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectMaterialConfigVo">
-        select config_id, package_type, package_name, manufacturer, channel, status, del_flag, create_by, create_time, update_by, update_time, remark 
+        select config_id, package_type, package_name, manufacturer, channel, status, valid, create_by, create_time, update_by, update_time, remark 
         from material_config
     </sql>
     
     <select id="selectMaterialConfigByConfigId" parameterType="Integer" resultMap="MaterialConfigResult">
         <include refid="selectMaterialConfigVo"/>
-        where config_id = #{configId}
+        where config_id = #{configId} and valid = 1
     </select>
     
     <select id="selectMaterialConfigList" parameterType="MaterialConfig" resultMap="MaterialConfigResult">
         <include refid="selectMaterialConfigVo"/>
         <where>
+            valid = 1
             <if test="packageType != null and packageType != ''">
                 AND package_type = #{packageType}
             </if>
@@ -47,7 +48,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null and status != ''">
                 AND status = #{status}
             </if>
-            AND del_flag = '0'
         </where>
         order by create_time desc
     </select>
@@ -59,7 +59,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="manufacturer != null">manufacturer, </if>
             <if test="channel != null and channel != ''">channel, </if>
             <if test="status != null and status != ''">status, </if>
-            <if test="delFlag != null and delFlag != ''">del_flag, </if>
+            <if test="valid != null">valid, </if>
             <if test="remark != null and remark != ''">remark,</if>
             <if test="createBy != null and createBy != ''">create_by,</if>
             create_time
@@ -69,7 +69,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="manufacturer != null">#{manufacturer}, </if>
             <if test="channel != null and channel != ''">#{channel}, </if>
             <if test="status != null and status != ''">#{status}, </if>
-            <if test="delFlag != null and delFlag != ''">#{delFlag}, </if>
+            <if test="valid != null">#{valid}, </if>
             <if test="remark != null and remark != ''">#{remark},</if>
             <if test="createBy != null and createBy != ''">#{createBy},</if>
             sysdate()
@@ -84,28 +84,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="manufacturer != null">manufacturer = #{manufacturer}, </if>
             <if test="channel != null and channel != ''">channel = #{channel}, </if>
             <if test="status != null and status != ''">status = #{status}, </if>
-            <if test="delFlag != null and delFlag != ''">del_flag = #{delFlag}, </if>
+            <if test="valid != null">valid = #{valid}, </if>
             <if test="remark != null">remark = #{remark}, </if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
             update_time = sysdate()
         </set>
-        where config_id = #{configId}
+        where config_id = #{configId} and valid = 1
     </update>
     
     <update id="deleteMaterialConfigByConfigId" parameterType="Integer">
-        update material_config set del_flag = '2' where config_id = #{configId}
+        update material_config set valid = null where config_id = #{configId} and valid = 1
     </update>
-    
+
     <update id="deleteMaterialConfigByConfigIds" parameterType="Integer">
-        update material_config set del_flag = '2' where config_id in
+        update material_config set valid = null where config_id in
         <foreach item="configId" collection="array" open="(" separator="," close=")">
             #{configId}
         </foreach>
+        and valid = 1
     </update>
 
     <select id="selectMaterialConfigForOpenApi" resultMap="MaterialConfigResult">
         <include refid="selectMaterialConfigVo"/>
         <where>
+            valid = 1
             <if test="packageName != null and packageName != ''">
                 AND package_name = #{packageName}
             </if>
@@ -113,7 +115,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 AND manufacturer = #{manufacturer}
             </if>
             AND status = '0'
-            AND del_flag = '0'
         </where>
         order by config_id asc
         limit 1

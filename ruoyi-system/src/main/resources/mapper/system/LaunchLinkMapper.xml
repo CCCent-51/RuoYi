@@ -11,7 +11,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="hapUrl" column="hap_url" />
         <result property="linkConfigId" column="link_config_id" />
         <result property="remark" column="remark" />
-        <result property="delFlag" column="del_flag" />
+        <result property="valid" column="valid" />
         <result property="createBy" column="create_by" />
         <result property="createTimeUnix" column="create_time_unix" />
         <result property="updateBy" column="update_by" />
@@ -19,29 +19,29 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectLaunchLinkVo">
-        select id, link_id, detection_url, hap_url, link_config_id, remark, del_flag, create_by, create_time_unix, update_by, update_time_unix
+        select id, link_id, detection_url, hap_url, link_config_id, remark, valid, create_by, create_time_unix, update_by, update_time_unix
         from launch_link
     </sql>
 
     <select id="selectLaunchLinkById" parameterType="Long" resultMap="LaunchLinkResult">
         <include refid="selectLaunchLinkVo"/>
-        where id = #{id} and del_flag = '0'
+        where id = #{id} and valid = 1
     </select>
 
     <select id="selectLaunchLinkList" parameterType="LaunchLink" resultMap="LaunchLinkResult">
         <include refid="selectLaunchLinkVo"/>
         <where>
+            valid = 1
             <if test="linkId != null and linkId != ''">
                 AND link_id = #{linkId}
             </if>
-            AND del_flag = '0'
         </where>
         order by update_time_unix desc
     </select>
 
     <select id="selectLaunchLinkByLinkId" parameterType="String" resultMap="LaunchLinkResult">
         <include refid="selectLaunchLinkVo"/>
-        where link_id = #{linkId} and del_flag = '0'
+        where link_id = #{linkId} and valid = 1
         limit 1
     </select>
 
@@ -76,18 +76,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
             update_time_unix = #{updateTimeUnix}
         </set>
-        where id = #{id}
+        where id = #{id} and valid = 1
     </update>
 
     <update id="deleteLaunchLinkById" parameterType="Long">
-        update launch_link set del_flag = '2' where id = #{id}
+        update launch_link set valid = null where id = #{id} and valid = 1
     </update>
 
     <update id="deleteLaunchLinkByIds" parameterType="Long">
-        update launch_link set del_flag = '2' where id in
+        update launch_link set valid = null where id in
         <foreach item="id" collection="array" open="(" separator="," close=")">
             #{id}
         </foreach>
+        and valid = 1
     </update>
 
 </mapper>

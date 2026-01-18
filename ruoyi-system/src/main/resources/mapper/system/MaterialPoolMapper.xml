@@ -9,7 +9,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="title"          column="title"           />
         <result property="materialType"   column="material_type"   />
         <result property="materialUrl"    column="material_url"    />
-        <result property="delFlag"        column="del_flag"        />
+        <result property="valid"        column="valid"        />
         <result property="createBy"       column="create_by"       />
         <result property="createTime"     column="create_time"     />
         <result property="updateBy"       column="update_by"       />
@@ -18,30 +18,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectMaterialPoolVo">
-        select material_id, title, material_type, material_url, del_flag, create_by, create_time, update_by, update_time, remark 
+        select material_id, title, material_type, material_url, valid, create_by, create_time, update_by, update_time, remark 
         from material_pool
     </sql>
     
     <select id="selectMaterialPoolByMaterialId" parameterType="Integer" resultMap="MaterialPoolResult">
         <include refid="selectMaterialPoolVo"/>
-        where material_id = #{materialId}
+        where material_id = #{materialId} and valid = 1
     </select>
     
     <select id="selectMaterialPoolByTitle" parameterType="String" resultMap="MaterialPoolResult">
         <include refid="selectMaterialPoolVo"/>
-        where title = #{title} and del_flag = '0' limit 1
+        where title = #{title} and valid = 1 limit 1
     </select>
     
     <select id="selectMaterialPoolList" parameterType="MaterialPool" resultMap="MaterialPoolResult">
         <include refid="selectMaterialPoolVo"/>
         <where>
+            valid = 1
             <if test="title != null and title != ''">
                 AND title like concat('%', #{title}, '%')
             </if>
             <if test="materialType != null and materialType != ''">
                 AND material_type = #{materialType}
             </if>
-            AND del_flag = '0'
         </where>
         order by create_time desc
     </select>
@@ -51,7 +51,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null and title != ''">title, </if>
             <if test="materialType != null and materialType != ''">material_type, </if>
             <if test="materialUrl != null and materialUrl != ''">material_url, </if>
-            <if test="delFlag != null and delFlag != ''">del_flag, </if>
+            <if test="valid != null">valid, </if>
             <if test="remark != null and remark != ''">remark,</if>
             <if test="createBy != null and createBy != ''">create_by,</if>
             create_time
@@ -59,7 +59,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null and title != ''">#{title}, </if>
             <if test="materialType != null and materialType != ''">#{materialType}, </if>
             <if test="materialUrl != null and materialUrl != ''">#{materialUrl}, </if>
-            <if test="delFlag != null and delFlag != ''">#{delFlag}, </if>
+            <if test="valid != null">#{valid}, </if>
             <if test="remark != null and remark != ''">#{remark},</if>
             <if test="createBy != null and createBy != ''">#{createBy},</if>
             sysdate()
@@ -72,23 +72,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null and title != ''">title = #{title}, </if>
             <if test="materialType != null and materialType != ''">material_type = #{materialType}, </if>
             <if test="materialUrl != null and materialUrl != ''">material_url = #{materialUrl}, </if>
-            <if test="delFlag != null and delFlag != ''">del_flag = #{delFlag}, </if>
+            <if test="valid != null">valid = #{valid}, </if>
             <if test="remark != null">remark = #{remark}, </if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
             update_time = sysdate()
         </set>
-        where material_id = #{materialId}
+        where material_id = #{materialId} and valid = 1
     </update>
     
     <update id="deleteMaterialPoolByMaterialId" parameterType="Integer">
-        update material_pool set del_flag = '2' where material_id = #{materialId}
+        update material_pool set valid = null where material_id = #{materialId} and valid = 1
     </update>
-    
+
     <update id="deleteMaterialPoolByMaterialIds" parameterType="Integer">
-        update material_pool set del_flag = '2' where material_id in 
+        update material_pool set valid = null where material_id in
         <foreach item="materialId" collection="array" open="(" separator="," close=")">
             #{materialId}
         </foreach>
+        and valid = 1
     </update>
     
 </mapper>

@@ -9,7 +9,7 @@ drop table if exists ad_order_config;
 create table ad_order_config (
   id                bigint(20) not null auto_increment    comment '主键ID（自增）',
   config_name       varchar(100) collate utf8mb4_unicode_ci not null                   comment '配置名称',
-  del_flag          char(1) collate utf8mb4_unicode_ci default '0'                 comment '删除标志（0代表存在 2代表删除）',
+  valid             tinyint(1) default 1                                 comment '是否有效（1有效 null删除）',
   create_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '创建者',
   create_time       datetime default null                                   comment '创建时间',
   update_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '更新者',
@@ -17,7 +17,7 @@ create table ad_order_config (
   remark            varchar(500) collate utf8mb4_unicode_ci default null                comment '备注',
   primary key (id),
   key idx_config_name (config_name),
-  key idx_del_flag (del_flag)
+  key idx_valid (valid)
 ) engine=innodb auto_increment=1 default charset=utf8mb4 collate=utf8mb4_unicode_ci comment = '广告顺序配置表';
 
 -- ----------------------------
@@ -32,7 +32,7 @@ create table ad_level (
   slot_price        decimal(10,2) default 0.00            comment '代码位价格（保留两位小数）',
   level_order       int(4) not null                        comment '代码位层级（同一配置下不能重复）',
   slot_ids          varchar(200) collate utf8mb4_unicode_ci not null                   comment '代码位ID列表（英文逗号分隔，如：1001,1002,1003）',
-  del_flag          char(1) collate utf8mb4_unicode_ci default '0'                 comment '删除标志（0代表存在 2代表删除）',
+  valid             tinyint(1) default 1                                 comment '是否有效（1有效 null删除）',
   create_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '创建者',
   create_time       datetime default null                                   comment '创建时间',
   update_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '更新者',
@@ -40,8 +40,8 @@ create table ad_level (
   primary key (id),
   key idx_config_id (config_id),
   key idx_level_order (level_order),
-  key idx_del_flag (del_flag),
-  unique key uk_config_level (config_id, level_order)
+  key idx_valid (valid),
+  unique key uk_config_level (config_id, level_order, valid)
 ) engine=innodb auto_increment=1 default charset=utf8mb4 collate=utf8mb4_unicode_ci comment = '广告层级表';
 
 -- ----------------------------

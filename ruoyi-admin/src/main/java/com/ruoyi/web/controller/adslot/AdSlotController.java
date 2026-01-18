@@ -71,7 +71,7 @@ public class AdSlotController extends BaseController
             return AjaxResult.error("广告位ID已存在，不允许重复");
         }
         adSlot.setCreateBy(getUsername());
-        adSlot.setDelFlag("0");
+        adSlot.setValid(1);
         return toAjax(adSlotService.insertAdSlot(adSlot));
     }
 
