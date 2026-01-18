@@ -31,7 +31,7 @@ create table ad_level (
   slot_type         char(1) collate utf8mb4_unicode_ci not null                   comment '代码位类型（N:原生，后续可扩展）',
   slot_price        decimal(10,2) default 0.00            comment '代码位价格（保留两位小数）',
   level_order       int(4) not null                        comment '代码位层级（同一配置下不能重复）',
-  slot_ids          varchar(200) collate utf8mb4_unicode_ci not null                   comment '代码位ID列表（英文逗号分隔，如：1001,1002,1003）',
+  ad_slot_ids       varchar(500) collate utf8mb4_unicode_ci not null                   comment '广告位ID列表（英文逗号分隔，绑定ad_slot表的ad_slot_id）',
   valid             tinyint(1) default 1                                 comment '是否有效（1有效 null删除）',
   create_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '创建者',
   create_time       datetime default null                                   comment '创建时间',

@@ -7,7 +7,7 @@ declare namespace API {
   interface AdOrderConfig {
     id?: number; // 主键ID（自增，编辑时不可修改）
     configName?: string; // 配置名称
-    delFlag?: string; // 删除标志
+    valid?: number; // 是否有效（1有效 null删除）
     createBy?: string; // 创建人（列表显示，编辑页面不展示）
     createTime?: string; // 创建时间（列表显示，编辑页面不展示）
     updateBy?: string; // 修改人（列表显示，编辑页面不展示）
@@ -38,8 +38,8 @@ declare namespace API {
     slotType?: string; // 代码位类型（N:原生）
     slotPrice?: number; // 代码位价格（保留两位小数）
     levelOrder?: number; // 代码位层级（同一配置下不能重复）
-    slotIds?: string; // 代码位ID列表（英文逗号分隔，如：1001,1002,1003）
-    delFlag?: string; // 删除标志
+    adSlotIds?: string; // 广告位ID列表（英文逗号分隔，绑定ad_slot表的ad_slot_id）
+    valid?: number; // 是否有效（1有效 null删除）
     createBy?: string; // 创建人（列表显示，编辑页面不展示）
     createTime?: string; // 创建时间（列表显示，编辑页面不展示）
     updateBy?: string; // 修改人（列表显示，编辑页面不展示）

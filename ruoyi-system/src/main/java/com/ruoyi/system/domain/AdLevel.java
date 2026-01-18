@@ -40,9 +40,9 @@ public class AdLevel extends BaseEntity
     @Excel(name = "代码位层级", cellType = ColumnType.NUMERIC)
     private Integer levelOrder;
 
-    /** 代码位ID列表（英文逗号分隔，如：1001,1002,1003） */
-    @Excel(name = "代码位ID列表")
-    private String slotIds;
+    /** 广告位ID列表（英文逗号分隔，绑定ad_slot表的ad_slot_id） */
+    @Excel(name = "广告位ID列表")
+    private String adSlotIds;
 
     /** 是否有效（1有效 null删除） */
     private Integer valid;
@@ -107,14 +107,14 @@ public class AdLevel extends BaseEntity
         return levelOrder;
     }
 
-    public void setSlotIds(String slotIds) 
+    public void setAdSlotIds(String adSlotIds)
     {
-        this.slotIds = slotIds;
+        this.adSlotIds = adSlotIds;
     }
 
-    public String getSlotIds() 
+    public String getAdSlotIds()
     {
-        return slotIds;
+        return adSlotIds;
     }
 
     public void setValid(Integer valid)
@@ -136,7 +136,7 @@ public class AdLevel extends BaseEntity
             .append("slotType", getSlotType())
             .append("slotPrice", getSlotPrice())
             .append("levelOrder", getLevelOrder())
-            .append("slotIds", getSlotIds())
+            .append("adSlotIds", getAdSlotIds())
             .append("valid", getValid())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())

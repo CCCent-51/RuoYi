@@ -13,19 +13,19 @@ public interface AdSlotMapper
 {
     /**
      * 查询广告位
-     * 
-     * @param id 主键ID
+     *
+     * @param adSlotId 广告位ID
      * @return 广告位信息
      */
-    AdSlot selectAdSlotById(Long id);
+    AdSlot selectAdSlotByAdSlotId(Long adSlotId);
 
     /**
      * 查询广告位
-     * 
-     * @param slotId 广告位ID
+     *
+     * @param adnSlotId 联盟广告位ID
      * @return 广告位信息
      */
-    AdSlot selectAdSlotBySlotId(Long slotId);
+    AdSlot selectAdSlotByAdnSlotId(String adnSlotId);
 
     /**
      * 查询广告位列表

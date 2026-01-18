@@ -5,8 +5,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 <mapper namespace="com.ruoyi.system.mapper.AdSlotMapper">
     
     <resultMap type="AdSlot" id="AdSlotResult">
-        <result property="id"            column="id"            />
-        <result property="slotId"         column="slot_id"       />
+        <result property="adSlotId"      column="ad_slot_id"    />
+        <result property="adnSlotId"     column="adn_slot_id"   />
         <result property="slotName"       column="slot_name"     />
         <result property="adType"         column="ad_type"       />
         <result property="priceMode"      column="price_mode"    />
@@ -21,29 +21,32 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectAdSlotVo">
-        select id, slot_id, slot_name, ad_type, price_mode, floor_price, status, valid, create_by, create_time, update_by, update_time, remark 
+        select ad_slot_id, adn_slot_id, slot_name, ad_type, price_mode, floor_price, status, valid, create_by, create_time, update_by, update_time, remark 
         from ad_slot
     </sql>
     
-    <select id="selectAdSlotById" parameterType="Long" resultMap="AdSlotResult">
+    <select id="selectAdSlotByAdSlotId" parameterType="Long" resultMap="AdSlotResult">
         <include refid="selectAdSlotVo"/>
-        where id = #{id} and valid = 1
+        where ad_slot_id = #{adSlotId} and valid = 1
     </select>
-    
-    <select id="selectAdSlotBySlotId" parameterType="Long" resultMap="AdSlotResult">
+
+    <select id="selectAdSlotByAdnSlotId" parameterType="String" resultMap="AdSlotResult">
         <include refid="selectAdSlotVo"/>
-        where slot_id = #{slotId} and valid = 1 limit 1
+        where adn_slot_id = #{adnSlotId} and valid = 1 limit 1
     </select>
     
     <select id="selectAdSlotList" parameterType="AdSlot" resultMap="AdSlotResult">
         <include refid="selectAdSlotVo"/>
         <where>
             valid = 1
+            <if test="adSlotIds != null and adSlotIds != ''">
+                AND FIND_IN_SET(ad_slot_id, #{adSlotIds})
+            </if>
             <if test="slotName != null and slotName != ''">
                 AND slot_name like concat('%', #{slotName}, '%')
             </if>
-            <if test="slotId != null">
-                AND slot_id = #{slotId}
+            <if test="adnSlotId != null and adnSlotId != ''">
+                AND adn_slot_id = #{adnSlotId}
             </if>
             <if test="adType != null and adType != ''">
                 AND ad_type = #{adType}
@@ -58,9 +61,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by create_time desc
     </select>
     
-    <insert id="insertAdSlot" parameterType="AdSlot" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertAdSlot" parameterType="AdSlot" useGeneratedKeys="true" keyProperty="adSlotId">
         insert into ad_slot (
-            <if test="slotId != null">slot_id, </if>
+            <if test="adnSlotId != null and adnSlotId != ''">adn_slot_id, </if>
             <if test="slotName != null and slotName != ''">slot_name, </if>
             <if test="adType != null and adType != ''">ad_type, </if>
             <if test="priceMode != null and priceMode != ''">price_mode, </if>
@@ -71,7 +74,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="createBy != null and createBy != ''">create_by, </if>
             create_time
         )values(
-            <if test="slotId != null">#{slotId}, </if>
+            <if test="adnSlotId != null and adnSlotId != ''">#{adnSlotId}, </if>
             <if test="slotName != null and slotName != ''">#{slotName}, </if>
             <if test="adType != null and adType != ''">#{adType}, </if>
             <if test="priceMode != null and priceMode != ''">#{priceMode}, </if>
@@ -87,7 +90,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="updateAdSlot" parameterType="AdSlot">
         update ad_slot 
         <set>
-            <if test="slotId != null">slot_id = #{slotId}, </if>
+            <if test="adnSlotId != null and adnSlotId != ''">adn_slot_id = #{adnSlotId}, </if>
             <if test="slotName != null and slotName != ''">slot_name = #{slotName}, </if>
             <if test="adType != null and adType != ''">ad_type = #{adType}, </if>
             <if test="priceMode != null and priceMode != ''">price_mode = #{priceMode}, </if>
@@ -98,15 +101,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
             update_time = sysdate()
         </set>
-        where id = #{id} and valid = 1
+        where ad_slot_id = #{adSlotId} and valid = 1
     </update>
     
     <update id="deleteAdSlotById" parameterType="Long">
-        update ad_slot set valid = null where id = #{id} and valid = 1
+        update ad_slot set valid = null where ad_slot_id = #{id} and valid = 1
     </update>
 
     <update id="deleteAdSlotByIds" parameterType="Long">
-        update ad_slot set valid = null where id in
+        update ad_slot set valid = null where ad_slot_id in
         <foreach item="id" collection="array" open="(" separator="," close=")">
             #{id}
         </foreach>

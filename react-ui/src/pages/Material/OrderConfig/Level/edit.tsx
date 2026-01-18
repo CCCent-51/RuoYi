@@ -22,17 +22,17 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   useEffect(() => {
     if (props.updateModalVisible) {
       form.resetFields();
-      // 处理slotIds回显：将英文逗号分隔的字符串转换为数组（slotId数组）
-      const slotIdsArray = props.values.slotIds 
-        ? props.values.slotIds.split(',').map(id => Number(id.trim())).filter(id => !isNaN(id))
+      // 处理adSlotIds回显：将英文逗号分隔的字符串转换为数组（adSlotId数组）
+      const adSlotIdsArray = props.values.adSlotIds
+        ? props.values.adSlotIds.split(',').map(id => Number(id.trim())).filter(id => !isNaN(id))
         : [];
       form.setFieldsValue({
         ...props.values,
-        slotIds: slotIdsArray,
+        adSlotIds: adSlotIdsArray,
       });
       // 如果有已选中的广告位ID，加载对应的选项
-      if (slotIdsArray.length > 0) {
-        loadSlotOptionsForIds(slotIdsArray);
+      if (adSlotIdsArray.length > 0) {
+        loadAdSlotOptionsForIds(adSlotIdsArray);
       } else {
         // 如果没有选中的ID，加载默认列表
         loadSlotOptions();
@@ -41,42 +41,42 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   }, [props.updateModalVisible, props.values]);
 
   // 加载广告位选项（用于已选中的slotId）
-  const loadSlotOptionsForIds = async (slotIds: number[]) => {
+  const loadAdSlotOptionsForIds = async (adSlotIds: number[]) => {
     setLoading(true);
     try {
       // 先加载已选中的广告位
       const selectedSlots: API.AdSlot[] = [];
-      for (const slotId of slotIds) {
+      for (const adSlotId of adSlotIds) {
         try {
-          const resp = await getAdSlotList({ slotId, pageNum: 1, pageSize: 1 });
-          if (resp.code === 200 && resp.rows && resp.rows.length > 0) {
-            selectedSlots.push(resp.rows[0]);
+          const resp = await getAdSlot({ adSlotId });
+          if (resp.code === 200 && resp.data) {
+            selectedSlots.push(resp.data);
           }
         } catch (error) {
           // 忽略单个查询失败
         }
       }
-      
+
       // 再加载所有广告位列表（用于搜索）
       const allResp = await searchAdSlots({});
       const allSlots = allResp.code === 200 && allResp.rows ? allResp.rows : [];
-      
+
       // 合并已选中的和所有广告位，去重
       const slotMap = new Map<number, API.AdSlot>();
       selectedSlots.forEach(slot => {
-        if (slot.slotId) {
-          slotMap.set(slot.slotId, slot);
+        if (slot.adSlotId) {
+          slotMap.set(slot.adSlotId, slot);
         }
       });
       allSlots.forEach(slot => {
-        if (slot.slotId && !slotMap.has(slot.slotId)) {
-          slotMap.set(slot.slotId, slot);
+        if (slot.adSlotId && !slotMap.has(slot.adSlotId)) {
+          slotMap.set(slot.adSlotId, slot);
         }
       });
-      
+
       const options = Array.from(slotMap.values()).map(slot => ({
-        label: `${slot.slotId} - ${slot.slotName}`,
-        value: slot.slotId!,
+        label: `${slot.adSlotId} - ${slot.slotName}`,
+        value: slot.adSlotId!,
       }));
       setSlotOptions(options);
     } catch (error) {
@@ -93,8 +93,8 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
       const resp = await searchAdSlots({});
       if (resp.code === 200 && resp.rows) {
         const options = resp.rows.map(slot => ({
-          label: `${slot.slotId} - ${slot.slotName}`,
-          value: slot.slotId!,
+          label: `${slot.adSlotId} - ${slot.slotName}`,
+          value: slot.adSlotId!,
         }));
         setSlotOptions(options);
       }
@@ -116,8 +116,8 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
       const resp = await searchAdSlots({ keyword: value });
       if (resp.code === 200 && resp.rows) {
         const options = resp.rows.map(slot => ({
-          label: `${slot.slotId} - ${slot.slotName}`,
-          value: slot.slotId!,
+          label: `${slot.adSlotId} - ${slot.slotName}`,
+          value: slot.adSlotId!,
         }));
         setSlotOptions(options);
       }
@@ -143,13 +143,13 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
       <ProForm
         form={form}
         onFinish={async (values) => {
-          // 将slotIds数组转换为英文逗号分隔的字符串（slotId数组）
-          const slotIds = Array.isArray(values.slotIds) 
-            ? values.slotIds.join(',')
+          // 将adSlotIds数组转换为英文逗号分隔的字符串（adSlotId数组）
+          const adSlotIds = Array.isArray(values.adSlotIds)
+            ? values.adSlotIds.join(',')
             : '';
           await props.onSubmit({
             ...values,
-            slotIds,
+            adSlotIds,
             configId: props.configId,
           });
           form.resetFields();
@@ -221,8 +221,8 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           tooltip="同一配置下的层级不能重复"
         />
         <ProForm.Item
-          name="slotIds"
-          label="代码位ID"
+          name="adSlotIds"
+          label="广告位ID"
           rules={[{ required: true, message: '请选择代码位ID' }]}
         >
           <Select

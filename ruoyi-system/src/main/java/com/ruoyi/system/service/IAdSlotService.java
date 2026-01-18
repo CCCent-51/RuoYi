@@ -21,11 +21,11 @@ public interface IAdSlotService
 
     /**
      * 查询广告位
-     * 
-     * @param slotId 广告位ID
+     *
+     * @param adnSlotId 联盟广告位ID
      * @return 广告位信息
      */
-    AdSlot selectAdSlotBySlotId(Long slotId);
+    AdSlot selectAdSlotByAdnSlotId(String adnSlotId);
 
     /**
      * 查询广告位列表
@@ -68,12 +68,12 @@ public interface IAdSlotService
     int deleteAdSlotById(Long id);
 
     /**
-     * 检查广告位ID是否已存在（用于唯一性验证）
-     * 
-     * @param slotId 广告位ID
+     * 检查联盟广告位ID是否已存在（用于唯一性验证）
+     *
+     * @param adnSlotId 联盟广告位ID
      * @param excludeId 排除的主键ID（用于修改时排除自身）
      * @return 如果已存在返回true，否则返回false
      */
-    boolean checkSlotIdExists(Long slotId, Long excludeId);
+    boolean checkAdnSlotIdExists(String adnSlotId, Long excludeId);
 }
 

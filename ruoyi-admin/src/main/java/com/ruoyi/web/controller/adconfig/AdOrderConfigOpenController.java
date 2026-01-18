@@ -124,13 +124,13 @@ public class AdOrderConfigOpenController extends BaseController
             return result;
         }
 
-        // 解析每个层级的代码位ID列表
+        // 解析每个层级的广告位ID列表
         List<String[]> levelSlots = new ArrayList<>();
         for (AdLevel level : levels)
         {
-            if (level.getSlotIds() != null && !level.getSlotIds().trim().isEmpty())
+            if (level.getAdSlotIds() != null && !level.getAdSlotIds().trim().isEmpty())
             {
-                String[] slots = level.getSlotIds().split(",");
+                String[] slots = level.getAdSlotIds().split(",");
                 levelSlots.add(slots);
             }
         }

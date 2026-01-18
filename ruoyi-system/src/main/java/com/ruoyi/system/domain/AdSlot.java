@@ -17,12 +17,13 @@ public class AdSlot extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
-    /** 主键ID */
-    private Long id;
-
-    /** 广告位ID（业务标识，唯一键） */
+    /** 广告位ID */
     @Excel(name = "广告位ID", cellType = ColumnType.NUMERIC)
-    private Long slotId;
+    private Long adSlotId;
+
+    /** 联盟广告位ID */
+    @Excel(name = "联盟广告位ID")
+    private String adnSlotId;
 
     /** 广告位名称 */
     @Excel(name = "广告位名称")
@@ -46,25 +47,28 @@ public class AdSlot extends BaseEntity
 
     /** 是否有效（1有效 null删除） */
     private Integer valid;
+    
+    /** 用于查询的广告位ID列表（英文逗号分隔） */
+    private String adSlotIds;
 
-    public void setId(Long id) 
+    public void setAdSlotId(Long adSlotId)
     {
-        this.id = id;
+        this.adSlotId = adSlotId;
     }
 
-    public Long getId() 
+    public Long getAdSlotId()
     {
-        return id;
+        return adSlotId;
     }
 
-    public void setSlotId(Long slotId) 
+    public void setAdnSlotId(String adnSlotId)
     {
-        this.slotId = slotId;
+        this.adnSlotId = adnSlotId;
     }
 
-    public Long getSlotId() 
+    public String getAdnSlotId()
     {
-        return slotId;
+        return adnSlotId;
     }
 
     public void setSlotName(String slotName) 
@@ -127,11 +131,21 @@ public class AdSlot extends BaseEntity
         return valid;
     }
 
+    public void setAdSlotIds(String adSlotIds)
+    {
+        this.adSlotIds = adSlotIds;
+    }
+
+    public String getAdSlotIds()
+    {
+        return adSlotIds;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
-            .append("id", getId())
-            .append("slotId", getSlotId())
+            .append("adSlotId", getAdSlotId())
+            .append("adnSlotId", getAdnSlotId())
             .append("slotName", getSlotName())
             .append("adType", getAdType())
             .append("priceMode", getPriceMode())

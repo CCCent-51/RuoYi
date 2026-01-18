@@ -19,37 +19,35 @@ const AdLevelList: React.FC = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [currentRow, setCurrentRow] = useState<API.AdLevel>();
   const actionRef = useRef<ActionType>();
-  const [slotIdsDisplayMap, setSlotIdsDisplayMap] = useState<Record<number, string>>({});
+  const [adSlotIdsDisplayMap, setAdSlotIdsDisplayMap] = useState<Record<number, string>>({});
 
   /**
-   * 格式化代码位ID与名称显示
-   * slotIds存储的是slotId（业务ID），需要通过列表接口查询
+   * 格式化广告位ID与名称显示
+   * adSlotIds存储的是adSlotId（系统内部ID），需要通过列表接口查询
    */
-  const formatSlotIdsDisplay = async (slotIds?: string): Promise<string> => {
-    if (!slotIds) return '-';
-    const ids = slotIds.split(',').filter(id => id.trim());
+  const formatAdSlotIdsDisplay = async (adSlotIds?: string): Promise<string> => {
+    if (!adSlotIds) return '-';
+    const ids = adSlotIds.split(',').filter(id => id.trim());
     const displays: string[] = [];
     
-    // 批量查询所有广告位
     try {
+      // 批量精确查询指定的 adSlotId 列表，避免拉取所有广告位
       const allSlots: Record<number, API.AdSlot> = {};
-      
-      // 获取所有广告位（可能需要分页获取，这里先获取前100条）
-      const resp = await getAdSlotList({ pageNum: 1, pageSize: 100 });
+      const resp = await getAdSlotList({ pageNum: 1, pageSize: ids.length, adSlotIds: ids.join(',') });
       if (resp.code === 200 && resp.rows) {
         resp.rows.forEach(slot => {
-          if (slot.slotId) {
-            allSlots[slot.slotId] = slot;
+          if (slot.adSlotId) {
+            allSlots[slot.adSlotId] = slot;
           }
         });
       }
-      
-      // 根据slotId匹配并格式化显示
+
+      // 根据adSlotId匹配并格式化显示（显示 adSlotId【slotName】）
       for (const id of ids) {
-        const slotIdNum = Number(id.trim());
-        if (!isNaN(slotIdNum) && allSlots[slotIdNum]) {
-          const slot = allSlots[slotIdNum];
-          displays.push(`${slot.slotId}【${slot.slotName}】`);
+        const adSlotIdNum = Number(id.trim());
+        if (!isNaN(adSlotIdNum) && allSlots[adSlotIdNum]) {
+          const slot = allSlots[adSlotIdNum];
+          displays.push(`${slot.adSlotId}【${slot.slotName}】`);
         } else {
           displays.push(id.trim());
         }
@@ -156,12 +154,12 @@ const AdLevelList: React.FC = () => {
       valueType: 'digit',
     },
     {
-      title: '代码位ID与名称',
-      dataIndex: 'slotIds',
+      title: '广告位ID与名称',
+      dataIndex: 'adSlotIds',
       valueType: 'text',
       ellipsis: true,
       render: (_, record) => {
-        const displayText = slotIdsDisplayMap[record.id!] || record.slotIds || '-';
+        const displayText = adSlotIdsDisplayMap[record.id!] || record.adSlotIds || '-';
         return (
           <Tooltip title={displayText}>
             <span>{displayText}</span>
@@ -257,14 +255,14 @@ const AdLevelList: React.FC = () => {
             // 异步处理所有层级的slotIds显示
             await Promise.all(
               levels.map(async (level) => {
-                if (level.id && level.slotIds) {
-                  const display = await formatSlotIdsDisplay(level.slotIds);
+                if (level.id && level.adSlotIds) {
+                  const display = await formatAdSlotIdsDisplay(level.adSlotIds);
                   displayMap[level.id] = display;
                 }
               })
             );
             
-            setSlotIdsDisplayMap(displayMap);
+            setAdSlotIdsDisplayMap(displayMap);
             
             return {
               data: levels,

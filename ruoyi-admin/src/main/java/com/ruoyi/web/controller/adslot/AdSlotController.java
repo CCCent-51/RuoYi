@@ -39,8 +39,12 @@ public class AdSlotController extends BaseController
      */
     @ApiOperation("查询广告位列表")
     @GetMapping("/list")
-    public TableDataInfo list(AdSlot adSlot)
+    public TableDataInfo list(AdSlot adSlot, @org.springframework.web.bind.annotation.RequestParam(value = "adSlotIds", required = false) String adSlotIds)
     {
+        // 支持通过请求参数 adSlotIds 传入逗号分隔的 adSlotId 列表进行精确查询
+        if (adSlotIds != null && !adSlotIds.isEmpty()) {
+            adSlot.setAdSlotIds(adSlotIds);
+        }
         startPage();
         List<AdSlot> list = adSlotService.selectAdSlotList(adSlot);
         return getDataTable(list);
@@ -65,10 +69,10 @@ public class AdSlotController extends BaseController
     public AjaxResult add(@RequestBody AdSlot adSlot)
     {
         logger.debug("AdSlotController.add received AdSlot: {}", adSlot);
-        // 验证广告位ID是否已存在
-        if (adSlotService.checkSlotIdExists(adSlot.getSlotId(), null))
+        // 验证联盟广告位ID是否已存在
+        if (adSlotService.checkAdnSlotIdExists(adSlot.getAdnSlotId(), null))
         {
-            return AjaxResult.error("广告位ID已存在，不允许重复");
+            return AjaxResult.error("联盟广告位ID已存在，不允许重复");
         }
         adSlot.setCreateBy(getUsername());
         adSlot.setValid(1);
@@ -84,10 +88,10 @@ public class AdSlotController extends BaseController
     public AjaxResult edit(@RequestBody AdSlot adSlot)
     {
         logger.debug("AdSlotController.edit received AdSlot: {}", adSlot);
-        // 验证广告位ID是否已存在（排除自身）
-        if (adSlotService.checkSlotIdExists(adSlot.getSlotId(), adSlot.getId()))
+        // 验证联盟广告位ID是否已存在（排除自身）
+        if (adSlotService.checkAdnSlotIdExists(adSlot.getAdnSlotId(), adSlot.getAdSlotId()))
         {
-            return AjaxResult.error("广告位ID已存在，不允许重复");
+            return AjaxResult.error("联盟广告位ID已存在，不允许重复");
         }
         adSlot.setUpdateBy(getUsername());
         return toAjax(adSlotService.updateAdSlot(adSlot));

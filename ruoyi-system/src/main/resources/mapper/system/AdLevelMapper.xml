@@ -11,7 +11,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="slotType"      column="slot_type"     />
         <result property="slotPrice"     column="slot_price"    />
         <result property="levelOrder"    column="level_order"   />
-        <result property="slotIds"       column="slot_ids"      />
+        <result property="adSlotIds"       column="ad_slot_ids"      />
         <result property="valid"       column="valid"      />
         <result property="createBy"     column="create_by"      />
         <result property="createTime"   column="create_time"    />
@@ -20,7 +20,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectAdLevelVo">
-        select id, config_id, manufacturer, slot_type, slot_price, level_order, slot_ids, valid, create_by, create_time, update_by, update_time 
+        select id, config_id, manufacturer, slot_type, slot_price, level_order, ad_slot_ids, valid, create_by, create_time, update_by, update_time 
         from ad_level
     </sql>
     
@@ -73,7 +73,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="slotType != null and slotType != ''">slot_type, </if>
             <if test="slotPrice != null">slot_price, </if>
             <if test="levelOrder != null">level_order, </if>
-            <if test="slotIds != null and slotIds != ''">slot_ids, </if>
+            <if test="adSlotIds != null and adSlotIds != ''">ad_slot_ids, </if>
             <if test="valid != null">valid, </if>
             <if test="createBy != null and createBy != ''">create_by, </if>
             create_time
@@ -83,7 +83,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="slotType != null and slotType != ''">#{slotType}, </if>
             <if test="slotPrice != null">#{slotPrice}, </if>
             <if test="levelOrder != null">#{levelOrder}, </if>
-            <if test="slotIds != null and slotIds != ''">#{slotIds}, </if>
+            <if test="adSlotIds != null and adSlotIds != ''">#{adSlotIds}, </if>
             <if test="valid != null">#{valid}, </if>
             <if test="createBy != null and createBy != ''">#{createBy}, </if>
             sysdate()
@@ -98,7 +98,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="slotType != null and slotType != ''">slot_type = #{slotType}, </if>
             <if test="slotPrice != null">slot_price = #{slotPrice}, </if>
             <if test="levelOrder != null">level_order = #{levelOrder}, </if>
-            <if test="slotIds != null and slotIds != ''">slot_ids = #{slotIds}, </if>
+            <if test="adSlotIds != null and adSlotIds != ''">ad_slot_ids = #{adSlotIds}, </if>
             <if test="valid != null">valid = #{valid}, </if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy}, </if>
             update_time = sysdate()

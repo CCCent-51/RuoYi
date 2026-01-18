@@ -9,7 +9,7 @@ declare namespace API {
     title?: string;
     materialType?: string; // 0=背景，1=弹窗
     materialUrl?: string;
-    delFlag?: string;
+    valid?: number;
     createBy?: string;
     createTime?: string;
     updateBy?: string;

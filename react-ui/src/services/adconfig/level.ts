@@ -89,7 +89,7 @@ export async function searchAdSlots(
   },
   options?: { [key: string]: any },
 ) {
-  // 如果keyword是数字，尝试作为slotId查询；否则作为slotName模糊查询
+  // 如果keyword是数字，尝试作为adSlotId精确查询；否则作为slotName模糊查询
   const isNumeric = params.keyword && !isNaN(Number(params.keyword));
   return request<API.AdSlotPageResult>('/api/adslot/list', {
     method: 'GET',
@@ -100,7 +100,7 @@ export async function searchAdSlots(
       pageNum: 1,
       pageSize: 50,
       slotName: isNumeric ? undefined : params.keyword, // 如果是数字，不传slotName
-      slotId: isNumeric ? Number(params.keyword) : undefined, // 如果是数字，作为slotId查询
+      adSlotIds: isNumeric ? params.keyword : undefined, // 如果是数字，作为 adSlotIds 精确查询（单个 id 也可）
     },
     ...(options || {}),
   });

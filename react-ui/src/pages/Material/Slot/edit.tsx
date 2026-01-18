@@ -24,7 +24,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
 
   return (
     <Modal
-      title={props.values.id ? '编辑广告位' : '新建广告位'}
+      title={props.values.adSlotId || props.values.id ? '编辑广告位' : '新建广告位'}
       width={640}
       open={props.updateModalVisible}
       onCancel={() => {
@@ -61,15 +61,27 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
             tooltip="主键ID不可编辑"
           />
         )}
-        <ProFormDigit
-          name="slotId"
-          label="广告位ID"
+        {props.values.adSlotId && (
+          <ProFormText
+            name="adSlotId"
+            label="广告位ID"
+            disabled
+            tooltip="广告位ID（数据库自增主键）不可编辑"
+          />
+        )}
+        {/* always include adSlotId in form submission (hidden when not editing) */}
+        <ProFormText
+          name="adSlotId"
+          hidden
+        />
+        <ProFormText
+          name="adnSlotId"
+          label="联盟广告位ID"
           rules={[
-            { required: true, message: '请输入广告位ID' },
-            { type: 'number', min: 1, message: '广告位ID必须大于0' },
+            { required: true, message: '请输入联盟广告位ID' },
           ]}
-          placeholder="请输入广告位ID（唯一标识）"
-          tooltip="广告位ID为业务标识，必须唯一"
+          placeholder="请输入联盟广告位ID（唯一标识）"
+          tooltip="联盟广告位ID为外部平台业务标识，需保证唯一"
         />
         <ProFormText
           name="slotName"

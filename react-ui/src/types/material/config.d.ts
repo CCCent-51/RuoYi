@@ -11,7 +11,7 @@ declare namespace API {
     manufacturer?: number;
     channel?: string;
     status?: string;
-    delFlag?: string;
+    valid?: number;
     createBy?: string;
     createTime?: string;
     updateBy?: string;

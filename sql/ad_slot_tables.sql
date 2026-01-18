@@ -7,8 +7,8 @@
 -- ----------------------------
 drop table if exists ad_slot;
 create table ad_slot (
-  id                bigint(20) not null auto_increment    comment '主键ID（自增）',
-  slot_id           bigint(20) not null                   comment '广告位ID（唯一键，业务标识）',
+  ad_slot_id        bigint(20) not null auto_increment    comment '广告位ID',
+  adn_slot_id       varchar(100) not null                comment '联盟广告位ID',
   slot_name         varchar(100) collate utf8mb4_unicode_ci not null                   comment '广告位名称',
   ad_type           char(1) collate utf8mb4_unicode_ci not null                   comment '广告类型（B:Banner，N:信息流广告，S:开屏广告，R:激励视频广告，I:插屏广告，M:互推盒子广告）',
   price_mode        char(1) collate utf8mb4_unicode_ci default 'B'                 comment '价格模式（M=托管(底价), B=bidding）',
@@ -20,8 +20,8 @@ create table ad_slot (
   update_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '更新者',
   update_time       datetime default null                                   comment '更新时间',
   remark            varchar(500) collate utf8mb4_unicode_ci default null                comment '备注',
-  primary key (id),
-  unique key uk_slot_id (slot_id, valid),
+  primary key (ad_slot_id),
+  unique key uk_adn_slot_id (adn_slot_id, valid),
   key idx_slot_name (slot_name),
   key idx_ad_type (ad_type),
   key idx_price_mode (price_mode),

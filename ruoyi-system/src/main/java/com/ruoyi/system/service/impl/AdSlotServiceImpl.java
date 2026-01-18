@@ -28,19 +28,19 @@ public class AdSlotServiceImpl implements IAdSlotService
     @Override
     public AdSlot selectAdSlotById(Long id)
     {
-        return adSlotMapper.selectAdSlotById(id);
+        return adSlotMapper.selectAdSlotByAdSlotId(id);
     }
 
     /**
      * 查询广告位
-     * 
-     * @param slotId 广告位ID
+     *
+     * @param adnSlotId 联盟广告位ID
      * @return 广告位信息
      */
     @Override
-    public AdSlot selectAdSlotBySlotId(Long slotId)
+    public AdSlot selectAdSlotByAdnSlotId(String adnSlotId)
     {
-        return adSlotMapper.selectAdSlotBySlotId(slotId);
+        return adSlotMapper.selectAdSlotByAdnSlotId(adnSlotId);
     }
 
     /**
@@ -104,22 +104,22 @@ public class AdSlotServiceImpl implements IAdSlotService
     }
 
     /**
-     * 检查广告位ID是否已存在（用于验证唯一性）
-     * 
-     * @param slotId 广告位ID
+     * 检查联盟广告位ID是否已存在（用于验证唯一性）
+     *
+     * @param adnSlotId 联盟广告位ID
      * @param excludeId 排除的主键ID（用于更新时排除自身）
      * @return 如果已存在返回true，否则返回false
      */
     @Override
-    public boolean checkSlotIdExists(Long slotId, Long excludeId)
+    public boolean checkAdnSlotIdExists(String adnSlotId, Long excludeId)
     {
-        AdSlot existing = adSlotMapper.selectAdSlotBySlotId(slotId);
+        AdSlot existing = adSlotMapper.selectAdSlotByAdnSlotId(adnSlotId);
         if (existing == null)
         {
             return false;
         }
         // 如果指定了排除的主键ID，且查询到的主键ID与之相同，则不认为是重复
-        if (excludeId != null && existing.getId().equals(excludeId))
+        if (excludeId != null && existing.getAdSlotId().equals(excludeId))
         {
             return false;
         }

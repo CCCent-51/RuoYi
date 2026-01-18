@@ -73,7 +73,7 @@ public class AdOrderConfigOpenControllerTest {
         level1.setId(1L);
         level1.setConfigId(1L);
         level1.setLevelOrder(1);
-        level1.setSlotIds("1001,invalid,1003"); // 包含无效的ID
+        level1.setAdSlotIds("1001,invalid,1003"); // 包含无效的ID
         levelsWithInvalidIds.add(level1);
 
         // 调用排序方法
@@ -97,7 +97,7 @@ public class AdOrderConfigOpenControllerTest {
         level1.setId(1L);
         level1.setConfigId(1L);
         level1.setLevelOrder(1);
-        level1.setSlotIds("1001,1002,1003,1004,1005");
+        level1.setAdSlotIds("1001,1002,1003,1004,1005");
         singleLevel.add(level1);
 
         // 调用排序方法
@@ -123,7 +123,7 @@ public class AdOrderConfigOpenControllerTest {
         level1.setId(1L);
         level1.setConfigId(1L);
         level1.setLevelOrder(1);
-        level1.setSlotIds("1001,1002");
+        level1.setAdSlotIds("1001,1002");
         levels.add(level1);
 
         // 层级2: 4个广告位
@@ -131,7 +131,7 @@ public class AdOrderConfigOpenControllerTest {
         level2.setId(2L);
         level2.setConfigId(1L);
         level2.setLevelOrder(2);
-        level2.setSlotIds("2001,2002,2003,2004");
+        level2.setAdSlotIds("2001,2002,2003,2004");
         levels.add(level2);
 
         // 层级3: 1个广告位
@@ -139,7 +139,7 @@ public class AdOrderConfigOpenControllerTest {
         level3.setId(3L);
         level3.setConfigId(1L);
         level3.setLevelOrder(3);
-        level3.setSlotIds("3001");
+        level3.setAdSlotIds("3001");
         levels.add(level3);
 
         // 调用排序方法
@@ -165,7 +165,7 @@ public class AdOrderConfigOpenControllerTest {
         level1.setId(1L);
         level1.setConfigId(1L);
         level1.setLevelOrder(1);
-        level1.setSlotIds("1001");
+        level1.setAdSlotIds("1001");
         levels.add(level1);
 
         // 层级3 (跳过层级2)
@@ -173,7 +173,7 @@ public class AdOrderConfigOpenControllerTest {
         level3.setId(3L);
         level3.setConfigId(1L);
         level3.setLevelOrder(3);
-        level3.setSlotIds("3001");
+        level3.setAdSlotIds("3001");
         levels.add(level3);
 
         // 调用排序方法
@@ -195,7 +195,7 @@ public class AdOrderConfigOpenControllerTest {
         level1.setId(1L);
         level1.setConfigId(1L);
         level1.setLevelOrder(1);
-        level1.setSlotIds("1001,1002,1003");
+        level1.setAdSlotIds("1001,1002,1003");
         levels.add(level1);
 
         // 层级2 (levelOrder=2): 2001,2002
@@ -203,7 +203,7 @@ public class AdOrderConfigOpenControllerTest {
         level2.setId(2L);
         level2.setConfigId(1L);
         level2.setLevelOrder(2);
-        level2.setSlotIds("2001,2002");
+        level2.setAdSlotIds("2001,2002");
         levels.add(level2);
 
         // 层级3 (levelOrder=3): 3001,3002,3003,3004
@@ -211,7 +211,7 @@ public class AdOrderConfigOpenControllerTest {
         level3.setId(3L);
         level3.setConfigId(1L);
         level3.setLevelOrder(3);
-        level3.setSlotIds("3001,3002,3003,3004");
+        level3.setAdSlotIds("3001,3002,3003,3004");
         levels.add(level3);
 
         return levels;

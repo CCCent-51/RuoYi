@@ -8,7 +8,8 @@ export async function getAdSlotList(
     pageNum?: number;
     pageSize?: number;
     slotName?: string;
-    slotId?: number;
+    adnSlotId?: string;
+    adSlotIds?: string; // 新增：逗号分隔的 adSlotId 列表，用于精确查询
     adType?: string;
     status?: string;
   },
@@ -31,11 +32,11 @@ export async function getAdSlotList(
  */
 export async function getAdSlot(
   params: {
-    id: number;
+    adSlotId: number;
   },
   options?: { [key: string]: any },
 ) {
-  return request<API.AdSlotInfoResult>(`/api/adslot/${params.id}`, {
+  return request<API.AdSlotInfoResult>(`/api/adslot/${params.adSlotId}`, {
     method: 'GET',
     ...(options || {}),
   });

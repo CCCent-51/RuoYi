@@ -23,11 +23,22 @@ const AdSlotList: React.FC = () => {
   const columns: ProColumns<API.AdSlot>[] = [
     {
       title: '广告位ID',
-      dataIndex: 'slotId',
+      dataIndex: 'adSlotId',
       valueType: 'text',
       width: 150,
+      render: (_, record) => record.adSlotId ?? '-',
       renderFormItem: () => {
         return <Input placeholder="请输入广告位ID" />;
+      },
+    },
+    {
+      title: '联盟广告位ID',
+      dataIndex: 'adnSlotId',
+      valueType: 'text',
+      width: 200,
+      render: (_, record) => record.adnSlotId ?? '-',
+      renderFormItem: () => {
+        return <Input placeholder="请输入联盟广告位ID" />;
       },
     },
     {
@@ -150,10 +161,10 @@ const AdSlotList: React.FC = () => {
           type="link"
           key="copy"
           onClick={() => {
-            // 复制逻辑：创建新记录，复制当前记录的所有字段（除了id和slotId）
+            // 复制逻辑：创建新记录，复制当前记录的所有字段（除了id和adSlotId）
             const copyRecord = { ...record };
             delete copyRecord.id;
-            delete copyRecord.slotId; // 复制时需要重新输入slotId
+            delete copyRecord.adSlotId; // 复制时主键自增，不复制adSlotId
             setCurrentRow(copyRecord);
             setModalVisible(true);
           }}
@@ -213,9 +224,13 @@ const AdSlotList: React.FC = () => {
    */
   const handleRemoveOne = async (selectedRow: API.AdSlot) => {
     const hide = message.loading('正在删除');
-    if (!selectedRow || !selectedRow.id) return true;
+    const targetId = selectedRow?.adSlotId ?? selectedRow?.id;
+    if (!selectedRow || !targetId) {
+      hide();
+      return true;
+    }
     try {
-      const resp = await removeAdSlot({ ids: String(selectedRow.id) });
+      const resp = await removeAdSlot({ ids: String(targetId) });
       hide();
       if (resp.code === 200) {
         message.success('删除成功，即将刷新');
@@ -236,7 +251,7 @@ const AdSlotList: React.FC = () => {
       <ProTable<API.AdSlot>
         headerTitle="广告位管理"
         actionRef={actionRef}
-        rowKey="id"
+        rowKey="adSlotId"
         search={{
           labelWidth: 120,
         }}
@@ -257,7 +272,7 @@ const AdSlotList: React.FC = () => {
             pageNum: params.current,
             pageSize: params.pageSize,
             slotName: params.slotName,
-            slotId: params.slotId ? Number(params.slotId) : undefined,
+            adnSlotId: params.adnSlotId || params.adSlotId || params.slotId || undefined,
             adType: params.adType,
             status: params.status,
           });
@@ -277,7 +292,8 @@ const AdSlotList: React.FC = () => {
       <UpdateForm
         onSubmit={async (values) => {
           let success = false;
-          if (values.id) {
+          const isEdit = !!(values.adSlotId || values.id);
+          if (isEdit) {
             // 编辑
             success = await handleUpdate(values);
           } else {
