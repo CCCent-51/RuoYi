@@ -68,7 +68,7 @@ module.exports = {
           deadCodeInjection: true,
           deadCodeInjectionThreshold: 0.4,
           stringArray: true,
-          stringArrayEncoding: 'base64',
+          stringArrayEncoding: ['base64'],
           stringArrayThreshold: 0.75,
           renameGlobals: false,
           unicodeEscapeSequence: false
