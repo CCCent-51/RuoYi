@@ -59,21 +59,19 @@ module.exports = {
     // 2. 仅在生产环境增加混淆插件
     // 这种写法在 Webpack 4 中最稳定，避开了 chainWebpack 的初始化问题
     if (process.env.NODE_ENV === 'production') {
-      configRaw.plugins.push(
-        new WebpackObfuscator({
-          rotate: true,
-          compact: true,
-          controlFlowFlattening: true,
-          controlFlowFlatteningThreshold: 0.75,
-          deadCodeInjection: true,
-          deadCodeInjectionThreshold: 0.4,
-          stringArray: true,
-          stringArrayEncoding: ['base64'],
-          stringArrayThreshold: 0.75,
-          renameGlobals: false,
-          unicodeEscapeSequence: false
-        }, []) // 排除列表
-      )
+      new WebpackObfuscator({
+        rotate: true,
+        compact: true,
+        controlFlowFlattening: true,
+        stringArray: true,
+        stringArrayEncoding: ['base64'],
+        stringArrayThreshold: 0.75,
+        renameGlobals: false,
+      }, [
+        'static/js/chunk-libs.*.js', // 排除第三方库（这里最容易报错且没必要混淆）
+        '*.html',
+        '*.css'
+      ])
     }
     return configRaw
   },
