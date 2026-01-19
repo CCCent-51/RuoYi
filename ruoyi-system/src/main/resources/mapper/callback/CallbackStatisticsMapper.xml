@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CallbackStatisticsMapper">
+
+    <resultMap type="CallbackStatistics" id="CallbackStatisticsResult">
+        <result property="id"                    column="id"                        />
+        <result property="uaLinkId"              column="ua_link_id"                />
+        <result property="uaGroupId"             column="ua_group_id"               />
+        <result property="uaCreativeId"          column="ua_creative_id"            />
+        <result property="callbackDate"          column="callback_date"             />
+        <result property="totalEcpmFen"          column="total_ecpm_fen"            />
+        <result property="callbackCoefficient"   column="callback_coefficient"     />
+        <result property="needCallbackTotal"     column="need_callback_total"      />
+        <result property="callbackedCount"       column="callbacked_count"         />
+        <result property="createTimeUnix"        column="create_time_unix"         />
+        <result property="updateTimeUnix"        column="update_time_unix"         />
+        <result property="valid"                 column="valid"                    />
+    </resultMap>
+
+    <sql id="selectCallbackStatisticsVo">
+        select id, ua_link_id, ua_group_id, ua_creative_id, callback_date, total_ecpm_fen,
+               callback_coefficient, need_callback_total, callbacked_count, create_time_unix,
+               update_time_unix, valid
+        from callback_statistics
+    </sql>
+
+    <select id="selectCallbackStatisticsById" parameterType="Long" resultMap="CallbackStatisticsResult">
+        <include refid="selectCallbackStatisticsVo"/>
+        where id = #{id} and valid = 1
+    </select>
+
+    <select id="selectCallbackStatisticsList" parameterType="CallbackStatistics" resultMap="CallbackStatisticsResult">
+        <include refid="selectCallbackStatisticsVo"/>
+        <where>
+            <if test="valid != null">
+                AND valid = #{valid}
+            </if>
+            <if test="uaLinkId != null and uaLinkId != ''">
+                AND ua_link_id = #{uaLinkId}
+            </if>
+            <if test="uaGroupId != null and uaGroupId != ''">
+                AND ua_group_id = #{uaGroupId}
+            </if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">
+                AND ua_creative_id = #{uaCreativeId}
+            </if>
+            <if test="callbackDate != null">
+                AND callback_date = #{callbackDate}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertCallbackStatistics" parameterType="CallbackStatistics" useGeneratedKeys="true" keyProperty="id">
+        insert into callback_statistics
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="uaLinkId != null and uaLinkId != ''">ua_link_id,</if>
+            <if test="uaGroupId != null and uaGroupId != ''">ua_group_id,</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id,</if>
+            <if test="callbackDate != null">callback_date,</if>
+            <if test="totalEcpmFen != null">total_ecpm_fen,</if>
+            <if test="callbackCoefficient != null">callback_coefficient,</if>
+            <if test="needCallbackTotal != null">need_callback_total,</if>
+            <if test="callbackedCount != null">callbacked_count,</if>
+            <if test="createTimeUnix != null">create_time_unix,</if>
+            <if test="updateTimeUnix != null">update_time_unix,</if>
+            <if test="valid != null">valid,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="uaLinkId != null and uaLinkId != ''">#{uaLinkId},</if>
+            <if test="uaGroupId != null and uaGroupId != ''">#{uaGroupId},</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">#{uaCreativeId},</if>
+            <if test="callbackDate != null">#{callbackDate},</if>
+            <if test="totalEcpmFen != null">#{totalEcpmFen},</if>
+            <if test="callbackCoefficient != null">#{callbackCoefficient},</if>
+            <if test="needCallbackTotal != null">#{needCallbackTotal},</if>
+            <if test="callbackedCount != null">#{callbackedCount},</if>
+            <if test="createTimeUnix != null">#{createTimeUnix},</if>
+            <if test="updateTimeUnix != null">#{updateTimeUnix},</if>
+            <if test="valid != null">#{valid},</if>
+        </trim>
+    </insert>
+
+    <update id="updateCallbackStatistics" parameterType="CallbackStatistics">
+        update callback_statistics
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="uaLinkId != null and uaLinkId != ''">ua_link_id = #{uaLinkId},</if>
+            <if test="uaGroupId != null and uaGroupId != ''">ua_group_id = #{uaGroupId},</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id = #{uaCreativeId},</if>
+            <if test="callbackDate != null">callback_date = #{callbackDate},</if>
+            <if test="totalEcpmFen != null">total_ecpm_fen = #{totalEcpmFen},</if>
+            <if test="callbackCoefficient != null">callback_coefficient = #{callbackCoefficient},</if>
+            <if test="needCallbackTotal != null">need_callback_total = #{needCallbackTotal},</if>
+            <if test="callbackedCount != null">callbacked_count = #{callbackedCount},</if>
+            <if test="createTimeUnix != null">create_time_unix = #{createTimeUnix},</if>
+            <if test="updateTimeUnix != null">update_time_unix = #{updateTimeUnix},</if>
+            <if test="valid != null">valid = #{valid},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCallbackStatisticsById" parameterType="Long">
+        delete from callback_statistics where id = #{id}
+    </delete>
+
+    <delete id="deleteCallbackStatisticsByIds" parameterType="Long">
+        delete from callback_statistics where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

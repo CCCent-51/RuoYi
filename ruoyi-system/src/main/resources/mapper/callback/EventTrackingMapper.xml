@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.EventTrackingMapper">
+
+    <resultMap type="EventTracking" id="EventTrackingResult">
+        <result property="id"                    column="id"                        />
+        <result property="appId"                 column="app_id"                    />
+        <result property="appBundle"             column="app_bundle"                />
+        <result property="appVersion"            column="app_version"               />
+        <result property="qaPlatformVersion"     column="qa_platform_version"      />
+        <result property="engineVersion"         column="engine_version"            />
+        <result property="engineSubVersion"      column="engine_sub_version"       />
+        <result property="deviceId"              column="device_id"                 />
+        <result property="oaid"                  column="oaid"                      />
+        <result property="uuid"                  column="uuid"                      />
+        <result property="deviceBrand"           column="device_brand"              />
+        <result property="deviceModel"           column="device_model"              />
+        <result property="osType"                column="os_type"                   />
+        <result property="osVersion"             column="os_version"                />
+        <result property="network"               column="network"                   />
+        <result property="userIp"                column="user_ip"                   />
+        <result property="cityId"                column="city_id"                   />
+        <result property="countryId"             column="country_id"                />
+        <result property="userType"              column="user_type"                 />
+        <result property="requestId"             column="request_id"                />
+        <result property="eventType"             column="event_type"                />
+        <result property="eventTime"             column="event_time"                />
+        <result property="adConfigId"            column="ad_config_id"              />
+        <result property="adType"                column="ad_type"                   />
+        <result property="adnId"                 column="adn_id"                    />
+        <result property="adnAppId"              column="adn_app_id"                />
+        <result property="adnAdSlotId"           column="adn_ad_slot_id"            />
+        <result property="errorCode"             column="error_code"                />
+        <result property="msg"                   column="msg"                       />
+        <result property="ecpmFen"               column="ecpm_fen"                  />
+        <result property="convertType"           column="convert_type"              />
+        <result property="adButton"              column="ad_button"                 />
+        <result property="adBrand"               column="ad_brand"                  />
+        <result property="sourceBundle"          column="source_bundle"             />
+        <result property="uaChannelId"           column="ua_channel_id"             />
+        <result property="uaLinkId"              column="ua_link_id"                />
+        <result property="uaLandingId"           column="ua_landing_id"             />
+        <result property="uaSiteId"              column="ua_site_id"                />
+        <result property="uaAccountId"           column="ua_account_id"             />
+        <result property="uaPlanId"              column="ua_plan_id"                />
+        <result property="uaGroupId"             column="ua_group_id"               />
+        <result property="uaCreativeId"          column="ua_creative_id"            />
+        <result property="createTimeUnix"        column="create_time_unix"          />
+    </resultMap>
+
+    <sql id="selectEventTrackingVo">
+        select id, app_id, app_bundle, app_version, qa_platform_version, engine_version, engine_sub_version,
+               device_id, oaid, uuid, device_brand, device_model, os_type, os_version, network, user_ip,
+               city_id, country_id, user_type, request_id, event_type, event_time, ad_config_id, ad_type,
+               adn_id, adn_app_id, adn_ad_slot_id, error_code, msg, ecpm_fen, convert_type, ad_button,
+               ad_brand, source_bundle, ua_channel_id, ua_link_id, ua_landing_id, ua_site_id,
+               ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, create_time_unix
+        from event_tracking
+    </sql>
+
+    <select id="selectEventTrackingById" parameterType="Long" resultMap="EventTrackingResult">
+        <include refid="selectEventTrackingVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectEventTrackingList" parameterType="EventTracking" resultMap="EventTrackingResult">
+        <include refid="selectEventTrackingVo"/>
+        <where>
+            <if test="appId != null">
+                AND app_id = #{appId}
+            </if>
+            <if test="appBundle != null and appBundle != ''">
+                AND app_bundle = #{appBundle}
+            </if>
+            <if test="deviceId != null and deviceId != ''">
+                AND device_id = #{deviceId}
+            </if>
+            <if test="eventType != null">
+                AND event_type = #{eventType}
+            </if>
+            <if test="adType != null and adType != ''">
+                AND ad_type = #{adType}
+            </if>
+            <if test="uaLinkId != null and uaLinkId != ''">
+                AND ua_link_id = #{uaLinkId}
+            </if>
+            <if test="createTimeUnix != null">
+                AND create_time_unix = #{createTimeUnix}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertEventTracking" parameterType="EventTracking" useGeneratedKeys="true" keyProperty="id">
+        insert into event_tracking
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="appId != null">app_id,</if>
+            <if test="appBundle != null and appBundle != ''">app_bundle,</if>
+            <if test="appVersion != null and appVersion != ''">app_version,</if>
+            <if test="qaPlatformVersion != null">qa_platform_version,</if>
+            <if test="engineVersion != null and engineVersion != ''">engine_version,</if>
+            <if test="engineSubVersion != null and engineSubVersion != ''">engine_sub_version,</if>
+            <if test="deviceId != null and deviceId != ''">device_id,</if>
+            <if test="oaid != null and oaid != ''">oaid,</if>
+            <if test="uuid != null and uuid != ''">uuid,</if>
+            <if test="deviceBrand != null and deviceBrand != ''">device_brand,</if>
+            <if test="deviceModel != null and deviceModel != ''">device_model,</if>
+            <if test="osType != null and osType != ''">os_type,</if>
+            <if test="osVersion != null and osVersion != ''">os_version,</if>
+            <if test="network != null">network,</if>
+            <if test="userIp != null and userIp != ''">user_ip,</if>
+            <if test="cityId != null">city_id,</if>
+            <if test="countryId != null">country_id,</if>
+            <if test="userType != null">user_type,</if>
+            <if test="requestId != null and requestId != ''">request_id,</if>
+            <if test="eventType != null">event_type,</if>
+            <if test="eventTime != null">event_time,</if>
+            <if test="adConfigId != null">ad_config_id,</if>
+            <if test="adType != null and adType != ''">ad_type,</if>
+            <if test="adnId != null and adnId != ''">adn_id,</if>
+            <if test="adnAppId != null and adnAppId != ''">adn_app_id,</if>
+            <if test="adnAdSlotId != null and adnAdSlotId != ''">adn_ad_slot_id,</if>
+            <if test="errorCode != null and errorCode != ''">error_code,</if>
+            <if test="msg != null and msg != ''">msg,</if>
+            <if test="ecpmFen != null">ecpm_fen,</if>
+            <if test="convertType != null">convert_type,</if>
+            <if test="adButton != null">ad_button,</if>
+            <if test="adBrand != null and adBrand != ''">ad_brand,</if>
+            <if test="sourceBundle != null and sourceBundle != ''">source_bundle,</if>
+            <if test="uaChannelId != null and uaChannelId != ''">ua_channel_id,</if>
+            <if test="uaLinkId != null and uaLinkId != ''">ua_link_id,</if>
+            <if test="uaLandingId != null and uaLandingId != ''">ua_landing_id,</if>
+            <if test="uaSiteId != null and uaSiteId != ''">ua_site_id,</if>
+            <if test="uaAccountId != null and uaAccountId != ''">ua_account_id,</if>
+            <if test="uaPlanId != null and uaPlanId != ''">ua_plan_id,</if>
+            <if test="uaGroupId != null and uaGroupId != ''">ua_group_id,</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id,</if>
+            <if test="createTimeUnix != null">create_time_unix,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="appId != null">#{appId},</if>
+            <if test="appBundle != null and appBundle != ''">#{appBundle},</if>
+            <if test="appVersion != null and appVersion != ''">#{appVersion},</if>
+            <if test="qaPlatformVersion != null">#{qaPlatformVersion},</if>
+            <if test="engineVersion != null and engineVersion != ''">#{engineVersion},</if>
+            <if test="engineSubVersion != null and engineSubVersion != ''">#{engineSubVersion},</if>
+            <if test="deviceId != null and deviceId != ''">#{deviceId},</if>
+            <if test="oaid != null and oaid != ''">#{oaid},</if>
+            <if test="uuid != null and uuid != ''">#{uuid},</if>
+            <if test="deviceBrand != null and deviceBrand != ''">#{deviceBrand},</if>
+            <if test="deviceModel != null and deviceModel != ''">#{deviceModel},</if>
+            <if test="osType != null and osType != ''">#{osType},</if>
+            <if test="osVersion != null and osVersion != ''">#{osVersion},</if>
+            <if test="network != null">#{network},</if>
+            <if test="userIp != null and userIp != ''">#{userIp},</if>
+            <if test="cityId != null">#{cityId},</if>
+            <if test="countryId != null">#{countryId},</if>
+            <if test="userType != null">#{userType},</if>
+            <if test="requestId != null and requestId != ''">#{requestId},</if>
+            <if test="eventType != null">#{eventType},</if>
+            <if test="eventTime != null">#{eventTime},</if>
+            <if test="adConfigId != null">#{adConfigId},</if>
+            <if test="adType != null and adType != ''">#{adType},</if>
+            <if test="adnId != null and adnId != ''">#{adnId},</if>
+            <if test="adnAppId != null and adnAppId != ''">#{adnAppId},</if>
+            <if test="adnAdSlotId != null and adnAdSlotId != ''">#{adnAdSlotId},</if>
+            <if test="errorCode != null and errorCode != ''">#{errorCode},</if>
+            <if test="msg != null and msg != ''">#{msg},</if>
+            <if test="ecpmFen != null">#{ecpmFen},</if>
+            <if test="convertType != null">#{convertType},</if>
+            <if test="adButton != null">#{adButton},</if>
+            <if test="adBrand != null and adBrand != ''">#{adBrand},</if>
+            <if test="sourceBundle != null and sourceBundle != ''">#{sourceBundle},</if>
+            <if test="uaChannelId != null and uaChannelId != ''">#{uaChannelId},</if>
+            <if test="uaLinkId != null and uaLinkId != ''">#{uaLinkId},</if>
+            <if test="uaLandingId != null and uaLandingId != ''">#{uaLandingId},</if>
+            <if test="uaSiteId != null and uaSiteId != ''">#{uaSiteId},</if>
+            <if test="uaAccountId != null and uaAccountId != ''">#{uaAccountId},</if>
+            <if test="uaPlanId != null and uaPlanId != ''">#{uaPlanId},</if>
+            <if test="uaGroupId != null and uaGroupId != ''">#{uaGroupId},</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">#{uaCreativeId},</if>
+            <if test="createTimeUnix != null">#{createTimeUnix},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEventTracking" parameterType="EventTracking">
+        update event_tracking
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="appId != null">app_id = #{appId},</if>
+            <if test="appBundle != null and appBundle != ''">app_bundle = #{appBundle},</if>
+            <if test="appVersion != null and appVersion != ''">app_version = #{appVersion},</if>
+            <if test="qaPlatformVersion != null">qa_platform_version = #{qaPlatformVersion},</if>
+            <if test="engineVersion != null and engineVersion != ''">engine_version = #{engineVersion},</if>
+            <if test="engineSubVersion != null and engineSubVersion != ''">engine_sub_version = #{engineSubVersion},</if>
+            <if test="deviceId != null and deviceId != ''">device_id = #{deviceId},</if>
+            <if test="oaid != null and oaid != ''">oaid = #{oaid},</if>
+            <if test="uuid != null and uuid != ''">uuid = #{uuid},</if>
+            <if test="deviceBrand != null and deviceBrand != ''">device_brand = #{deviceBrand},</if>
+            <if test="deviceModel != null and deviceModel != ''">device_model = #{deviceModel},</if>
+            <if test="osType != null and osType != ''">os_type = #{osType},</if>
+            <if test="osVersion != null and osVersion != ''">os_version = #{osVersion},</if>
+            <if test="network != null">network = #{network},</if>
+            <if test="userIp != null and userIp != ''">user_ip = #{userIp},</if>
+            <if test="cityId != null">city_id = #{cityId},</if>
+            <if test="countryId != null">country_id = #{countryId},</if>
+            <if test="userType != null">user_type = #{userType},</if>
+            <if test="requestId != null and requestId != ''">request_id = #{requestId},</if>
+            <if test="eventType != null">event_type = #{eventType},</if>
+            <if test="eventTime != null">event_time = #{eventTime},</if>
+            <if test="adConfigId != null">ad_config_id = #{adConfigId},</if>
+            <if test="adType != null and adType != ''">ad_type = #{adType},</if>
+            <if test="adnId != null and adnId != ''">adn_id = #{adnId},</if>
+            <if test="adnAppId != null and adnAppId != ''">adn_app_id = #{adnAppId},</if>
+            <if test="adnAdSlotId != null and adnAdSlotId != ''">adn_ad_slot_id = #{adnAdSlotId},</if>
+            <if test="errorCode != null and errorCode != ''">error_code = #{errorCode},</if>
+            <if test="msg != null and msg != ''">msg = #{msg},</if>
+            <if test="ecpmFen != null">ecpm_fen = #{ecpmFen},</if>
+            <if test="convertType != null">convert_type = #{convertType},</if>
+            <if test="adButton != null">ad_button = #{adButton},</if>
+            <if test="adBrand != null and adBrand != ''">ad_brand = #{adBrand},</if>
+            <if test="sourceBundle != null and sourceBundle != ''">source_bundle = #{sourceBundle},</if>
+            <if test="uaChannelId != null and uaChannelId != ''">ua_channel_id = #{uaChannelId},</if>
+            <if test="uaLinkId != null and uaLinkId != ''">ua_link_id = #{uaLinkId},</if>
+            <if test="uaLandingId != null and uaLandingId != ''">ua_landing_id = #{uaLandingId},</if>
+            <if test="uaSiteId != null and uaSiteId != ''">ua_site_id = #{uaSiteId},</if>
+            <if test="uaAccountId != null and uaAccountId != ''">ua_account_id = #{uaAccountId},</if>
+            <if test="uaPlanId != null and uaPlanId != ''">ua_plan_id = #{uaPlanId},</if>
+            <if test="uaGroupId != null and uaGroupId != ''">ua_group_id = #{uaGroupId},</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id = #{uaCreativeId},</if>
+            <if test="createTimeUnix != null">create_time_unix = #{createTimeUnix},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteEventTrackingById" parameterType="Long">
+        delete from event_tracking where id = #{id}
+    </delete>
+
+    <delete id="deleteEventTrackingByIds" parameterType="Long">
+        delete from event_tracking where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 根据用户ID和时间范围查询事件列表（用于指标计算） -->
+    <select id="selectEventListByUserAndTime" resultMap="EventTrackingResult">
+        <include refid="selectEventTrackingVo"/>
+        where device_id = #{deviceId}
+          and ua_link_id = #{uaLinkId}
+          and create_time_unix >= #{startTime}
+          and create_time_unix &lt;= #{endTime}
+    </select>
+
+</mapper>

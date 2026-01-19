@@ -1,0 +1,93 @@
+package com.ruoyi.system.service.impl;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.ruoyi.system.mapper.CallbackStatisticsMapper;
+import com.ruoyi.system.domain.CallbackStatistics;
+import com.ruoyi.system.service.ICallbackStatisticsService;
+
+/**
+ * 回传统计表服务实现
+ *
+ * @author ruoyi
+ * @date 2025-01-18
+ */
+@Service
+public class CallbackStatisticsServiceImpl implements ICallbackStatisticsService
+{
+    @Autowired
+    private CallbackStatisticsMapper callbackStatisticsMapper;
+
+    /**
+     * 查询回传统计表
+     *
+     * @param id 回传统计表主键
+     * @return 回传统计表
+     */
+    @Override
+    public CallbackStatistics selectCallbackStatisticsById(Long id)
+    {
+        return callbackStatisticsMapper.selectCallbackStatisticsById(id);
+    }
+
+    /**
+     * 查询回传统计表列表
+     *
+     * @param callbackStatistics 回传统计表
+     * @return 回传统计表
+     */
+    @Override
+    public List<CallbackStatistics> selectCallbackStatisticsList(CallbackStatistics callbackStatistics)
+    {
+        return callbackStatisticsMapper.selectCallbackStatisticsList(callbackStatistics);
+    }
+
+    /**
+     * 新增回传统计表
+     *
+     * @param callbackStatistics 回传统计表
+     * @return 结果
+     */
+    @Override
+    public int insertCallbackStatistics(CallbackStatistics callbackStatistics)
+    {
+        return callbackStatisticsMapper.insertCallbackStatistics(callbackStatistics);
+    }
+
+    /**
+     * 修改回传统计表
+     *
+     * @param callbackStatistics 回传统计表
+     * @return 结果
+     */
+    @Override
+    public int updateCallbackStatistics(CallbackStatistics callbackStatistics)
+    {
+        return callbackStatisticsMapper.updateCallbackStatistics(callbackStatistics);
+    }
+
+    /**
+     * 批量删除回传统计表
+     *
+     * @param ids 需要删除的回传统计表主键
+     * @return 结果
+     */
+    @Override
+    public int deleteCallbackStatisticsByIds(Long[] ids)
+    {
+        return callbackStatisticsMapper.deleteCallbackStatisticsByIds(ids);
+    }
+
+    /**
+     * 删除回传统计表信息
+     *
+     * @param id 回传统计表主键
+     * @return 结果
+     */
+    @Override
+    public int deleteCallbackStatisticsById(Long id)
+    {
+        return callbackStatisticsMapper.deleteCallbackStatisticsById(id);
+    }
+}

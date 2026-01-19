@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.QuickAppUserMapper">
+
+    <resultMap type="QuickAppUser" id="QuickAppUserResult">
+        <result property="id"                    column="id"                        />
+        <result property="deviceId"              column="device_id"                 />
+        <result property="sourceBundle"          column="source_bundle"             />
+        <result property="uaChannelId"           column="ua_channel_id"             />
+        <result property="uaAccountId"           column="ua_account_id"             />
+        <result property="uaPlanId"              column="ua_plan_id"                />
+        <result property="uaGroupId"             column="ua_group_id"               />
+        <result property="uaCreativeId"          column="ua_creative_id"            />
+        <result property="uaLinkId"              column="ua_link_id"                />
+        <result property="uaSiteId"              column="ua_site_id"                />
+        <result property="uaLandingId"           column="ua_landing_id"             />
+        <result property="launchSuccessTime"     column="launch_success_time"      />
+        <result property="exposureCount"         column="exposure_count"            />
+        <result property="clickCount"            column="click_count"              />
+        <result property="maxEcpmFen"            column="max_ecpm_fen"              />
+        <result property="avgEcpmFen"            column="avg_ecpm_fen"              />
+        <result property="arpuFen"               column="arpu_fen"                  />
+        <result property="calcCompleted"         column="calc_completed"           />
+        <result property="callbacked"            column="callbacked"               />
+        <result property="callbackTime"          column="callback_time"            />
+        <result property="createTimeUnix"        column="create_time_unix"         />
+    </resultMap>
+
+    <sql id="selectQuickAppUserVo">
+        select id, device_id, source_bundle, ua_channel_id, ua_account_id, ua_plan_id, ua_group_id,
+               ua_creative_id, ua_link_id, ua_site_id, ua_landing_id, launch_success_time,
+               exposure_count, click_count, max_ecpm_fen, avg_ecpm_fen, arpu_fen, calc_completed,
+               callbacked, callback_time, create_time_unix
+        from quick_app_user
+    </sql>
+
+    <select id="selectQuickAppUserById" parameterType="Long" resultMap="QuickAppUserResult">
+        <include refid="selectQuickAppUserVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectQuickAppUserList" parameterType="QuickAppUser" resultMap="QuickAppUserResult">
+        <include refid="selectQuickAppUserVo"/>
+        <where>
+            <if test="deviceId != null and deviceId != ''">
+                AND device_id = #{deviceId}
+            </if>
+            <if test="uaLinkId != null and uaLinkId != ''">
+                AND ua_link_id = #{uaLinkId}
+            </if>
+            <if test="calcCompleted != null and calcCompleted != ''">
+                AND calc_completed = #{calcCompleted}
+            </if>
+            <if test="callbacked != null and callbacked != ''">
+                AND callbacked = #{callbacked}
+            </if>
+            <if test="launchSuccessTime != null">
+                AND launch_success_time = #{launchSuccessTime}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertQuickAppUser" parameterType="QuickAppUser" useGeneratedKeys="true" keyProperty="id">
+        insert into quick_app_user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="deviceId != null and deviceId != ''">device_id,</if>
+            <if test="sourceBundle != null and sourceBundle != ''">source_bundle,</if>
+            <if test="uaChannelId != null and uaChannelId != ''">ua_channel_id,</if>
+            <if test="uaAccountId != null and uaAccountId != ''">ua_account_id,</if>
+            <if test="uaPlanId != null and uaPlanId != ''">ua_plan_id,</if>
+            <if test="uaGroupId != null and uaGroupId != ''">ua_group_id,</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id,</if>
+            <if test="uaLinkId != null and uaLinkId != ''">ua_link_id,</if>
+            <if test="uaSiteId != null and uaSiteId != ''">ua_site_id,</if>
+            <if test="uaLandingId != null and uaLandingId != ''">ua_landing_id,</if>
+            <if test="launchSuccessTime != null">launch_success_time,</if>
+            <if test="exposureCount != null">exposure_count,</if>
+            <if test="clickCount != null">click_count,</if>
+            <if test="maxEcpmFen != null">max_ecpm_fen,</if>
+            <if test="avgEcpmFen != null">avg_ecpm_fen,</if>
+            <if test="arpuFen != null">arpu_fen,</if>
+            <if test="calcCompleted != null and calcCompleted != ''">calc_completed,</if>
+            <if test="callbacked != null and callbacked != ''">callbacked,</if>
+            <if test="callbackTime != null">callback_time,</if>
+            <if test="createTimeUnix != null">create_time_unix,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="deviceId != null and deviceId != ''">#{deviceId},</if>
+            <if test="sourceBundle != null and sourceBundle != ''">#{sourceBundle},</if>
+            <if test="uaChannelId != null and uaChannelId != ''">#{uaChannelId},</if>
+            <if test="uaAccountId != null and uaAccountId != ''">#{uaAccountId},</if>
+            <if test="uaPlanId != null and uaPlanId != ''">#{uaPlanId},</if>
+            <if test="uaGroupId != null and uaGroupId != ''">#{uaGroupId},</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">#{uaCreativeId},</if>
+            <if test="uaLinkId != null and uaLinkId != ''">#{uaLinkId},</if>
+            <if test="uaSiteId != null and uaSiteId != ''">#{uaSiteId},</if>
+            <if test="uaLandingId != null and uaLandingId != ''">#{uaLandingId},</if>
+            <if test="launchSuccessTime != null">#{launchSuccessTime},</if>
+            <if test="exposureCount != null">#{exposureCount},</if>
+            <if test="clickCount != null">#{clickCount},</if>
+            <if test="maxEcpmFen != null">#{maxEcpmFen},</if>
+            <if test="avgEcpmFen != null">#{avgEcpmFen},</if>
+            <if test="arpuFen != null">#{arpuFen},</if>
+            <if test="calcCompleted != null and calcCompleted != ''">#{calcCompleted},</if>
+            <if test="callbacked != null and callbacked != ''">#{callbacked},</if>
+            <if test="callbackTime != null">#{callbackTime},</if>
+            <if test="createTimeUnix != null">#{createTimeUnix},</if>
+        </trim>
+    </insert>
+
+    <update id="updateQuickAppUser" parameterType="QuickAppUser">
+        update quick_app_user
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="deviceId != null and deviceId != ''">device_id = #{deviceId},</if>
+            <if test="sourceBundle != null and sourceBundle != ''">source_bundle = #{sourceBundle},</if>
+            <if test="uaChannelId != null and uaChannelId != ''">ua_channel_id = #{uaChannelId},</if>
+            <if test="uaAccountId != null and uaAccountId != ''">ua_account_id = #{uaAccountId},</if>
+            <if test="uaPlanId != null and uaPlanId != ''">ua_plan_id = #{uaPlanId},</if>
+            <if test="uaGroupId != null and uaGroupId != ''">ua_group_id = #{uaGroupId},</if>
+            <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id = #{uaCreativeId},</if>
+            <if test="uaLinkId != null and uaLinkId != ''">ua_link_id = #{uaLinkId},</if>
+            <if test="uaSiteId != null and uaSiteId != ''">ua_site_id = #{uaSiteId},</if>
+            <if test="uaLandingId != null and uaLandingId != ''">ua_landing_id = #{uaLandingId},</if>
+            <if test="launchSuccessTime != null">launch_success_time = #{launchSuccessTime},</if>
+            <if test="exposureCount != null">exposure_count = #{exposureCount},</if>
+            <if test="clickCount != null">click_count = #{clickCount},</if>
+            <if test="maxEcpmFen != null">max_ecpm_fen = #{maxEcpmFen},</if>
+            <if test="avgEcpmFen != null">avg_ecpm_fen = #{avgEcpmFen},</if>
+            <if test="arpuFen != null">arpu_fen = #{arpuFen},</if>
+            <if test="calcCompleted != null and calcCompleted != ''">calc_completed = #{calcCompleted},</if>
+            <if test="callbacked != null and callbacked != ''">callbacked = #{callbacked},</if>
+            <if test="callbackTime != null">callback_time = #{callbackTime},</if>
+            <if test="createTimeUnix != null">create_time_unix = #{createTimeUnix},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteQuickAppUserById" parameterType="Long">
+        delete from quick_app_user where id = #{id}
+    </delete>
+
+    <delete id="deleteQuickAppUserByIds" parameterType="Long">
+        delete from quick_app_user where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 根据时间范围分页查询未计算完成的用户ID列表 -->
+    <select id="selectUncalculatedUserIdsByTimeRange" resultType="java.lang.Long">
+        select id
+        from quick_app_user
+        where calc_completed = 'N'
+        <if test="startTime != null">
+            and launch_success_time >= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and launch_success_time &lt;= #{endTime}
+        </if>
+        <if test="lastId != null">
+            and id > #{lastId}
+        </if>
+        order by id asc
+        <if test="pageSize != null">
+            limit #{pageSize}
+        </if>
+    </select>
+
+    <!-- 更新用户指标计算结果 -->
+    <update id="updateUserMetrics" parameterType="QuickAppUser">
+        update quick_app_user
+        set exposure_count = #{exposureCount},
+            click_count = #{clickCount},
+            max_ecpm_fen = #{maxEcpmFen},
+            avg_ecpm_fen = #{avgEcpmFen},
+            arpu_fen = #{arpuFen},
+            calc_completed = #{calcCompleted}
+        where id = #{id}
+    </update>
+
+</mapper>
