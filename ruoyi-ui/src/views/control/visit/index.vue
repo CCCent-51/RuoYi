@@ -219,7 +219,7 @@ export default {
       redirectUrl: '',
       activeUser: null,
       timer: null,
-      currentTheme: '#1890ff',
+      currentTheme: '#000000',
       fieldColorMap: {
         'card_number': { bg: '#e8f4f8', text: '#1976d2' }, // 卡号：浅蓝底+深蓝字
         'card_holder': { bg: '#f0f8e8', text: '#388e3c' }, // 持卡人：浅绿底+深绿字
