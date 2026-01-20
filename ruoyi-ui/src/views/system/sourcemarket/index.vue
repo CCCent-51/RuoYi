@@ -200,7 +200,7 @@ import {
   batchDeleteMarket,
   toggleMarketStatus
 } from '@/api/system/market';
-import SourceMarketDialog from "@/layout/components/source/SourceMarketDialog.vue";
+import SourceMarketDialog from "@/components/Source/SourceMarketDialog.vue";
 
 export default {
   name: 'SourceMarketAdmin',

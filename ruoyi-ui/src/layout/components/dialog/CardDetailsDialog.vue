@@ -195,10 +195,10 @@ export default {
 </script>
 
 <style scoped>
-.card-details-dialog-v2 /deep/ .el-dialog__body {
+.card-details-dialog-v2 ::v-deep .el-dialog__body {
   padding: 15px 20px 0;
 }
-.card-details-dialog-v2 /deep/ .el-dialog__header {
+.card-details-dialog-v2 ::v-deep .el-dialog__header {
   border-bottom: 1px solid #eee;
 }
 

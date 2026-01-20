@@ -174,10 +174,16 @@ export default {
       }, 500);
     });
     this.initOnlineStats();
+    this.initFingerprint();
   },
   beforeDestroy() { this.cleanupOnlineStats(); },
   methods: {
     ...mapActions("license", ["getActivationDetail", "activateLicense"]),
+    async initFingerprint() {
+      if (!this.hardwareFingerprint) {
+        this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint();
+      }
+    },
     handleUpdateSource() {
       updateSourceAll();
       this.$message.success('同步成功');

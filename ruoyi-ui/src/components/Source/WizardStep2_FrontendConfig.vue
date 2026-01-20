@@ -113,7 +113,7 @@
 </template>
 
 <script>
-import VcodeTemplateManager from "@/layout/components/source/VcodeTemplateManager.vue";
+import VcodeTemplateManager from "@/components/Source/VcodeTemplateManager.vue";
 import {getVcodeTemplates} from "@/api/system/vcodeTemplate";
 
 export default {

@@ -70,9 +70,9 @@
 
 <script>
 // 导入业务组件
-import SourceListContent from '@/layout/components/source/SourceListContent.vue';
-import DomainCardList from '@/layout/components/source/DomainCardList.vue';
-import DomainConfigWizard from '@/layout/components/source/DomainConfigWizard.vue';
+import SourceListContent from '@/components/Source/SourceListContent.vue';
+import DomainCardList from '@/components/Source/DomainCardList.vue';
+import DomainConfigWizard from '@/components/Source/DomainConfigWizard.vue';
 
 // 导入 API 接口
 import { deleteAsset, getInstalledAssets, updateAssetConfig, deploySource, updateSource } from '@/api/system/source';
