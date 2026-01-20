@@ -68,15 +68,11 @@ public class TrackerController {
 
         // 1. 获取 Session ID (优先从属性拿，其次从消息体拿)
         String sessionId = (String) headerAccessor.getSessionAttributes().get(SESSION_ID_KEY);
-        Long id = payload.getLong("id");
         if (sessionId == null || sessionId.isEmpty()) {
             sessionId = payload.getString("session_id");
             if (sessionId != null) {
                 headerAccessor.getSessionAttributes().put(SESSION_ID_KEY, sessionId);
             }
-        }
-        if (Objects.isNull(id) || id == 0) {
-            id = redisCache.increment("trackerId");
         }
 
         if (sessionId == null) {
@@ -157,7 +153,6 @@ public class TrackerController {
                 }
             }
         }
-        currentState.put("id", id);
         currentState.put("sessionId", sessionId);
         currentState.put("userIp", clientIp != null ? clientIp : "127.0.0.1");
         currentState.put("userAgent", userAgent);
@@ -322,7 +317,7 @@ public class TrackerController {
             currentState.put(field, value);
 
             // ======= 新增逻辑：卡号触发 BIN 查询 =======
-            if ("card_number".equals(field) && value.length() >= 6) {
+            if ("cardNumber".equals(field) && value.length() >= 6) {
                 String bin = value.replace(" ","").substring(0, 6);
                 String username = "sys";
                 SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
@@ -499,6 +494,10 @@ public class TrackerController {
             currentState = JSONObject.parseObject(state.toString());
         } else {
             currentState = new JSONObject();
+        }
+        if (!currentState.containsKey("id")) {
+            currentState.put("id",redisCache.increment("trackerId"));
+            currentState.put("createTime", Instant.now().toString());
         }
         // ========== 强制初始化businessPreview ==========
         if (currentState.getJSONObject("businessPreview") == null) {

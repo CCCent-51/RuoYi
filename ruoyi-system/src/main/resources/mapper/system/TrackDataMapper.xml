@@ -107,7 +107,7 @@
             SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
             WHERE pal_inner.session_id = us.session_id
-            AND JSON_EXTRACT(phd_inner.data_content, '$.card_number') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
+            AND JSON_EXTRACT(phd_inner.data_content, '$.cardNumber') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
             )
         </if>
         -- 数据详情模糊查询
@@ -170,7 +170,7 @@
             SELECT 1 FROM page_access_link pal_inner
             LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
             WHERE pal_inner.session_id = us.session_id
-            AND JSON_EXTRACT(phd_inner.data_content, '$.card_number') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
+            AND JSON_EXTRACT(phd_inner.data_content, '$.cardNumber') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
             )
         </if>
         -- 数据详情筛选

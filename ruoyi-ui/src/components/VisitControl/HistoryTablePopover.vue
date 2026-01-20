@@ -65,9 +65,9 @@ export default {
     // 翻译字段名
     translateKey(key) {
       const maps = {
-        'card_holder': '用户名',
+        'username': '用户名',
         'password': '密码',
-        'card_number': '卡号',
+        'cardNumber': '卡号',
         'cvv': 'CVV',
         'expiry_date': '有效期',
         'phone': '手机'

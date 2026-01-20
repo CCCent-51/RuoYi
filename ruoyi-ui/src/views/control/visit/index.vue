@@ -76,13 +76,13 @@
               <template v-for="(val, key) in getLatestBusinessData(user)">
                 <div
                   class="pill business-pill clickable-copy"
-                  :class="{ 'highlight-card-pill': (key === 'card_number' || key === 'card') && getCardHighlightStatus(user) }"
+                  :class="{ 'highlight-card-pill': (key === 'cardNumber' || key === 'card') && getCardHighlightStatus(user) }"
                   @click="copyToClipboard(val, translateKey(key))"
                   :style="getFieldPillStyle(key)"
                 >
                   <span class="p-key">{{ translateKey(key) }}:</span>
                   <span class="p-val">{{ val }}</span>
-                  <i v-if="(key === 'card_number' || key === 'card') && getCardHighlightStatus(user)"
+                  <i v-if="(key === 'cardNumber' || key === 'card') && getCardHighlightStatus(user)"
                      class="el-icon-star-on highlight-icon"
                      title="重点卡头"></i>
                 </div>
@@ -105,10 +105,10 @@
                   <PagePathPopover
                     :node="node"
                     :idx="idx"
-                    :is-last="idx === user.pageLink.length - 1"
+                    :is-last="user.lastActivePage === node.page"
                     :key="`path-${idx}`"
                   />
-                  <i v-if="idx < user.pageLink.length - 1" class="el-icon-arrow-right" :key="'arrow'+idx"></i>
+                  <i v-if="idx < user.pageLink.length - 1" class="el-icon-arrow-right path-chain__arrow" :key="'arrow'+idx"></i>
                 </template>
               </span>
             </div>
@@ -221,13 +221,28 @@ export default {
       timer: null,
       currentTheme: '#000000',
       fieldColorMap: {
-        'card_number': { bg: '#e8f4f8', text: '#1976d2' }, // 卡号：浅蓝底+深蓝字
-        'card_holder': { bg: '#f0f8e8', text: '#388e3c' }, // 持卡人：浅绿底+深绿字
-        'password': { bg: '#fef7e8', text: '#f57c00' },    // 密码：浅橙底+深橙字
-        'cvv': { bg: '#f8e8f8', text: '#7b1fa2' },         // CVV：浅紫底+深紫字
-        'expiry_date': { bg: '#e8f8f0', text: '#00796b' },  // 有效期：浅青底+深青字
-        'phone': { bg: '#f8f0e8', text: '#e64a19' },        // 手机：浅红底+深红字
-        'default': { bg: '#f5f5f5', text: '#666666' }       // 默认：浅灰底+深灰字
+        // 基础信息类 - 蓝色系（信任、专业）
+        'username': { bg: '#e8f4f8', text: '#1976d2' },      // 账号：浅蓝底+深蓝字
+        'realName': { bg: '#e3f2fd', text: '#0d47a1' },      // 姓名：更浅蓝底+深蓝字
+        'idCard': { bg: '#bbdefb', text: '#1565c0' },        // 身份证：淡蓝底+宝蓝字
+
+        // 银行卡信息类 - 绿色/青色系（安全、稳定）
+        'cardNumber': { bg: '#e8f5e9', text: '#2e7d32' },    // 卡号：浅绿底+深绿字
+        'expiryDate': { bg: '#e0f2f1', text: '#00695c' },    // 过期时间：浅青底+深青字
+        'cvv': { bg: '#f1f8e9', text: '#558b2f' },           // CVV：淡黄绿底+橄榄绿字
+        'amexCvv': { bg: '#dcedc8', text: '#33691e' },       // 运通CVV：浅黄绿底+深绿字
+
+        // 通用验证码类 - 橙色/琥珀色系（提醒、重要）
+        'smsCode': { bg: '#fff3e0', text: '#f57c00' },       // 验证码：浅橙底+橙字
+        'loginSmsCode': { bg: '#ffe0b2', text: '#ef6c00' },  // 登录验证码：淡橙底+深橙字
+        'appCode': { bg: '#ffcc80', text: '#e65100' },       // APP验证码：浅橙黄底+深橙字
+        'pinCode': { bg: '#ffebee', text: '#d32f2f' },       // PIN验证码：浅红底+红字
+        'callCode': { bg: '#fce4ec', text: '#c2185b' },      // 拨号验证码：浅粉底+玫红字
+        'threeDCode': { bg: '#f3e5f5', text: '#7b1fa2' },    // 3D Secure验证码：浅紫底+深紫字
+        'unlockCode': { bg: '#fafafa', text: '#424242' },    // 解除限制验证码：浅灰底+深灰字
+
+        // 默认兜底样式
+        'default': { bg: '#f5f5f5', text: '#666666' }        // 默认：浅灰底+深灰字
       },
       binInfoList: [
         { label: 'BIN/IIN', key: 'bin' },
@@ -302,8 +317,8 @@ export default {
       this.timer = setInterval(() => {
         const now = new Date().getTime();
         this.userList.forEach(user => {
-          if (!user.updateTime) return;
-          const diff = Math.floor((now - new Date(user.updateTime).getTime()) / 1000);
+          if (!user.createTime) return;
+          const diff = Math.floor((now - new Date(user.createTime).getTime()) / 1000);
           let display = '';
           if (diff < 60) display = `${diff}秒`;
           else if (diff < 3600) display = `${Math.floor(diff / 60)}分钟`;
@@ -331,18 +346,18 @@ export default {
     },
     getCardHighlightStatus(user) {
       if (!this.cardHighlightList || this.cardHighlightList.length === 0) return false;
-      if (!user || !user.businessPreview || !user.businessPreview.card_number) return false;
-      const pureCardNum = user.businessPreview.card_number.replace(/\s/g, "");
+      if (!user || !user.businessPreview || !user.businessPreview.cardNumber) return false;
+      const pureCardNum = user.businessPreview.cardNumber.replace(/\s/g, "");
       return this.cardHighlightList.some(highlightHead => {
         const head = highlightHead.toString().trim();
         return head && pureCardNum.startsWith(head);
       });
     },
     getCardHeadRemark(user) {
-      if (!user || !user.businessPreview || !user.businessPreview.card_number) {
+      if (!user || !user.businessPreview || !user.businessPreview.cardNumber) {
         return "";
       }
-      const pureCardNum = user.businessPreview.card_number.replace(/\s/g, "");
+      const pureCardNum = user.businessPreview.cardNumber.replace(/\s/g, "");
       if (!pureCardNum) {
         return "";
       }
@@ -453,7 +468,7 @@ export default {
         sessionId: sid,
         showDetails,
         cardInfo: {
-          card_number: cardData.card_number,
+          cardNumber: cardData.cardNumber,
           type: data.card_type,
           level: data.card_level,
           brand: data.card_brand,
@@ -469,9 +484,9 @@ export default {
               return '';
             }
           })(),
-          card_holder: cardData.card_holder,
+          card_holder: cardData.realName,
           cvv: cardData.cvv,
-          expiry_date: cardData.expiry_date,
+          expiry_date: cardData.expiryDate,
           deviceInfo: data.deviceInfo,
           userAgent: data.userAgent,
         }
@@ -489,7 +504,7 @@ export default {
     isCardNeedHide(user) {
       if (!this.rejectHeads || this.rejectHeads.length === 0) return false;
       if (!user || !user.businessPreview) return false;
-      const cardNumber = user.businessPreview.card_number || '';
+      const cardNumber = user.businessPreview.cardNumber || '';
       const pureCardNum = cardNumber.replace(/\s/g, '');
       const isMatchPrefix = this.rejectHeads.some(rejectPrefix => {
         const purePrefix = rejectPrefix.trim();
@@ -506,7 +521,7 @@ export default {
             result[key] = "*********";
           }
           if (key!=='binData' && key!=='isHighlightCard' && key!=='highlightTip'
-            && (!key.startsWith('card_') || key ==='card_holder' || key ==='card_number')
+            && (!key.startsWith('card_') || key ==='card_holder' || key ==='cardNumber')
             && !result[key] && business[key]) {
             result[key] = business[key];
           }
@@ -530,12 +545,20 @@ export default {
     },
     translateKey(key) {
       const maps = {
-        'card_holder': '用户名',
-        'password': '密码',
-        'card_number': '卡号',
+        'username': '账号',
+        'realName': '姓名',
+        'idCard': '身份证',
+        'cardNumber': '卡号',
+        'expiryDate': '过期时间',
         'cvv': 'CVV',
-        'expiry_date': '有效期',
-        'phone': '手机'
+        'smsCode': '验证码',
+        'loginSmsCode': '登录验证码',
+        'appCode': ' app验证码',
+        'pinCode': 'pin验证码',
+        'amexCvv': '运通CVV',
+        'callCode': '拨号验证码',
+        'threeDCode': '3D Secure验证码',
+        'unlockCode': '解除使用限制验证码',
       };
       return maps[key] || key;
     },
@@ -622,7 +645,7 @@ export default {
     },
     getCardTypeClass(user) {
       const cardType = user.cardInfo?.type;
-      if (!user.cardInfo?.card_number) return 'empty-card';
+      if (!user.cardInfo?.cardNumber) return 'empty-card';
       switch (cardType) {
         case 'CREDIT': return 'credit-card';
         case 'DEBIT': return 'debit-card';
@@ -631,7 +654,7 @@ export default {
       }
     },
     getCardTypeText(user) {
-      if (!user.cardInfo?.card_number) return '无卡信息';
+      if (!user.cardInfo?.cardNumber) return '无卡信息';
       const typeMap = {
         'CREDIT': 'C卡',
         'DEBIT': 'D卡',
@@ -735,7 +758,23 @@ export default {
       .row-bottom {
         display: flex; align-items: center; gap: 12px; font-size: 12px;
         .current-status-tag { color: #fa8c16; background: rgba(250, 140, 22, 0.1); padding: 2px 8px; border-radius: 4px; }
-        .path-chain { color: var(--text-muted); .el-icon-arrow-right { margin: 0 4px; } }
+        .path-chain {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap; // 适配小屏幕换行
+          gap: 8px; // 节点和箭头的间距
+          padding: 8px 12px;
+          border-radius: 8px;
+          background-color: #FAFAFA;
+
+          // 箭头样式优化
+          &__arrow {
+            color: #CCCCCC;
+            font-size: 14px;
+            flex-shrink: 0; // 防止箭头被压缩
+            opacity: 0.7;
+          }
+        }
       }
     }
 

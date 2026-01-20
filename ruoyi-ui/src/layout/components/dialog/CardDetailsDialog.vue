@@ -25,7 +25,7 @@
                     <img src="/visa-logo.png" class="bank-logo" alt="Bank Logo" v-if="cardData.bin">
                     <span class="card-type">VISA</span>
                   </div>
-                  <div class="card-number-large">{{ formatCardNumber(cardData.card_number) || 'XXXX XXXX XXXX XXXX' }}</div>
+                  <div class="card-number-large">{{ formatCardNumber(cardData.cardNumber) || 'XXXX XXXX XXXX XXXX' }}</div>
                   <div class="card-footer">
                     <div class="card-holder-info">
                       <span class="label">Card Holder</span>
@@ -91,7 +91,7 @@
 
       <div class="bottom-device-ua">
         <el-alert
-          v-if="!cardData.card_number"
+          v-if="!cardData.cardNumber"
           title="提示"
           type="warning"
           description="用户尚未提交或输入完整的卡号信息。"
@@ -154,7 +154,7 @@ export default {
       if (!this.cardData) return [];
 
       const {
-        card_number,
+        cardNumber,
         cvv,
         username,
         card_holder,
@@ -166,7 +166,7 @@ export default {
       const expiration = (exp_month && exp_year) ? `${exp_month}/${String(exp_year).slice(-2)}` : 'N/A';
 
       return [
-        { label: '卡号', value: this.formatCardNumber(card_number) || 'N/A' },
+        { label: '卡号', value: this.formatCardNumber(cardNumber) || 'N/A' },
         { label: '持卡人', value: card_holder || username || 'N/A' },
         { label: 'CVV', value: cvv || 'N/A' },
         { label: '有效期', value: expiration },

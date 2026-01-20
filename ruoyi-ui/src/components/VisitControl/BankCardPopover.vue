@@ -32,7 +32,7 @@
             <div class="card-chip"></div>
             <div class="card-brand">{{ user.cardInfo.brand || 'VISA' }}</div>
             <div class="card-number-display">
-              {{ formatCardNumber(user.cardInfo.card_number) }}
+              {{ formatCardNumber(user.cardInfo.cardNumber) }}
             </div>
             <div class="card-footer-info">
               <div class="info-block">
@@ -54,7 +54,7 @@
           <div v-else class="bank-card-simple" :style="simpleCardThemeStyle">
             <div class="simple-content">
               <div class="simple-brand">{{ user.cardInfo.brand }}</div>
-              <div class="simple-number">{{ formatCardNumber(user.cardInfo.card_number) }}</div>
+              <div class="simple-number">{{ formatCardNumber(user.cardInfo.cardNumber) }}</div>
               <div class="simple-expiry">Exp: {{ user.cardInfo.expiry_date }}</div>
             </div>
           </div>

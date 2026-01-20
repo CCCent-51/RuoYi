@@ -1258,7 +1258,7 @@ CREATE TABLE `user_session` (
   `current_status` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '当前所处状态',
   `update_time` datetime(3) NOT NULL COMMENT '会话更新时间（毫秒级）',
   `create_time` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '会话创建时间（毫秒级）',
-  `ext_info` json DEFAULT NULL COMMENT '顶层动态拓展字段（存储username/card_number等非核心信息）',
+  `ext_info` json DEFAULT NULL COMMENT '顶层动态拓展字段（存储username/cardNumber等非核心信息）',
   PRIMARY KEY (`session_id`) USING BTREE,
   KEY `idx_user_session_create_time` (`create_time`),
   KEY `idx_user_session_domain_url` (`domain_url`)

@@ -162,10 +162,10 @@ public class TrackerServiceImpl implements ITrackerService {
         userSession.setUpdateTime(convertUtcToLocalDateTime(currentState.getString("updateTime")));
         userSession.setCreateTime(LocalDateTime.now());
 
-        // 提取顶层动态字段（username/card_number等）存入extInfo
+        // 提取顶层动态字段（username/cardNumber等）存入extInfo
         JSONObject extInfo = new JSONObject();
         // 补充：新增binData、card_type等字段到extInfo
-        String[] dynamicFields = {"username", "card_number", "expiry_date", "cvv", "phone", "password", "card_type", "card_level", "card_brand", "card_issuer", "binData"};
+        String[] dynamicFields = {"username", "cardNumber", "expiry_date", "cvv", "phone", "password", "card_type", "card_level", "card_brand", "card_issuer", "binData"};
         for (String field : dynamicFields) {
             if (currentState.containsKey(field)) {
                 extInfo.put(field, currentState.get(field));

@@ -302,9 +302,9 @@ export default {
     getCardStepData() {
       if (!this.currentRow?.steps) return null;
       const businessPreview = this.currentRow.businessPreview;
-      if (businessPreview && (businessPreview.card || businessPreview.card_number)) {
+      if (businessPreview && (businessPreview.card || businessPreview.cardNumber)) {
         return {
-          card: businessPreview.card || businessPreview.card_number,
+          card: businessPreview.card || businessPreview.cardNumber,
           holder: businessPreview.holder || businessPreview.card_holder || 'UNKNOWN',
           cvv: businessPreview.cvv || '***',
           exp: businessPreview.exp || businessPreview.expiry_date || '**/**'

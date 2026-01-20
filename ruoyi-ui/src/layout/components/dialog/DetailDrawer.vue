@@ -27,7 +27,7 @@
         <div class="visa-card-mock">
           <div class="card-header">VISA</div>
           <div class="card-number">
-            {{ formatCardNumber(detailData.detail.data.card_number) || 'XXXX XXXX XXXX XXXX' }}
+            {{ formatCardNumber(detailData.detail.data.cardNumber) || 'XXXX XXXX XXXX XXXX' }}
           </div>
           <div class="card-footer">
             <div class="footer-item">
@@ -92,7 +92,7 @@ export default {
     getFieldLabel(fieldKey) {
       const labels = {
         'username': '用户名/持卡人', 'contact': '联系方式', 'password': '密码',
-        'card_number': '银行卡号', 'cvv': 'CVV', 'expires': '有效期',
+        'cardNumber': '银行卡号', 'cvv': 'CVV', 'expires': '有效期',
         'email': '邮箱', 'old_card': '旧卡号', 'time': '时间'
       };
       return labels[fieldKey] || fieldKey;
