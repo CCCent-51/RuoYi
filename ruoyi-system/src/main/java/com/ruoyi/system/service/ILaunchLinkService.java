@@ -67,6 +67,14 @@ public interface ILaunchLinkService
      * @return true 如果存在且不是 excludeId
      */
     boolean checkLinkIdExists(String linkId, Long excludeId);
+
+    /**
+     * 根据 linkId 查询 linkConfigId
+     *
+     * @param linkId 链接ID
+     * @return linkConfigId，如果不存在返回null
+     */
+    Long selectLinkConfigIdByLinkId(String linkId);
 }
 
 

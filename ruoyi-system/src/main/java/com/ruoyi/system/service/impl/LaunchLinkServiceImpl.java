@@ -45,6 +45,17 @@ public class LaunchLinkServiceImpl implements ILaunchLinkService
     }
 
     @Override
+    public Long selectLinkConfigIdByLinkId(String linkId)
+    {
+        if (linkId == null || linkId.trim().isEmpty())
+        {
+            return null;
+        }
+        LaunchLink launchLink = launchLinkMapper.selectLaunchLinkByLinkId(linkId);
+        return launchLink != null ? launchLink.getLinkConfigId() : null;
+    }
+
+    @Override
     public List<LaunchLink> selectLaunchLinkList(LaunchLink launchLink)
     {
         return launchLinkMapper.selectLaunchLinkList(launchLink);

@@ -76,9 +76,13 @@ CREATE TABLE `quick_app_user` (
   `calc_completed` char(1) DEFAULT 'N' COMMENT '指标是否计算完成：N表示未计算完成，Y表示计算完成，默认值为N，字符串类型',
   `callbacked` char(1) DEFAULT 'N' COMMENT '是否已回传：N表示未回传，Y表示已回传，默认值为N，字符串类型',
   `callback_time` int(11) DEFAULT NULL COMMENT '回传时间：秒级时间戳，默认值为null',
+  `user_key` varchar(500) DEFAULT NULL COMMENT '用户表索引字段：由ua_link_id、ua_group_id、calc_completed、callbacked 4个字段的值中间下划线组成的字符串，字段为null则用-1代替',
+  `user_level` int(11) DEFAULT '-1' COMMENT '用户分层字段：数字类型，默认值是-1，有值的话一般会在1~5之间，最大不超过10',
+  `calc_finish_time` int(11) DEFAULT NULL COMMENT '指标计算完成的时间：秒级时间戳，默认值为null',
   `create_time_unix` int(11) NOT NULL DEFAULT '0' COMMENT '创建时间戳，秒级Unix时间戳',
   PRIMARY KEY (`id`),
-  KEY `idx_calc_completed_launch_time` (`calc_completed`, `launch_success_time`)
+  KEY `idx_calc_completed_launch_time` (`calc_completed`, `launch_success_time`),
+  KEY `idx_user_key_level_launch_time` (`user_key`, `user_level`, `launch_success_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='快应用用户表：记录用户推广信息和统计数据';
 
 -- 回传统计表

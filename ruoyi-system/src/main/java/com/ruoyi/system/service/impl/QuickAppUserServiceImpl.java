@@ -3,6 +3,7 @@ package com.ruoyi.system.service.impl;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.ruoyi.common.utils.GenerateKeyUtils;
 import com.ruoyi.system.mapper.QuickAppUserMapper;
 import com.ruoyi.system.domain.QuickAppUser;
 import com.ruoyi.system.service.IQuickAppUserService;
@@ -52,6 +53,8 @@ public class QuickAppUserServiceImpl implements IQuickAppUserService
     @Override
     public int insertQuickAppUser(QuickAppUser quickAppUser)
     {
+        // 生成user_key
+        generateAndSetUserKey(quickAppUser);
         return quickAppUserMapper.insertQuickAppUser(quickAppUser);
     }
 
@@ -64,6 +67,8 @@ public class QuickAppUserServiceImpl implements IQuickAppUserService
     @Override
     public int updateQuickAppUser(QuickAppUser quickAppUser)
     {
+        // 生成user_key
+        generateAndSetUserKey(quickAppUser);
         return quickAppUserMapper.updateQuickAppUser(quickAppUser);
     }
 
@@ -116,5 +121,29 @@ public class QuickAppUserServiceImpl implements IQuickAppUserService
     public int updateUserMetrics(QuickAppUser quickAppUser)
     {
         return quickAppUserMapper.updateUserMetrics(quickAppUser);
+    }
+
+    /**
+     * 生成并设置用户key
+     *
+     * @param quickAppUser 用户对象
+     */
+    private void generateAndSetUserKey(QuickAppUser quickAppUser) {
+        String userKey = generateUserKey(quickAppUser.getUaLinkId(), quickAppUser.getUaGroupId(),
+                quickAppUser.getCalcCompleted(), quickAppUser.getCallbacked());
+        quickAppUser.setUserKey(userKey);
+    }
+
+    /**
+     * 生成用户key
+     *
+     * @param uaLinkId 推广链接ID
+     * @param uaGroupId 推广广告组ID
+     * @param calcCompleted 计算完成状态
+     * @param callbacked 回传状态
+     * @return 用户key字符串
+     */
+    private String generateUserKey(String uaLinkId, String uaGroupId, String calcCompleted, String callbacked) {
+        return GenerateKeyUtils.generateUserKey(uaLinkId, uaGroupId, calcCompleted, callbacked);
     }
 }
