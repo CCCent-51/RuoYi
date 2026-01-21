@@ -193,8 +193,7 @@ public class TrackerController {
                 case "InputUpdate":
                     updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), payload);
                     break;
-                case "PageNext":
-                case "FinalFormSubmit":
+                case "PageLeave":
                     handlePageSubmitEventAndPersist(payload, currentState,sessionId);
                     break;
                 default:

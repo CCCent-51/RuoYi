@@ -118,10 +118,7 @@
             <div class="operation-group">
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="margin-right-10">
                 <el-button-group>
-                  <el-button size="mini" type="primary" icon="el-icon-position">跳转控制</el-button>
-                  <el-button size="mini" type="primary" class="dropdown-arrow-btn">
-                    <i class="el-icon-arrow-down"></i>
-                  </el-button>
+                  <el-button size="mini" type="primary" icon="el-icon-position">跳转控制<i class="el-icon-arrow-down"></i></el-button>
                 </el-button-group>
                 <el-dropdown-menu slot="dropdown" class="monitor-dropdown">
                   <el-dropdown-item v-for="opt in jumpOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
@@ -132,10 +129,7 @@
 
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)">
                 <el-button-group>
-                  <el-button size="mini" type="warning" plain icon="el-icon-warning-outline">拒绝/错误</el-button>
-                  <el-button size="mini" type="warning" plain class="dropdown-arrow-btn">
-                    <i class="el-icon-arrow-down"></i>
-                  </el-button>
+                  <el-button size="mini" type="warning" plain icon="el-icon-warning-outline">拒绝/错误<i class="el-icon-arrow-down"></i></el-button>
                 </el-button-group>
                 <el-dropdown-menu slot="dropdown" class="monitor-dropdown danger-menu">
                   <el-dropdown-item v-for="opt in rejectOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
@@ -263,8 +257,7 @@ export default {
         { label: '拨号验证', command: 'to_call', icon: 'el-icon-phone-outline' },
         { label: '3D Secure验证', command: 'to_3d', icon: 'el-icon-lock' },
         { label: '解除使用限制页', command: 'to_unlock', icon: 'el-icon-unlock' },
-        { label: '跳转完成', command: 'to_success', icon: 'el-icon-circle-check', customClass: 'text-success' },
-        { label: '手动输入URL', command: 'Redirect', icon: 'el-icon-link', divided: true }
+        { label: '跳转完成', command: 'to_success', icon: 'el-icon-circle-check', customClass: 'text-success' }
       ],
       rejectOptions: [
         { label: '账号密码错误', command: 'err_login', icon: 'el-icon-circle-close' },
@@ -566,14 +559,7 @@ export default {
       this.$set(user, 'showDetails', !user.showDetails);
     },
     handleCommand(cmd, user) {
-      if (cmd === 'Redirect') {
-        this.$prompt('请输入跳转目标 URL', '手动跳转', {
-          confirmButtonText: '执行跳转',
-          cancelButtonText: '取消'
-        }).then(({ value }) => {
-          this.sendRemoteCommand(user.sessionId, 'Redirect', value);
-        }).catch(() => {});
-      } else if (cmd === 'disconnect') {
+      if (cmd === 'disconnect') {
         this.$confirm('确定切断该会话连接吗?', '警告', { type: 'error' }).then(() => {
           this.stompClient.send("/app/disconnect", {}, user.sessionId);
         }).catch(() => {});

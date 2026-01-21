@@ -41,7 +41,7 @@
         phd.data_content,
         bls.summary_content
         FROM (
-        -- 第一步：主表分页查询，筛选核心数据，提高性能
+        -- 修复核心：先对全量符合条件的主表数据排序，再分页
         SELECT
         us_inner.id,
         us_inner.session_id,
@@ -59,12 +59,13 @@
         </if>
         -- 时间范围查询：校验列表非空且长度为2
         <if test="query.searchTime != null and query.searchTime.size() == 2
-              and query.searchTime[0] != null and query.searchTime[0] != ''
-              and query.searchTime[1] != null and query.searchTime[1] != ''">
+          and query.searchTime[0] != null and query.searchTime[0] != ''
+          and query.searchTime[1] != null and query.searchTime[1] != ''">
             AND us_inner.create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
             AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
         </if>
-        -- 主表分页：避免关联后分页导致数据错误
+        -- 关键修复：先排序，再分页（这是分页的正确逻辑）
+        ORDER BY us_inner.create_time DESC
         LIMIT #{query.offset, jdbcType=INTEGER}, #{query.pageSize, jdbcType=INTEGER}
         ) us
         -- 第二步：LEFT JOIN关联表，获取完整数据，不影响主表分页结果
@@ -119,8 +120,6 @@
             AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
             )
         </if>
-        -- 排序：按创建时间降序，最新数据在前
-        ORDER BY us.create_time DESC
     </select>
 
     <!-- 统计总条数：仅查询主表，提高查询性能 -->
