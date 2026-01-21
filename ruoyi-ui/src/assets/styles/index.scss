@@ -178,8 +178,8 @@ aside {
 }
 
 /* 更新后的主题列表变量 */
-$dark-themes: ".theme-dark, .theme-cyber, .theme-twilight, .theme-morandi";
-$dark-theme-list: "theme-dark", "theme-cyber", "theme-twilight", "theme-morandi";
+$dark-themes: ".theme-dark, .theme-cyber";
+$dark-theme-list: "theme-dark", "theme-cyber";
 
 /* 核心颜色逻辑覆盖 */
 #app {
@@ -190,7 +190,7 @@ $dark-theme-list: "theme-dark", "theme-cyber", "theme-twilight", "theme-morandi"
   --text-main: #666666;
   --text-title: #1a1a1a;
 
-  &.theme-dark, &.theme-cyber, &.theme-twilight, &.theme-morandi {
+  &.theme-dark, &.theme-cyber {
     /* 修复面包屑（Breadcrumb） */
     .el-breadcrumb__inner,
     .el-breadcrumb__inner a,
@@ -215,25 +215,6 @@ $dark-theme-list: "theme-dark", "theme-cyber", "theme-twilight", "theme-morandi"
   }
 
   /* 针对各主题的 CSS 变量具体定义 */
-  &.theme-morandi {
-    --app-main-bg: #f1f5f9;
-    --card-bg: #ffffff;
-    --card-border: #e2e8f0;
-    --text-main: #64748b;
-    --text-title: #334155;
-    .navbar { background: #94A3B8 !important; }
-    .sidebar-container { background-color: #94A3B8 !important; }
-  }
-
-  &.theme-twilight {
-    --app-main-bg: #f5f3ff;
-    --card-bg: #ffffff;
-    --card-border: #e0e7ff;
-    --text-main: #4338ca;
-    --text-title: #1e1b4b;
-    .navbar { background: #312e81 !important; }
-    .sidebar-container { background-color: #312e81 !important; }
-  }
 
   &.theme-cyber {
     --app-main-bg: #09090b;

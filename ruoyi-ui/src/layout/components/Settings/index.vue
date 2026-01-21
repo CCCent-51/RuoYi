@@ -52,8 +52,6 @@ export default {
       showSettings: false,
       sideThemes: [
         { label: '极简纯白', value: 'theme-light' },
-        { label: '莫兰迪文艺', value: 'theme-morandi' },
-        { label: '暮色紫调', value: 'theme-twilight' },
         { label: '赛博深色', value: 'theme-cyber' },
         { label: '深邃之黑', value: 'theme-dark' }
       ],
@@ -96,8 +94,6 @@ export default {
       // 自动适配系统主色
       const colorMap = {
         'theme-light': '#0052D9',    // 科技蓝
-        'theme-morandi': '#3d55f4',  // 优雅蓝
-        'theme-twilight': '#6366F1', // 暮色紫
         'theme-cyber': '#8B5CF6',    // 霓虹紫
         'theme-dark': '#1890FF',     // 标准蓝
       };
@@ -222,16 +218,6 @@ export default {
     .theme-light-preview {
       background: #f6f8fa;
       &::before { background: #ffffff; border-right: 1px solid #eef0f2; }
-    }
-
-    .theme-morandi-preview {
-      background: #f1f5f9;
-      &::before { background: #94A3B8; }
-    }
-
-    .theme-twilight-preview {
-      background: #f5f3ff;
-      &::before { background: #312e81; }
     }
 
     .theme-cyber-preview {

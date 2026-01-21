@@ -58,8 +58,6 @@ export default {
     currentNavTheme() {
       const themeMap = {
         'theme-light':    { bgColor: 'transparent', textColor: '#666666',                activeColor: this.theme },
-        'theme-morandi':  { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
-        'theme-twilight': { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.9)',  activeColor: '#ffffff' },
         'theme-cyber':    { bgColor: 'transparent', textColor: 'rgba(139, 92, 246, 0.8)', activeColor: '#8B5CF6' },
         'theme-dark':     { bgColor: 'transparent', textColor: 'rgba(255,255,255,0.8)',  activeColor: '#ffffff' }
       };

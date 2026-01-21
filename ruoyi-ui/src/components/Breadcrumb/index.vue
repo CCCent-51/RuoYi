@@ -123,8 +123,6 @@ export default {
   }
 
   /* --- 深色背景组适配 (包含莫兰迪、暮色紫、赛博、深邃黑) --- */
-  &.theme-morandi,
-  &.theme-twilight,
   &.theme-cyber,
   &.theme-dark {
 

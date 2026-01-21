@@ -67,16 +67,6 @@ export default {
     .sidebar-title { color: #333333 !important; }
   }
 
-  // 2. 莫兰迪文艺 (theme-morandi)
-  &.theme-morandi {
-    .sidebar-title { color: #ffffff !important; }
-  }
-
-  // 3. 暮色紫调 (theme-twilight)
-  &.theme-twilight {
-    .sidebar-title { color: #ffffff !important; }
-  }
-
   // 4. 赛博深色 (theme-cyber)
   &.theme-cyber {
     border-bottom: 1px solid rgba(139, 92, 246, 0.2);

@@ -1,5 +1,4 @@
 #app {
-
   .main-container {
     height: 100%;
     transition: margin-left .28s cubic-bezier(0.4, 0, 0.2, 1);
@@ -71,43 +70,120 @@
       background-color: transparent !important; // 必须透明，背景交给容器
     }
 
-    /* --- 菜单项通用样式适配 --- */
+    /* --- 菜单项基础样式 --- */
     .el-menu-item, .el-submenu__title {
       height: 48px !important;
       line-height: 48px !important;
-      color: var(--nav-text) !important;
       transition: all 0.3s;
+      font-size: 14px !important; // 统一字体大小
+      position: relative; // 为激活态伪元素定位
+    }
 
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.1) !important;
+    /* --- 1. theme-light 极简纯白主题（按要求写死） --- */
+    &.theme-light {
+      .el-menu-item, .el-submenu__title {
+        color: #000000 !important; // 字体纯黑色
+        &:hover {
+          background-color: #f0f0f0 !important; // 悬浮浅灰色
+          color: #000000 !important; // 悬浮时字体仍为黑色
+        }
+      }
+      // 选中状态
+      .el-menu-item.is-active {
+        color: #000000 !important; // 选中字体仍为黑色
+        background-color: #e0e0e0 !important; // 选中深灰色
+        &::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 3px;
+          height: 100%;
+          background-color: #000000; // 主题色标识
+          box-shadow: 2px 0 8px #000000;
+        }
+      }
+      // 子菜单样式
+      .nest-menu .el-submenu>.el-submenu__title,
+      .el-submenu .el-menu-item {
+        background-color: #f9fafb !important;
+        color: #000000 !important;
+        &:hover {
+          background-color: #f0f0f0 !important;
+          color: #000000 !important;
+        }
       }
     }
 
-    /* --- 激活状态 --- */
-    .el-menu-item.is-active {
-      color: var(--current-theme) !important;
-      background-color: rgba(var(--current-theme-rgb), 0.12) !important;
-
-      &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 3px;
-        height: 100%;
-        background-color: var(--current-theme);
-        box-shadow: 2px 0 8px var(--current-theme);
+    /* --- 2. theme-cyber 赛博深色主题（按要求写死） --- */
+    &.theme-cyber {
+      .el-menu-item, .el-submenu__title {
+        color: #8B5CF6 !important; // 字体固定为#8B5CF6
+        &:hover {
+          background-color: rgba(139, 92, 246, 0.1) !important; // 悬浮浅紫色
+          color: #8B5CF6 !important; // 悬浮字体不变
+        }
+      }
+      // 选中状态
+      .el-menu-item.is-active {
+        color: #8B5CF6 !important; // 选中字体不变
+        background-color: rgba(139, 92, 246, 0.2) !important; // 选中深紫色
+        &::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 3px;
+          height: 100%;
+          background-color: #8B5CF6;
+          box-shadow: 2px 0 8px #8B5CF6;
+        }
+      }
+      // 子菜单样式
+      .nest-menu .el-submenu>.el-submenu__title,
+      .el-submenu .el-menu-item {
+        background-color: rgba(0, 0, 0, 0.05) !important;
+        color: #8B5CF6 !important;
+        &:hover {
+          background-color: rgba(139, 92, 246, 0.1) !important;
+          color: #8B5CF6 !important;
+        }
       }
     }
 
-    /* 子菜单缩进样式 */
-    .nest-menu .el-submenu>.el-submenu__title,
-    .el-submenu .el-menu-item {
-      min-width: $base-sidebar-width !important;
-      background-color: rgba(0, 0, 0, 0.05) !important; // 自动叠加半透明形成深浅感
-
-      &:hover {
-        background-color: rgba(0, 0, 0, 0.15) !important;
+    /* --- 3. theme-dark 深邃之黑主题（优化适配） --- */
+    &.theme-dark {
+      .el-menu-item, .el-submenu__title {
+        color: #1890FF !important; // 字体固定为#1890FF
+        &:hover {
+          background-color: rgba(24, 144, 255, 0.1) !important; // 悬浮浅蓝色
+          color: #1890FF !important; // 悬浮字体不变
+        }
+      }
+      // 选中状态
+      .el-menu-item.is-active {
+        color: #1890FF !important; // 选中字体不变
+        background-color: rgba(24, 144, 255, 0.2) !important; // 选中深蓝色
+        &::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 3px;
+          height: 100%;
+          background-color: #1890FF;
+          box-shadow: 2px 0 8px #1890FF;
+        }
+      }
+      // 子菜单样式
+      .nest-menu .el-submenu>.el-submenu__title,
+      .el-submenu .el-menu-item {
+        background-color: rgba(0, 0, 0, 0.05) !important;
+        color: #1890FF !important;
+        &:hover {
+          background-color: rgba(24, 144, 255, 0.1) !important;
+          color: #1890FF !important;
+        }
       }
     }
   }
@@ -186,39 +262,69 @@
 
 /* --- 悬浮菜单适配（折叠后弹出的菜单） --- */
 .el-menu--vertical {
-  // 根据 body 上的 class 动态切换弹出层样式
-  .theme-dark &, .theme-cyber &, .theme-twilight & {
+  // theme-light 折叠弹出菜单
+  .theme-light & {
     .el-menu {
-      background-color: #1a1a1a !important; // 深色背景
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      background-color: #ffffff !important;
+      border: 1px solid #eee !important;
     }
     .el-menu-item, .el-submenu__title {
-      color: rgba(255, 255, 255, 0.8) !important; // 强制浅色文字
+      color: #000000 !important;
       &:hover {
-        background-color: rgba(255, 255, 255, 0.1) !important;
-        color: #fff !important;
+        background-color: #f0f0f0 !important;
+        color: #000000 !important;
       }
+    }
+    .el-menu-item.is-active {
+      color: #000000 !important;
+      background-color: #e0e0e0 !important;
     }
   }
 
-  .el-menu-item.is-active {
-    color: var(--current-theme) !important;
+  // theme-cyber 折叠弹出菜单
+  .theme-cyber & {
+    .el-menu {
+      background-color: #1a1a1a !important;
+      border: 1px solid rgba(139, 92, 246, 0.2) !important;
+    }
+    .el-menu-item, .el-submenu__title {
+      color: #8B5CF6 !important;
+      &:hover {
+        background-color: rgba(139, 92, 246, 0.1) !important;
+        color: #8B5CF6 !important;
+      }
+    }
+    .el-menu-item.is-active {
+      color: #8B5CF6 !important;
+      background-color: rgba(139, 92, 246, 0.2) !important;
+    }
+  }
+
+  // theme-dark 折叠弹出菜单
+  .theme-dark & {
+    .el-menu {
+      background-color: #1a1a1a !important;
+      border: 1px solid rgba(24, 144, 255, 0.2) !important;
+    }
+    .el-menu-item, .el-submenu__title {
+      color: #1890FF !important;
+      &:hover {
+        background-color: rgba(24, 144, 255, 0.1) !important;
+        color: #1890FF !important;
+      }
+    }
+    .el-menu-item.is-active {
+      color: #1890FF !important;
+      background-color: rgba(24, 144, 255, 0.2) !important;
+    }
   }
 }
 
 /* --- 主题特殊细节覆盖 --- */
-
 // 纯白模式额外边框
 .theme-light {
   .sidebar-container {
     border-right: 1px solid #eee;
-    .el-menu-item.is-active {
-      background-color: rgba(var(--current-theme-rgb), 0.06) !important;
-    }
-    .nest-menu .el-submenu>.el-submenu__title,
-    .el-submenu .el-menu-item {
-      background-color: #f9fafb !important;
-    }
   }
 }
 
@@ -226,14 +332,5 @@
 .theme-cyber, .theme-dark {
   .sidebar-container {
     box-shadow: 4px 0 15px rgba(0, 0, 0, 0.5);
-  }
-}
-
-// 莫兰迪/暮色紫模式微调
-.theme-morandi, .theme-twilight {
-  .sidebar-container {
-    .el-menu-item, .el-submenu__title {
-      font-weight: 500;
-    }
   }
 }

@@ -106,12 +106,6 @@ export default {
     background: rgba(255, 255, 255, 0.9) !important;
     border-bottom: 1px solid #f0f0f0;
   }
-  &.theme-morandi {
-    background: linear-gradient(135deg, #94A3B8 0%, #64748B 100%) !important;
-  }
-  &.theme-twilight {
-    background: linear-gradient(135deg, #312E81 0%, #1E1B4B 100%) !important;
-  }
   &.theme-cyber {
     background: #09090B !important;
     border-bottom: 1px solid rgba(139, 92, 246, 0.3);
@@ -124,7 +118,7 @@ export default {
   /* --- 文字与图标颜色状态控制 --- */
 
   // 深色系组
-  &.theme-cyber, &.theme-dark, &.theme-twilight, &.theme-morandi {
+  &.theme-cyber, &.theme-dark {
     ::v-deep .hamburger-container .hamburger { fill: #ffffff !important; }
     .user-nickname { color: #ffffff !important; }
     .right-menu-item {
@@ -257,8 +251,7 @@ export default {
 
 /* 深色主题下拉框适配 */
 [class*="custom-dropdown-theme-dark"],
-[class*="custom-dropdown-theme-cyber"],
-[class*="custom-dropdown-theme-twilight"] {
+[class*="custom-dropdown-theme-cyber"], {
   background: #1f1f1f !important;
   border: 1px solid #333 !important;
 

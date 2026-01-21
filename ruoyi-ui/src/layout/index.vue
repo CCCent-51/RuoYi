@@ -83,18 +83,6 @@ export default {
   --card-bg: #ffffff; --card-border: #f0f0f0; --text-main: #666666; --text-title: #333333;
 }
 
-// 莫兰迪文艺 (theme-morandi)
-.theme-morandi {
-  --nav-bg: #94A3B8; --nav-text: #ffffff; --app-main-bg: #f1f5f9;
-  --card-bg: #ffffff; --card-border: #e2e8f0; --text-main: #64748b; --text-title: #334155;
-}
-
-// 暮色紫调 (theme-twilight)
-.theme-twilight {
-  --nav-bg: #312E81; --nav-text: #eef2ff; --app-main-bg: #f5f3ff;
-  --card-bg: #ffffff; --card-border: #e0e7ff; --text-main: #4338ca; --text-title: #1e1b4b;
-}
-
 // 赛博深色 (theme-cyber)
 .theme-cyber {
   --nav-bg: #09090B; --nav-text: #bc13fe; --app-main-bg: #000000;
@@ -190,7 +178,7 @@ export default {
 /* --- 3. 针对不同色彩倾向的细节修正 --- */
 
 // 深色背景主题下的组件微调 (Cyber, Dark, Twilight)
-[class*="theme-cyber"], [class*="theme-dark"], [class*="theme-twilight"] {
+[class*="theme-cyber"], [class*="theme-dark"]{
   .navbar, .sidebar-container {
     box-shadow: none !important;
   }

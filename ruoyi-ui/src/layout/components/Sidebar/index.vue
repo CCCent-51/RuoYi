@@ -233,8 +233,6 @@ export default {
 
   /* --- 5 种核心主题背景色适配 --- */
   &.theme-light      { background-color: #FFFFFF !important; }
-  &.theme-morandi    { background-color: #94A3B8 !important; }
-  &.theme-twilight   { background-color: #312E81 !important; }
   &.theme-cyber      { background-color: #09090B !important; }
   &.theme-dark       { background-color: #000000 !important; }
 
@@ -323,7 +321,9 @@ export default {
 }
 
 /* 布局元素 */
-.menu-scrollbar { flex: 1; min-height: 0; }
+.menu-scrollbar {
+  flex: 1; min-height: 0;
+}
 .system-card-container { width: 100%; padding: 16px; box-sizing: border-box; flex-shrink: 0; }
 
 .art-card {
