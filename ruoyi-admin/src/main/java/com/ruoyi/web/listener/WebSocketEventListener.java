@@ -1,6 +1,7 @@
 package com.ruoyi.web.listener;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.web.controller.endpoint.TrackerController;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +60,6 @@ public class WebSocketEventListener {
         }
         // 1. 核心清理操作：使用业务 ID 进行 Redis 清理
         redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, businessSessionId);
-        redisCache.deleteObject(USER_STATE_PREFIX + businessSessionId);
 
         // 2. 🚨 核心优化：发送 Offline 事件通知前端
         sendOfflineNotification(businessSessionId, lastKnownPage);
@@ -81,6 +81,15 @@ public class WebSocketEventListener {
 
             // 广播给所有订阅 /topic/updates 的监控台
             messagingTemplate.convertAndSend("/topic/updates", offlineMessage);
+
+            Object state = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId);
+            JSONObject currentState;
+            if (state != null) {
+                currentState = JSONObject.parseObject(state.toString());
+                currentState.put("isOffline", true);
+                redisCache.setCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId, currentState);
+            }
+
             trackerController.handleOnlineStatsRequest();
             log.info("已发送离线通知给监控台，Session ID: {}", sessionId);
         } catch (Exception e) {

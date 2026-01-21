@@ -15,6 +15,7 @@ import com.ruoyi.system.domain.dto.BinDetailDTO;
 import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.service.*;
 import com.ruoyi.web.remote.RemoteCommand;
+import org.apache.commons.collections4.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -490,9 +491,7 @@ public class TrackerController {
         } else {
             currentState = new JSONObject();
         }
-        // todo 需要判断在线session判断是否需要新增
-        Set<String> activeSessions = redisCache.getCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY);
-        if (!activeSessions.contains(sessionId)) {
+        if (!currentState.containsKey("id")) {
             currentState.put("id",redisCache.increment("trackerId"));
             currentState.put("createTime", Instant.now().toString());
             accessNumLogService.insert(new AccessNumLog() {{
@@ -508,6 +507,7 @@ public class TrackerController {
         if (!currentState.containsKey("deviceInfo") || currentState.getString("deviceInfo") == null) {
             currentState.put("deviceInfo", "{}");
         }
+        currentState.put("isOffline", false);
         return currentState;
     }
 
@@ -531,10 +531,10 @@ public class TrackerController {
 
     @MessageMapping("/request_history")
     public void handleHistoryRequest() {
-        Set<Object> activeSessions = redisCache.getCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY);
-        if (activeSessions != null) {
-            for (Object sid : activeSessions) {
-                Object state = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sid.toString());
+        Collection<String> keys = redisCache.keys(RedisConstants.USER_STATE_PREFIX + "*");
+        if (CollectionUtils.isNotEmpty(keys)) {
+            for (String key : keys) {
+                Object state = redisCache.getCacheObject(key);
                 if (state != null) {
                     messagingTemplate.convertAndSend("/topic/updates", state.toString());
                 }

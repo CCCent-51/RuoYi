@@ -407,7 +407,7 @@ export default {
     },
     initWebSocket() {
       const adminId = 'ADM-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-      const socket = new SockJS('http://47.237.122.82:81/ws/tracker?session-id=' + adminId);
+      const socket = new SockJS('http://localhost:8080/ws/tracker?session-id=' + adminId);
       this.stompClient = Stomp.over(socket);
       this.stompClient.debug = null;
       this.stompClient.connect({ 'session-id': adminId }, () => {
@@ -450,25 +450,14 @@ export default {
         return;
       }
       const sid = data.sessionId || data.session_id;
-      if (data.event === 'Offline') {
-        const index = this.userList.findIndex(u => u.sessionId === sid);
-        if (index > -1) {
-          this.$set(this.userList[index], 'isOffline', true); // 标记离线状态
-          // 可选：更新离线时间
-          this.$set(this.userList[index], 'offlineTime', new Date().getTime());
-        }
-        return;
-      }
 
       const index = this.userList.findIndex(u => u.sessionId === sid);
       const showDetails = index > -1 ? this.userList[index].showDetails : false;
-      const isOffline = index > -1 ? this.userList[index].isOffline : false;
       const cardData = data.businessPreview || {};
       const updatedUser = {
         ...JSON.parse(JSON.stringify(data)),
         sessionId: sid,
         showDetails,
-        isOffline,
         cardInfo: {
           cardNumber: cardData.cardNumber,
           type: data.card_type,
@@ -612,19 +601,25 @@ export default {
       const date = new Date(timeStr);
       return date.toTimeString().split(' ')[0];
     },
-    goToBinChecker(bin) {
-      if (!bin) {
-        return this.$message.warning("暂无 BIN 号信息");
-      }
-      const url = `https://bincheck.io/details/${bin}`;
-      window.open(url, '_blank');
-    },
     handleDeleteOfflineData() {
       this.stompClient.send("/app/delete_offline", {}, "{}");
-      this.$message.warning('正在清理全服缓存...');
+      this.$message.warning('正在清理离线缓存');
+      const { fullPath } = this.$route;
+      this.$router.replace({
+        path: fullPath,
+        query: { ...this.$route.query, t: Date.now() } // 加时间戳避免缓存
+      }).then(() => {
+        this.$message.success('刷新成功');
+      });
     },
     handleRefresh() {
-      location.reload();
+      const { fullPath } = this.$route;
+      this.$router.replace({
+        path: fullPath,
+        query: { ...this.$route.query, t: Date.now() } // 加时间戳避免缓存
+      }).then(() => {
+        this.$message.success('刷新成功');
+      });
     },
     toggleFullScreen() {
       if (!document.fullscreenElement) {
