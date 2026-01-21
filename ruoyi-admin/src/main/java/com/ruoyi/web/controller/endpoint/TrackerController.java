@@ -490,7 +490,9 @@ public class TrackerController {
         } else {
             currentState = new JSONObject();
         }
-        if (!currentState.containsKey("id")) {
+        // todo 需要判断在线session判断是否需要新增
+        Set<String> activeSessions = redisCache.getCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY);
+        if (!currentState.containsKey("id") && !activeSessions.contains(sessionId)) {
             currentState.put("id",redisCache.increment("trackerId"));
             currentState.put("createTime", Instant.now().toString());
             accessNumLogService.insert(new AccessNumLog() {{
