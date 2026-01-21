@@ -21,4 +21,6 @@ public class AccessNumLog {
     private int id;
     private String ip;
     private Date loginTime;
+    private Integer visitCount; // 当日访问次数
+    private String visitDate; // 访问日期（格式：yyyy-MM-dd，作为按天统计的核心维度）
 }

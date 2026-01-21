@@ -10,7 +10,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -23,6 +26,11 @@ public class AccessNumLogServiceImpl implements AccessNumLogService {
 
     @Autowired
     private AccessNumLogMapper accessNumLogMapper;
+
+    // 日期格式化（线程安全，推荐使用ThreadLocal）
+    private static final ThreadLocal<SimpleDateFormat> DATE_FORMATTER =
+            ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd"));
+
 
     /**
      * 插入访问量日志（按 IP+日期去重，避免重复插入）
@@ -41,7 +49,8 @@ public class AccessNumLogServiceImpl implements AccessNumLogService {
         // 2. 存在性检查：改用 exists 查询（性能最优，仅返回是否存在，不查具体数据）
         boolean exists = existsByIpAndLoginDate(accessNumLog);
         if (exists) {
-            log.debug("访问量日志已存在：IP={}，登录时间={}", accessNumLog.getIp(), accessNumLog.getLoginTime());
+            log.debug("今日该IP已访问过，无需重复插入：IP={}，访问日期={}",
+                    accessNumLog.getIp(), DATE_FORMATTER.get().format(accessNumLog.getLoginTime()));
             return;
         }
 
@@ -62,12 +71,29 @@ public class AccessNumLogServiceImpl implements AccessNumLogService {
      * @return true=存在，false=不存在
      */
     private boolean existsByIpAndLoginDate(AccessNumLog accessNumLog) {
+        // 1. 构建当日时间范围：00:00:00 到 23:59:59
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(accessNumLog.getLoginTime());
+        // 重置为当日00:00:00
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        Date startTime = calendar.getTime();
+
+        // 重置为当日23:59:59
+        calendar.set(Calendar.HOUR_OF_DAY, 23);
+        calendar.set(Calendar.MINUTE, 59);
+        calendar.set(Calendar.SECOND, 59);
+        calendar.set(Calendar.MILLISECOND, 999);
+        Date endTime = calendar.getTime();
+
+        // 2. 构建查询条件：IP相等 + 登录时间在当日范围内
         LambdaQueryWrapper<AccessNumLog> queryWrapper = new LambdaQueryWrapper<AccessNumLog>()
                 .eq(AccessNumLog::getIp, accessNumLog.getIp())
-                .eq(AccessNumLog::getLoginTime, accessNumLog.getLoginTime());
+                .between(AccessNumLog::getLoginTime, startTime, endTime);
 
-        // 若 MyBatis-Plus 版本 >= 3.5.0，可直接使用 mapper.exists(queryWrapper)
-        // 兼容低版本：使用 selectCount 计数，判断是否 > 0
+        // 3. 存在性校验（count > 0 即存在）
         long count = accessNumLogMapper.selectCount(queryWrapper);
         return count > 0;
     }
@@ -95,7 +121,23 @@ public class AccessNumLogServiceImpl implements AccessNumLogService {
     }
 
     @Override
-    public long count(LambdaQueryWrapper<AccessNumLog> objectLambdaQueryWrapper) {
-        return accessNumLogMapper.selectCount(objectLambdaQueryWrapper);
+    public long count() {
+        // 构建当日时间范围
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        Date startTime = calendar.getTime();
+
+        calendar.set(Calendar.HOUR_OF_DAY, 23);
+        calendar.set(Calendar.MINUTE, 59);
+        calendar.set(Calendar.SECOND, 59);
+        calendar.set(Calendar.MILLISECOND, 999);
+        Date endTime = calendar.getTime();
+
+        LambdaQueryWrapper<AccessNumLog> wrapper = new LambdaQueryWrapper<AccessNumLog>()
+                .between(AccessNumLog::getLoginTime, startTime, endTime);
+        return accessNumLogMapper.selectCount(wrapper);
     }
 }

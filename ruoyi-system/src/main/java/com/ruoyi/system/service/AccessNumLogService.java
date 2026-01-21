@@ -14,5 +14,5 @@ public interface AccessNumLogService {
 
     List<AccessNumLog> list(LambdaQueryWrapper<AccessNumLog> lambdaQueryWrapper);
 
-    long count(LambdaQueryWrapper<AccessNumLog> objectLambdaQueryWrapper);
+    long count();
 }

@@ -67,7 +67,7 @@ public class TrackDataController {
             int todayAccessNum = todayIpList.size();
 
             // 2.2 查询总访问量、总用户会话数、总上鱼数（count计数，性能最优）
-            long allAccessNum = accessNumLogService.count(null);
+            long allAccessNum = accessNumLogService.count();
             long totalUserSessionCount = trackDataService.count(null);
             long allFishCount = trackDataService.count(
                     new LambdaQueryWrapper<UserSession>()
