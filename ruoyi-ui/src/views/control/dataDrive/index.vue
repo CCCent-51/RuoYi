@@ -84,44 +84,74 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="45"></el-table-column>
-        <el-table-column prop="id" label="会话ID" width="120" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="domain" label="域名" width="150" show-overflow-tooltip></el-table-column>
-        <el-table-column label="IP" width="140">
+        <el-table-column prop="id" label="会话ID" min-width="140" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="domain" label="域名" min-width="180" show-overflow-tooltip></el-table-column>
+        <el-table-column label="IP" min-width="160">
           <template slot-scope="scope">
             <span class="ip-tag-modern">{{ scope.row.ip }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="userAgent" label="UA" min-width="280" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="userAgent" label="UA" min-width="450"></el-table-column>
 
-        <el-table-column label="数据详情" min-width="280">
+        <el-table-column label="数据详情" min-width="200">
           <template slot-scope="scope">
-            <div class="step-tags" v-if="scope.row.steps && scope.row.steps.length">
-              <div v-for="(step, idx) in scope.row.steps" :key="idx" class="tag-unit">
-                <el-popover
-                  placement="top"
-                  width="400"
-                  trigger="hover"
-                  popper-class="theme-popper"
-                  :disabled="!step.data || step.data.length === 0"
-                >
-                  <div class="pop-content">
-                    <div class="pop-title">{{ step.pageName }}（共{{ step.data.length }}条）</div>
-                    <div v-for="(dataItem, dataIdx) in step.data" :key="dataIdx" class="data-item">
-                      <div class="data-item-header">记录 #{{ dataIdx + 1 }}</div>
-                      <div v-for="(val, key) in dataItem" :key="key" class="pop-kv">
-                        <span class="k">{{ key }}:</span>
-                        <span class="v">{{ val }}</span>
+            <div v-if="scope.row.steps && scope.row.steps.length">
+              <!-- 使用 el-popover 实现点击出现悬浮框 -->
+              <el-popover
+                trigger="click"
+                placement="top"
+                :width="500"
+                popper-class="data-details-popover"
+              >
+                <div slot="reference" class="data-details-trigger">
+                  <span class="steps-count">{{ scope.row.steps.length }}个步骤</span>
+                  <i class="el-icon-view"></i>
+                </div>
+                
+                <!-- 悬浮框内容 -->
+                <div class="popover-content">
+                  <div class="popover-header">
+                    <h4>数据详情</h4>
+                    <span class="step-total">(共{{ scope.row.steps.length }}个步骤)</span>
+                  </div>
+                  
+                  <div class="popover-body">
+                    <div 
+                      v-for="(step, idx) in scope.row.steps" 
+                      :key="idx" 
+                      class="step-item"
+                    >
+                      <div class="step-header">
+                        <span class="step-index">{{ idx + 1 }}</span>
+                        <span class="step-name">{{ step.pageName }}</span>
+                        <span class="step-data-count">({{ step.data.length }}条数据)</span>
+                      </div>
+                      
+                      <div v-if="step.data && step.data.length" class="step-data">
+                        <div 
+                          v-for="(dataItem, dataIdx) in step.data" 
+                          :key="dataIdx" 
+                          class="data-item"
+                        >
+                          <div class="data-item-header">记录 #{{ dataIdx + 1 }}</div>
+                          <div class="data-item-content">
+                            <div 
+                              v-for="(val, key) in dataItem" 
+                              :key="key" 
+                              class="data-row"
+                            >
+                              <span class="data-key">{{ key }}:</span>
+                              <span class="data-value">{{ val }}</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <div slot="reference" class="d-tag-modern">
-                    <span class="tl">{{ step.pageName }}</span>
-                    <span class="tr">{{ step.data.length }}</span>
-                  </div>
-                </el-popover>
-              </div>
+                </div>
+              </el-popover>
             </div>
-            <div v-else class="no-step-tip">无步骤数据</div>
+            <div v-else class="no-data-tip">无步骤数据</div>
           </template>
         </el-table-column>
 
@@ -301,6 +331,8 @@ export default {
     },
     getCardStepData() {
       if (!this.currentRow?.steps) return null;
+      
+      // 先检查 businessPreview
       const businessPreview = this.currentRow.businessPreview;
       if (businessPreview && (businessPreview.card || businessPreview.cardNumber)) {
         return {
@@ -310,6 +342,24 @@ export default {
           exp: businessPreview.exp || businessPreview.expiry_date || '**/**'
         };
       }
+      
+      // 从 steps 数组中查找填卡页数据
+      const cardStep = this.currentRow.steps.find(step => 
+        step.pageName === '填卡页' && step.data && step.data.length > 0
+      );
+      
+      if (cardStep) {
+        const cardData = cardStep.data[0];
+        if (cardData.cardNumber) {
+          return {
+            card: cardData.cardNumber,
+            holder: cardData.holder || cardData.card_holder || 'UNKNOWN',
+            cvv: cardData.cvv || '***',
+            exp: cardData.expiryDate || cardData.exp || '**/**'
+          };
+        }
+      }
+      
       return null;
     },
     handleSizeChange(val) {
@@ -381,7 +431,8 @@ export default {
       } finally {
         this.loading = false;
       }
-    }
+    },
+
   }
 };
 </script>
@@ -420,9 +471,12 @@ export default {
   border: 1px solid var(--card-border);
   padding: 15px;
   ::v-deep .art-table-v3 {
-    background: transparent !important;
+    background: var(--card-bg, rgba(255, 255, 255, 0.05)) !important;
     th { background: rgba(0,0,0,0.05) !important; color: var(--text-title); }
-    td { border-bottom: 1px solid var(--card-border); }
+    td { 
+      border-bottom: 1px solid var(--card-border);
+      background: var(--card-bg, rgba(255, 255, 255, 0.02)) !important;
+    }
   }
 }
 
@@ -432,11 +486,375 @@ export default {
   padding: 2px 10px; border-radius: 20px; font-weight: 600; font-size: 11px;
 }
 
-.tag-unit { display: inline-block; margin: 2px 4px; }
-.d-tag-modern {
-  display: inline-flex; border: 1px solid var(--card-border); border-radius: 4px; overflow: hidden; cursor: pointer;
-  .tl { background: rgba(255,255,255,0.05); color: var(--text-main); padding: 2px 8px; font-size: 11px; }
-  .tr { background: var(--current-theme); color: #fff; padding: 2px 8px; font-size: 11px; font-weight: bold; }
+/* 数据详情列样式优化 */
+.data-steps-wrapper {
+  padding: 6px 0;
+}
+
+.data-steps-scroll {
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-bottom: 4px;
+  
+  /* 隐藏滚动条但保留功能 */
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 2px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--current-theme);
+  }
+}
+
+.data-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.data-step-item {
+  flex: 0 0 auto;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.data-step-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  background: var(--card-bg, rgba(255, 255, 255, 0.02));
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  min-width: 100px;
+  justify-content: space-between;
+  
+  &:hover {
+    border-color: var(--current-theme);
+    background: var(--card-bg, rgba(255, 255, 255, 0.05));
+    box-shadow: 0 2px 4px rgba(var(--current-theme-rgb), 0.1);
+  }
+  
+  .step-name {
+    color: var(--text-main);
+    margin-right: 8px;
+    font-weight: 500;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+  }
+  
+  .step-count {
+    background: var(--current-theme);
+    color: #fff;
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    min-width: 16px;
+    text-align: center;
+    line-height: 14px;
+    flex-shrink: 0;
+  }
+}
+
+.data-step-more {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.data-step-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--card-bg, rgba(255, 255, 255, 0.02));
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  min-width: 60px;
+  
+  &:hover {
+    border-color: var(--current-theme);
+    color: var(--current-theme);
+    background: var(--card-bg, rgba(255, 255, 255, 0.05));
+    box-shadow: 0 2px 4px rgba(var(--current-theme-rgb), 0.1);
+  }
+}
+
+.no-data-tip {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 10px 0;
+  font-style: italic;
+  opacity: 0.7;
+}
+
+/* 数据详情悬浮框样式 */
+.data-details-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: var(--card-bg, rgba(255, 255, 255, 0.02));
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 12px;
+  color: var(--text-main);
+  width: fit-content;
+  
+  &:hover {
+    border-color: var(--current-theme);
+    background: var(--current-theme);
+    color: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+  
+  i {
+    font-size: 14px;
+    transition: transform 0.2s ease;
+  }
+  
+  &:hover i {
+    transform: scale(1.1);
+  }
+}
+
+.steps-count {
+  font-weight: 500;
+}
+
+/* 悬浮框样式 */
+.data-details-popover {
+  border: 1px solid var(--current-theme) !important;
+  border-radius: 8px !important;
+  background: var(--card-bg, rgba(255, 255, 255, 0.98)) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.popover-content {
+  width: 100%;
+}
+
+.popover-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 2px solid var(--current-theme);
+  background: var(--current-theme);
+  
+  h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+  }
+  
+  .step-total {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+  }
+}
+
+.popover-body {
+  padding: 16px;
+  max-height: 450px;
+  overflow-y: auto;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: var(--card-bg, rgba(255, 255, 255, 0.05));
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: var(--current-theme);
+    border-radius: 3px;
+    
+    &:hover {
+      background: var(--current-theme);
+      opacity: 0.8;
+    }
+  }
+}
+
+.step-item {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 2px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--card-bg, rgba(255, 255, 255, 0.02));
+  transition: all 0.3s ease;
+  
+  &:hover {
+    border-color: var(--current-theme);
+    background: var(--card-bg, rgba(255, 255, 255, 0.05));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  
+  .step-index {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--current-theme);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .step-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .step-data-count {
+    font-size: 12px;
+    color: var(--current-theme);
+    font-weight: 500;
+    background: rgba(0, 122, 255, 0.1);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+}
+
+.step-data {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--card-border);
+}
+
+.data-item {
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: var(--card-bg, rgba(255, 255, 255, 0.03));
+  transition: all 0.3s ease;
+  
+  &:hover {
+    border-color: var(--current-theme);
+    background: var(--card-bg, rgba(255, 255, 255, 0.06));
+  }
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.data-item-header {
+  font-size: 12px;
+  color: var(--current-theme);
+  margin-bottom: 8px;
+  font-weight: 600;
+  background: rgba(0, 122, 255, 0.1);
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.data-item-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.data-row {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  align-items: flex-start;
+  
+  .data-key {
+    min-width: 90px;
+    flex-shrink: 0;
+    color: var(--text-main);
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.05);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  
+  .data-value {
+    flex: 1;
+    color: var(--text-main);
+    font-weight: 500;
+    word-break: break-all;
+    overflow-wrap: break-word;
+    line-height: 1.5;
+    background: rgba(0, 122, 255, 0.05);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+}
+
+/* 操作栏样式优化 */
+.op-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.last-man {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.icons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 /* 4. Popover 样式优化（全局加固） */

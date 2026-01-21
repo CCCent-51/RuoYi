@@ -15,13 +15,6 @@
 
         <el-divider/>
 
-        <div class="drawer-item">
-          <span>系统主题色</span>
-          <theme-picker style="float: right;" @change="themeChange" />
-        </div>
-
-        <el-divider/>
-
         <h3 class="drawer-title">系统布局配置</h3>
 
         <div class="drawer-item" v-for="(val, key) in layoutOptions" :key="key">
@@ -41,13 +34,9 @@
 </template>
 
 <script>
-import ThemePicker from '@/components/ThemePicker'
-
 export default {
-  components: { ThemePicker },
   data() {
     return {
-      theme: this.$store.state.settings.theme,
       sideTheme: this.$store.state.settings.sideTheme,
       showSettings: false,
       sideThemes: [

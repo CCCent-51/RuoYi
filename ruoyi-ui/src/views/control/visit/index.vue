@@ -26,17 +26,16 @@
              class="compact-card list-complete-item"
              v-if="!isCardNeedHide(user)"
              :class="{ 'offline-card': user.isOffline }">
-          <div class="col-meta">
-            <div class="meta-id">
-              <span class="label">编号:</span>
-              <span class="val">{{ user.id }}</span>
-              <span v-if="user.isOffline" class="offline-tag">离线</span>
-            </div>
-            <div class="meta-time">{{ user.relativeTime }}前</div>
+          <!-- 左上角信息区 -->
+          <div class="top-left-info">
+            <span class="id-box">{{ user.id }}</span>
+            <span class="time-text">{{ user.relativeTime }}前</span>
+            <span v-if="user.isOffline" class="offline-tag">离线</span>
           </div>
 
-          <div class="col-content">
-            <div class="row-top">
+          <!-- 中间业务数据区 -->
+          <div class="center-content">
+            <div class="card-info-row">
               <!-- 卡片详情弹窗（使用拆分后的组件） -->
               <el-popover
                 placement="top-start"
@@ -95,7 +94,8 @@
               </div>
             </div>
 
-            <div class="row-bottom">
+            <!-- 底部状态和页面路径区 -->
+            <div class="bottom-status-row">
               <span class="current-status-tag">
                 <i class="el-icon-loading" v-if="user.currentStatus && user.currentStatus.includes('填写')"></i>
                 状态: {{ user.currentStatus || '待机' }}
@@ -116,12 +116,11 @@
             </div>
           </div>
 
-          <div class="col-ops">
-            <div class="operation-group">
-              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="margin-right-10">
-                <el-button-group>
-                  <el-button size="mini" type="primary" icon="el-icon-position">跳转控制<i class="el-icon-arrow-down"></i></el-button>
-                </el-button-group>
+          <!-- 右侧操作按钮区 -->
+          <div class="right-actions">
+            <div class="main-actions">
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="action-dropdown">
+                <el-button size="mini" type="primary" icon="el-icon-position">跳转控制</el-button>
                 <el-dropdown-menu slot="dropdown" class="monitor-dropdown">
                   <el-dropdown-item v-for="opt in jumpOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
                     <i :class="opt.icon"></i> {{ opt.label }}
@@ -129,10 +128,8 @@
                 </el-dropdown-menu>
               </el-dropdown>
 
-              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)">
-                <el-button-group>
-                  <el-button size="mini" type="warning" plain icon="el-icon-warning-outline">拒绝/错误<i class="el-icon-arrow-down"></i></el-button>
-                </el-button-group>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="action-dropdown">
+                <el-button size="mini" type="warning" plain icon="el-icon-warning-outline">拒绝/错误</el-button>
                 <el-dropdown-menu slot="dropdown" class="monitor-dropdown danger-menu">
                   <el-dropdown-item v-for="opt in rejectOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
                     <i :class="opt.icon"></i> {{ opt.label }}
@@ -147,6 +144,7 @@
             </div>
           </div>
 
+          <!-- 展开的历史面板 -->
           <el-collapse-transition>
             <div v-if="user.showDetails" class="expanded-history-panel">
               <el-timeline size="small">
@@ -726,7 +724,11 @@ export default {
     border: 1px solid var(--card-border);
     backdrop-filter: blur(4px);
     border-radius: 8px;
-    display: flex; flex-wrap: wrap; padding: 12px 20px; align-items: center;
+    display: flex;
+    position: relative;
+    padding: 15px 20px;
+    margin-bottom: 10px;
+    min-height: 120px;
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 
     &:hover {
@@ -735,34 +737,140 @@ export default {
       transform: translateY(-1px);
     }
 
-    .col-meta {
-      width: 130px; border-right: 1px solid var(--card-border);
-      .label { color: var(--text-muted); font-size: 12px; }
-      .val { color: var(--text-primary); font-weight: bold; margin-left: 4px; }
-      .meta-time { color: var(--current-theme); font-size: 11px; margin-top: 4px; font-weight: 600; }
+    // 左上角信息区
+    .top-left-info {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .id-box {
+        display: inline-block;
+        padding: 2px 8px;
+        border: 1px solid var(--current-theme);
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        color: var(--current-theme);
+        background: rgba(var(--current-theme-rgb), 0.05);
+      }
+
+      .time-text {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      .offline-tag {
+        display: inline-block;
+        padding: 1px 6px;
+        font-size: 10px;
+        border-radius: 4px;
+        background: #f5222d;
+        color: #fff;
+      }
     }
 
-    .col-content {
-      flex: 1; padding: 0 25px; display: flex; flex-direction: column; gap: 8px;
-      .row-top { display: flex; flex-wrap: wrap; gap: 8px; }
-      .row-bottom {
-        display: flex; align-items: center; gap: 12px; font-size: 12px;
-        .current-status-tag { color: #fa8c16; background: rgba(250, 140, 22, 0.1); padding: 2px 8px; border-radius: 4px; }
+    // 中间内容区
+    .center-content {
+      flex: 1;
+      margin-top: 35px; // 给左上角信息区留空间
+      margin-right: 220px; // 给右侧按钮区留空间
+
+      .card-info-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .bottom-status-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+        flex-wrap: wrap;
+
+        .current-status-tag {
+          color: #fa8c16;
+          background: rgba(250, 140, 22, 0.1);
+          padding: 2px 8px;
+          border-radius: 4px;
+        }
+
         .path-chain {
           display: flex;
           align-items: center;
-          flex-wrap: wrap; // 适配小屏幕换行
-          gap: 8px; // 节点和箭头的间距
+          flex-wrap: wrap;
+          gap: 8px;
           padding: 8px 12px;
           border-radius: 8px;
-          background-color: #FAFAFA;
-
-          // 箭头样式优化
+          // 关键修改：继承外部背景色
+          background: transparent !important;
+          
           &__arrow {
             color: #CCCCCC;
             font-size: 14px;
-            flex-shrink: 0; // 防止箭头被压缩
+            flex-shrink: 0;
             opacity: 0.7;
+          }
+        }
+      }
+    }
+
+    // 右侧操作区
+    .right-actions {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-end;
+
+      .main-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        .action-dropdown {
+          width: 100%;
+
+          .el-button {
+            width: 120px;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+      }
+
+      .icon-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 5px;
+
+        .icon-btn {
+          font-size: 16px;
+          color: var(--text-muted);
+          cursor: pointer;
+          width: 30px;
+          height: 30px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 4px;
+          background: rgba(var(--current-theme-rgb), 0.05);
+          
+          &:hover {
+            color: #fff;
+            background: var(--current-theme);
+          }
+          
+          &.disconnect:hover {
+            background: #ff4d4f;
           }
         }
       }
@@ -831,17 +939,60 @@ export default {
       }
     }
 
-    .col-ops {
-      display: flex; align-items: center; gap: 12px;
-      .icon-btn { font-size: 18px; color: var(--text-muted); cursor: pointer; &:hover { color: var(--current-theme); } &.disconnect:hover { color: #ff4d4f; } }
+    // 展开的历史面板
+    .expanded-history-panel {
+      width: 100%;
+      margin-top: 15px;
+      padding: 15px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.1);
+      border: 1px solid var(--card-border);
+      margin-left: 0;
+      margin-right: 0;
+      
+      .node-page { color: var(--current-theme); font-weight: bold; }
+      .snap-kv { 
+        background: rgba(255,255,255,0.05); 
+        padding: 2px 8px; 
+        border-radius: 4px; 
+        margin-right: 6px; 
+        cursor: pointer; 
+        
+        &:hover { 
+          background: var(--current-theme); 
+          color: #fff; 
+        } 
+      }
     }
   }
 
-  .expanded-history-panel {
-    width: 100%; margin-top: 15px; padding: 15px; border-radius: 8px;
-    background: rgba(0,0,0,0.1); border: 1px solid var(--card-border);
-    .node-page { color: var(--current-theme); font-weight: bold; }
-    .snap-kv { background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px; margin-right: 6px; cursor: pointer; &:hover { background: var(--current-theme); color: #fff; } }
+  // 离线卡片整体置灰样式
+  .offline-card {
+    opacity: 0.6;
+    background: rgba(245, 245, 245, 0.05) !important;
+    border-color: #d9d9d9 !important;
+    cursor: not-allowed;
+
+    // 离线卡片hover不触发动效
+    &:hover {
+      border-color: #d9d9d9 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    // 离线卡片内按钮置灰禁用
+    .icon-btn, .col-ops, .right-actions {
+      cursor: not-allowed;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+  }
+
+  // 离线时长样式
+  .offline-time {
+    font-size: 10px;
+    color: #f5222d;
+    margin-left: 4px;
   }
 }
 
@@ -851,46 +1002,6 @@ export default {
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
   border: 1px solid #ebeef5;
-}
-
-// 离线卡片整体置灰样式
-.offline-card {
-  opacity: 0.6;
-  background: rgba(245, 245, 245, 0.05) !important;
-  border-color: #d9d9d9 !important;
-  cursor: not-allowed;
-
-  // 离线卡片hover不触发动效
-  &:hover {
-    border-color: #d9d9d9 !important;
-    box-shadow: none !important;
-    transform: none !important;
-  }
-
-  // 离线卡片内按钮置灰禁用
-  .icon-btn, , .col-ops {
-    cursor: not-allowed;
-    pointer-events: none;
-    opacity: 0.5;
-  }
-}
-
-// 离线标签样式
-.offline-tag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 6px;
-  font-size: 10px;
-  border-radius: 4px;
-  background: #f5222d;
-  color: #fff;
-}
-
-// 离线时长样式
-.offline-time {
-  font-size: 10px;
-  color: #f5222d;
-  margin-left: 4px;
 }
 
 /* 滚动条美化 */

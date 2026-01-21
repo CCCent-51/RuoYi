@@ -4,9 +4,17 @@ import { useDynamicTitle } from '@/utils/dynamicTitle'
 const { sideTheme, showSettings, topNav, tagsView, tagsIcon, fixedHeader, sidebarLogo, dynamicTitle, footerVisible, footerContent } = defaultSettings
 
 const storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || ''
+const getThemeBySideTheme = (sideTheme) => {
+  const themeMap = {
+    'theme-light': '#545455ff',
+    'theme-cyber': '#8B5CF6',
+    'theme-dark': '#1890FF'
+  }
+  return themeMap[sideTheme] || '#1890FF'
+}
 const state = {
   title: '',
-  theme: storageSetting.theme || '#409EFF',
+  theme: getThemeBySideTheme(storageSetting.sideTheme || sideTheme),
   sideTheme: storageSetting.sideTheme || sideTheme,
   showSettings: showSettings,
   topNav: storageSetting.topNav === undefined ? topNav : storageSetting.topNav,
@@ -22,6 +30,9 @@ const mutations = {
   CHANGE_SETTING: (state, { key, value }) => {
     if (state.hasOwnProperty(key)) {
       state[key] = value
+      if (key === 'sideTheme') {
+        state.theme = getThemeBySideTheme(value)
+      }
     }
   }
 }

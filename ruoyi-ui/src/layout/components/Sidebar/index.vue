@@ -12,7 +12,7 @@
         :default-active="activeMenu"
         :collapse="isCollapse"
         :unique-opened="true"
-        :active-text-color="settings.theme"
+        :active-text-color="settings.sideTheme === 'theme-light' ? '#000000' : settings.theme"
         :collapse-transition="false"
         mode="vertical"
         :popper-class="'sidebar-popper-' + settings.sideTheme"
@@ -316,6 +316,35 @@ export default {
     .el-menu--collapse {
       .el-menu-item, .el-submenu__title { margin: 4px 4px !important; display: flex; justify-content: center; }
       .svg-icon { margin-right: 0; }
+    }
+  }
+
+  /* --- theme-light 主题特殊样式 --- */
+  &.theme-light {
+    ::v-deep {
+      .el-menu {
+        .el-menu-item, .el-submenu__title {
+          color: #000000 !important;
+          &:hover {
+            background-color: #e0e0e0 !important;
+            color: #000000 !important;
+            font-weight: 600;
+          }
+        }
+        .el-menu-item.is-active {
+          color: #000000 !important;
+          background-color: #e0e0e0 !important;
+          font-weight: 600;
+          &::after {
+            background-color: #000000;
+            box-shadow: 0 0 8px #000000;
+          }
+        }
+        .el-submenu.is-active > .el-submenu__title {
+          color: #000000 !important;
+          font-weight: 600;
+        }
+      }
     }
   }
 }

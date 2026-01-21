@@ -78,37 +78,8 @@
       </div>
 
       <!-- 部署信息区域 -->
-      <div class="deploy-info-section" v-if="domain.deployStatus !== undefined">
+      <div class="deploy-info-section" v-if="domain.serverInfo">
         <div class="deploy-info-grid">
-          <div class="info-item">
-            <span class="info-label">部署状态：</span>
-            <el-tag :type="getDeployStatusType(domain.deployStatus)" size="small">
-              {{ getDeployStatusText(domain.deployStatus) }}
-            </el-tag>
-          </div>
-
-          <div class="info-item" v-if="domain.deployPath">
-            <span class="info-label">部署路径：</span>
-            <span
-              class="info-value path-value"
-              :title="getPathTooltip(domain.deployPath)"
-              @click="copyDeployPath(domain.deployPath)"
-            >
-        <i class="el-icon-folder-opened"></i>
-        <span class="path-text" :class="{ 'copyable': domain.deployPath }">
-          {{ truncatePath(domain.deployPath) }}
-        </span>
-        <i v-if="domain.deployPath" class="el-icon-document-copy copy-icon"></i>
-      </span>
-          </div>
-
-          <div class="info-item" v-if="domain.lastDeployTime">
-            <span class="info-label">最后部署：</span>
-            <span class="info-value">
-        {{ formatDate(domain.lastDeployTime) }}
-      </span>
-          </div>
-
           <div class="info-item" v-if="domain.serverInfo">
             <span class="info-label">服务器：</span>
             <span class="info-value">
@@ -523,18 +494,21 @@ export default {
 .card-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   padding: 20px 24px 16px;
+  flex-wrap: nowrap;
 
   .header-left {
     display: flex;
     align-items: center;
     gap: 16px;
+    flex: 1;
+    min-width: 0;
 
     .site-avatar {
       flex-shrink: 0;
-      width: 54px;
-      height: 54px;
+      width: 60px;
+      height: 60px;
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--card-border, #e2e8f0);
@@ -553,7 +527,7 @@ export default {
         justify-content: center;
         background: var(--card-bg, #f1f5f9);
         color: var(--text-muted, #94a3b8);
-        font-size: 24px;
+        font-size: 28px;
       }
     }
 
@@ -564,44 +538,44 @@ export default {
       .title-row {
         display: flex;
         align-items: center;
-        gap: 8px;
-        margin-bottom: 6px;
+        gap: 10px;
+        margin-bottom: 8px;
         flex-wrap: wrap;
       }
 
       .site-tag {
-        font-size: 17px;
+        font-size: 19px;
         font-weight: 800;
         color: var(--text-title, #0f172a) !important;
         /* 添加文本截断 */
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        max-width: 150px; /* 根据实际调整 */
+        max-width: 200px; /* 根据实际调整 */
       }
 
       .version-tag {
         background: rgba(var(--current-theme-rgb), 0.12);
         color: var(--current-theme);
-        padding: 2px 8px;
+        padding: 3px 10px;
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: bold;
       }
 
       .status-tag {
         margin-left: 4px;
-        font-size: 10px;
-        height: 20px;
-        line-height: 18px;
+        font-size: 11px;
+        height: 22px;
+        line-height: 20px;
       }
 
       .desc-text-snippet {
-        font-size: 12px;
+        font-size: 14px;
         color: var(--text-title, #475569) !important;
         opacity: 0.8;
         line-height: 1.4;
-        margin-bottom: 2px;
+        margin-bottom: 4px;
         display: -webkit-box;
         -webkit-line-clamp: 1;
         -webkit-box-orient: vertical;
@@ -616,13 +590,13 @@ export default {
 
   .header-right {
     display: flex;
-    gap: 12px;
-    padding-top: 4px;
+    gap: 10px;
+    flex-shrink: 0;
 
     .icon-btn {
       cursor: pointer;
       color: var(--text-muted, #94a3b8) !important;
-      font-size: 19px;
+      font-size: 20px;
       transition: 0.2s;
 
       &:hover {
