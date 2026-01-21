@@ -2,7 +2,6 @@ package com.ruoyi.web.controller.endpoint;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ruoyi.common.annotation.OperLog;
 import com.ruoyi.common.constant.RedisConstants;
 import com.ruoyi.common.core.domain.R;
@@ -144,7 +143,7 @@ public class TrackerController {
         }
 
         // 3. 获取/初始化 Redis 状态对象
-        JSONObject currentState = getOrCreateCurrentState(sessionId);
+        JSONObject currentState = getOrCreateCurrentState(sessionId, clientIp);
         JSONArray pageLink = currentState.getJSONArray("pageLink");
         if (pageLink != null && !pageLink.isEmpty()) {
             for (int i = 0; i < pageLink.size(); i++) {
@@ -186,10 +185,6 @@ public class TrackerController {
             switch (eventType) {
                 case "PageEnter":
                     handlePageLoadEvent(payload, currentState);
-                    accessNumLogService.insert(new AccessNumLog() {{
-                        setIp(clientIp);
-                        setLoginTime(new Date());
-                    }});
                     break;
                 case "InputUpdate":
                     updateCurrentPageSnapshot(currentState, currentPage, payload.getString("field"), payload.getString("value"), payload);
@@ -487,7 +482,7 @@ public class TrackerController {
         }
     }
 
-    private JSONObject getOrCreateCurrentState(String sessionId) {
+    private JSONObject getOrCreateCurrentState(String sessionId, String clientIp) {
         Object state = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId);
         JSONObject currentState;
         if (state != null) {
@@ -498,6 +493,10 @@ public class TrackerController {
         if (!currentState.containsKey("id")) {
             currentState.put("id",redisCache.increment("trackerId"));
             currentState.put("createTime", Instant.now().toString());
+            accessNumLogService.insert(new AccessNumLog() {{
+                setIp(clientIp);
+                setLoginTime(new Date());
+            }});
         }
         // ========== 强制初始化businessPreview ==========
         if (currentState.getJSONObject("businessPreview") == null) {
