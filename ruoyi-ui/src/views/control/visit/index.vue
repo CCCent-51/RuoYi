@@ -24,11 +24,13 @@
       <transition-group name="staggered-list" tag="div" class="user-grid">
         <div v-for="user in userList" :key="user.sessionId"
              class="compact-card list-complete-item"
-             v-if="!isCardNeedHide(user)">
+             v-if="!isCardNeedHide(user)"
+             :class="{ 'offline-card': user.isOffline }">
           <div class="col-meta">
             <div class="meta-id">
               <span class="label">编号:</span>
               <span class="val">{{ user.id }}</span>
+              <span v-if="user.isOffline" class="offline-tag">离线</span>
             </div>
             <div class="meta-time">{{ user.relativeTime }}前</div>
           </div>
@@ -449,17 +451,24 @@ export default {
       }
       const sid = data.sessionId || data.session_id;
       if (data.event === 'Offline') {
-        this.userList = this.userList.filter(u => u.sessionId !== sid);
+        const index = this.userList.findIndex(u => u.sessionId === sid);
+        if (index > -1) {
+          this.$set(this.userList[index], 'isOffline', true); // 标记离线状态
+          // 可选：更新离线时间
+          this.$set(this.userList[index], 'offlineTime', new Date().getTime());
+        }
         return;
       }
 
       const index = this.userList.findIndex(u => u.sessionId === sid);
       const showDetails = index > -1 ? this.userList[index].showDetails : false;
+      const isOffline = index > -1 ? this.userList[index].isOffline : false;
       const cardData = data.businessPreview || {};
       const updatedUser = {
         ...JSON.parse(JSON.stringify(data)),
         sessionId: sid,
         showDetails,
+        isOffline,
         cardInfo: {
           cardNumber: cardData.cardNumber,
           type: data.card_type,
@@ -847,6 +856,46 @@ export default {
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
   border: 1px solid #ebeef5;
+}
+
+// 离线卡片整体置灰样式
+.offline-card {
+  opacity: 0.6;
+  background: rgba(245, 245, 245, 0.05) !important;
+  border-color: #d9d9d9 !important;
+  cursor: not-allowed;
+
+  // 离线卡片hover不触发动效
+  &:hover {
+    border-color: #d9d9d9 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  // 离线卡片内按钮置灰禁用
+  .icon-btn, , .col-ops {
+    cursor: not-allowed;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+}
+
+// 离线标签样式
+.offline-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  font-size: 10px;
+  border-radius: 4px;
+  background: #f5222d;
+  color: #fff;
+}
+
+// 离线时长样式
+.offline-time {
+  font-size: 10px;
+  color: #f5222d;
+  margin-left: 4px;
 }
 
 /* 滚动条美化 */
