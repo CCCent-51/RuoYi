@@ -72,15 +72,6 @@ public class WebSocketEventListener {
      */
     private void sendOfflineNotification(String sessionId,String page) {
         try {
-            String offlineMessage = String.format(
-                    "{\"event\":\"Offline\",\"session_id\":\"%s\",\"page\":\"%s\",\"timestamp\":\"%s\"}", // 使用 Page 变量
-                    sessionId,
-                    page, // 传入实际的 Page
-                    new Date().toInstant().toString()
-            );
-
-            // 广播给所有订阅 /topic/updates 的监控台
-            messagingTemplate.convertAndSend("/topic/updates", offlineMessage);
 
             Object state = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId);
             JSONObject currentState;
@@ -88,6 +79,8 @@ public class WebSocketEventListener {
                 currentState = JSONObject.parseObject(state.toString());
                 currentState.put("isOffline", true);
                 redisCache.setCacheObject(RedisConstants.USER_STATE_PREFIX + sessionId, currentState);
+                // 广播给所有订阅 /topic/updates 的监控台
+                messagingTemplate.convertAndSend("/topic/updates", currentState);
             }
 
             trackerController.handleOnlineStatsRequest();
