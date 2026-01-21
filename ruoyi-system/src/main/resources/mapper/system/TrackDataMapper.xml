@@ -41,7 +41,7 @@
         phd.data_content,
         bls.summary_content
         FROM (
-        -- 修复核心：先对全量符合条件的主表数据排序，再分页
+        -- 修复：将所有筛选条件移到子查询中
         SELECT
         us_inner.id,
         us_inner.session_id,
@@ -53,73 +53,71 @@
         us_inner.last_active_page
         FROM user_session us_inner
         WHERE 1=1
-        -- 域名模糊查询：非空判断
+        -- 域名模糊查询
         <if test="query.domain != null and query.domain != '' and query.domain.trim() != ''">
             AND us_inner.domain_url LIKE CONCAT('%', #{query.domain, jdbcType=VARCHAR}, '%')
         </if>
-        -- 时间范围查询：校验列表非空且长度为2
+        -- 时间范围查询
         <if test="query.searchTime != null and query.searchTime.size() == 2
-          and query.searchTime[0] != null and query.searchTime[0] != ''
-          and query.searchTime[1] != null and query.searchTime[1] != ''">
+  and query.searchTime[0] != null and query.searchTime[0] != ''
+  and query.searchTime[1] != null and query.searchTime[1] != ''">
             AND us_inner.create_time BETWEEN STR_TO_DATE(#{query.searchTime[0], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
             AND STR_TO_DATE(#{query.searchTime[1], jdbcType=VARCHAR}, '%Y-%m-%d %H:%i:%s')
         </if>
-        -- 关键修复：先排序，再分页（这是分页的正确逻辑）
+        -- 仅登录页筛选
+        <if test="query.onlyLogin != null and query.onlyLogin == true">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            WHERE pal_inner.session_id = us_inner.session_id
+            AND pal_inner.page_name LIKE '%登录%'
+            )
+        </if>
+        -- 仅填卡页筛选
+        <if test="query.onlyShowCard != null and query.onlyShowCard == true">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            WHERE pal_inner.session_id = us_inner.session_id
+            AND pal_inner.page_name LIKE '%填卡%'
+            )
+        </if>
+        -- 仅验证码筛选
+        <if test="query.onlySMS != null and query.onlySMS == true">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us_inner.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.code') IS NOT NULL
+            )
+        </if>
+        -- 卡号筛选
+        <if test="query.cardFilter != null and query.cardFilter != '' and query.cardFilter.trim() != ''">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us_inner.session_id
+            AND JSON_EXTRACT(phd_inner.data_content, '$.cardNumber') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        -- 数据详情筛选
+        <if test="query.dataDetail != null and query.dataDetail != '' and query.dataDetail.trim() != ''">
+            AND EXISTS (
+            SELECT 1 FROM page_access_link pal_inner
+            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
+            WHERE pal_inner.session_id = us_inner.session_id
+            AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        -- 排序后分页
         ORDER BY us_inner.create_time DESC
         LIMIT #{query.offset, jdbcType=INTEGER}, #{query.pageSize, jdbcType=INTEGER}
         ) us
-        -- 第二步：LEFT JOIN关联表，获取完整数据，不影响主表分页结果
+        -- 关联其他表获取详细信息
         LEFT JOIN page_access_link pal
         ON us.session_id = pal.session_id
         LEFT JOIN page_history_data phd
         ON pal.link_id = phd.link_id
         LEFT JOIN business_latest_summary bls
         ON us.session_id = bls.session_id
-        -- 第三步：EXISTS子查询筛选，保证主表数据不丢失
-        WHERE 1=1
-        -- 仅包含登录页数据
-        <if test="query.onlyLogin != null and query.onlyLogin == true">
-            AND EXISTS (
-            SELECT 1 FROM page_access_link pal_inner
-            WHERE pal_inner.session_id = us.session_id
-            AND pal_inner.page_name LIKE '%登录%'
-            )
-        </if>
-        -- 仅包含填卡页数据
-        <if test="query.onlyShowCard != null and query.onlyShowCard == true">
-            AND EXISTS (
-            SELECT 1 FROM page_access_link pal_inner
-            WHERE pal_inner.session_id = us.session_id
-            AND pal_inner.page_name LIKE '%填卡%'
-            )
-        </if>
-        -- 仅包含验证码数据
-        <if test="query.onlySMS != null and query.onlySMS == true">
-            AND EXISTS (
-            SELECT 1 FROM page_access_link pal_inner
-            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
-            WHERE pal_inner.session_id = us.session_id
-            AND JSON_EXTRACT(phd_inner.data_content, '$.code') IS NOT NULL
-            )
-        </if>
-        -- 卡号模糊查询
-        <if test="query.cardFilter != null and query.cardFilter != '' and query.cardFilter.trim() != ''">
-            AND EXISTS (
-            SELECT 1 FROM page_access_link pal_inner
-            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
-            WHERE pal_inner.session_id = us.session_id
-            AND JSON_EXTRACT(phd_inner.data_content, '$.cardNumber') LIKE CONCAT('%', #{query.cardFilter, jdbcType=VARCHAR}, '%')
-            )
-        </if>
-        -- 数据详情模糊查询
-        <if test="query.dataDetail != null and query.dataDetail != '' and query.dataDetail.trim() != ''">
-            AND EXISTS (
-            SELECT 1 FROM page_access_link pal_inner
-            LEFT JOIN page_history_data phd_inner ON pal_inner.link_id = phd_inner.link_id
-            WHERE pal_inner.session_id = us.session_id
-            AND phd_inner.data_content LIKE CONCAT('%', #{query.dataDetail, jdbcType=VARCHAR}, '%')
-            )
-        </if>
     </select>
 
     <!-- 统计总条数：仅查询主表，提高查询性能 -->
