@@ -519,11 +519,15 @@ public class TrackerController {
             // 仅仅从活跃列表移除，保留 Redis 数据供查看历史
             redisCache.deleteCacheSetMember(RedisConstants.ACTIVE_SESSIONS_KEY, sid);
 
-            JSONObject offline = new JSONObject();
-            offline.put("event", "Offline");
-            offline.put("session_id", sid);
-            messagingTemplate.convertAndSend("/topic/updates", offline.toString());
-
+            Object state = redisCache.getCacheObject(RedisConstants.USER_STATE_PREFIX + sid);
+            JSONObject currentState;
+            if (state != null) {
+                currentState = JSONObject.parseObject(state.toString());
+                currentState.put("isOffline", true);
+                redisCache.setCacheObject(RedisConstants.USER_STATE_PREFIX + sid, currentState);
+                // 广播给所有订阅 /topic/updates 的监控台
+                messagingTemplate.convertAndSend("/topic/updates", currentState);
+            }
             // 更新在线统计
             handleOnlineStatsRequest();
         }
