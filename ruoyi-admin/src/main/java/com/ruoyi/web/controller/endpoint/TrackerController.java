@@ -558,10 +558,15 @@ public class TrackerController {
         // 清理所有 Redis 缓存数据逻辑
         Collection<String> keys = redisCache.keys(RedisConstants.USER_STATE_PREFIX + "*");
         for (String key : keys) {
-            if (activeSessions.contains(key)) {
-                continue;
+            try {
+                String[] split = key.split(":");
+                if (activeSessions.contains(split[2])) {
+                    continue;
+                }
+                redisCache.deleteObject(key);
+            } catch (Exception e) {
+                log.error("清理历史信息错误");
             }
-            redisCache.deleteObject(key);
         }
         log.info("已手动清理所有离线追踪缓存");
     }
