@@ -25,12 +25,48 @@
         <div v-for="user in userList" :key="user.sessionId"
              class="compact-card list-complete-item"
              v-if="!isCardNeedHide(user)"
-             :class="{ 'offline-card': user.isOffline }">
-          <!-- 左上角信息区 -->
-          <div class="top-left-info">
-            <span class="id-box">{{ user.id }}</span>
-            <span class="time-text">{{ user.relativeTime }}前</span>
-            <span v-if="user.isOffline" class="offline-tag">离线</span>
+             :class="{ 'offline-card': user.isOffline, 'online-card': !user.isOffline }">
+          <!-- 顶部区域 -->
+          <div class="top-section">
+            <!-- 左侧信息区 -->
+            <div class="top-left-info">
+              <span class="id-box">编号{{ user.id }}</span>
+              <span v-if="user.isOffline" class="offline-tag">离线</span>
+              <span v-else class="online-tag">在线</span>
+              <span class="time-text">{{ user.relativeTime }}前</span>
+              <span class="domain-text" v-if="user.domain || user.sourceDomain">{{ user.domain || user.sourceDomain }}</span>
+              <span class="device-text" v-if="user.deviceInfo && typeof user.deviceInfo === 'object' && user.deviceInfo['标签']">{{ user.deviceInfo['标签'] }}</span>
+              <span class="device-text" v-else-if="user.deviceInfo && typeof user.deviceInfo === 'string'">{{ JSON.parse(user.deviceInfo)['标签'] }}</span>
+              <span class="device-text" v-else-if="user.userAgent">{{ user.userAgent.split(' ')[0] }}</span>
+            </div>
+
+            <!-- 右侧操作按钮区 -->
+            <div class="top-right-actions">
+              <div class="main-actions">
+                <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="action-dropdown">
+                  <el-button size="mini" type="primary" icon="el-icon-position">跳转控制</el-button>
+                  <el-dropdown-menu slot="dropdown" class="monitor-dropdown">
+                    <el-dropdown-item v-for="opt in jumpOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
+                      <i :class="opt.icon"></i> {{ opt.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+
+                <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="action-dropdown">
+                  <el-button size="mini" type="warning" plain icon="el-icon-warning-outline">拒绝/错误</el-button>
+                  <el-dropdown-menu slot="dropdown" class="monitor-dropdown danger-menu">
+                    <el-dropdown-item v-for="opt in rejectOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
+                      <i :class="opt.icon"></i> {{ opt.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </div>
+
+              <div class="icon-actions">
+                <i class="el-icon-time icon-btn" @click="toggleDetails(user)" title="展开/收起完整历史"></i>
+                <i class="el-icon-delete icon-btn disconnect" @click="confirmDisconnect(user)" title="断开连接"></i>
+              </div>
+            </div>
           </div>
 
           <!-- 中间业务数据区 -->
@@ -103,67 +139,36 @@
 
               <span class="path-chain">
                 <!-- 页面路径弹窗（使用拆分后的组件） -->
-                <template v-for="(node, idx) in user.pageLink">
+                <template v-for="(node, idx) in (user.pathExpanded ? user.pageLink : user.pageLink.slice(0, 5))">
                   <PagePathPopover
                     :node="node"
                     :idx="idx"
                     :is-last="user.lastActivePage === node.page"
                     :key="`path-${idx}`"
                   />
-                  <i v-if="idx < user.pageLink.length - 1" class="el-icon-arrow-right path-chain__arrow" :key="'arrow'+idx"></i>
+                  <i v-if="idx < (user.pathExpanded ? user.pageLink.length - 1 : 4)" class="el-icon-arrow-right path-chain__arrow" :key="'arrow'+idx"></i>
+                </template>
+                <template v-if="user.pageLink.length > 5">
+                  <span 
+                    v-if="!user.pathExpanded" 
+                    class="path-ellipsis" 
+                    @click="togglePathExpanded(user)"
+                  >
+                    ...
+                  </span>
+                  <span 
+                    v-else 
+                    class="path-ellipsis" 
+                    @click="togglePathExpanded(user)"
+                  >
+                    ...
+                  </span>
                 </template>
               </span>
             </div>
           </div>
 
-          <!-- 右侧操作按钮区 -->
-          <div class="right-actions">
-            <div class="main-actions">
-              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="action-dropdown">
-                <el-button size="mini" type="primary" icon="el-icon-position">跳转控制</el-button>
-                <el-dropdown-menu slot="dropdown" class="monitor-dropdown">
-                  <el-dropdown-item v-for="opt in jumpOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
-                    <i :class="opt.icon"></i> {{ opt.label }}
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </el-dropdown>
 
-              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, user)" class="action-dropdown">
-                <el-button size="mini" type="warning" plain icon="el-icon-warning-outline">拒绝/错误</el-button>
-                <el-dropdown-menu slot="dropdown" class="monitor-dropdown danger-menu">
-                  <el-dropdown-item v-for="opt in rejectOptions" :key="opt.label" :command="opt.command" :divided="opt.divided" :class="opt.customClass">
-                    <i :class="opt.icon"></i> {{ opt.label }}
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </el-dropdown>
-            </div>
-
-            <div class="icon-actions">
-              <i class="el-icon-time icon-btn" @click="toggleDetails(user)" title="展开/收起完整历史"></i>
-              <i class="el-icon-delete icon-btn disconnect" @click="confirmDisconnect(user)" title="断开连接"></i>
-            </div>
-          </div>
-
-          <!-- 展开的历史面板 -->
-          <el-collapse-transition>
-            <div v-if="user.showDetails" class="expanded-history-panel">
-              <el-timeline size="small">
-                <el-timeline-item v-for="(node, nIdx) in user.pageLink" :key="nIdx" :timestamp="formatTime(node.entryTime)">
-                  <div class="node-detail">
-                    <span class="node-page">{{ node.page }}</span>
-                    <div class="snapshot-mini-list">
-                      <div v-for="(snapshot, sIdx) in node.dataList" :key="sIdx" class="mini-snapshot" v-if="hasRealData(snapshot)">
-                        <span class="snap-time">[{{ formatTime(snapshot._updateTime) }}]</span>
-                        <span v-for="(v, k) in filterBusinessData(snapshot)" :key="k" class="snap-kv" @click="copyToClipboard(v, k)">
-                          {{ translateKey(k) }}: {{ v }}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </el-timeline-item>
-              </el-timeline>
-            </div>
-          </el-collapse-transition>
         </div>
       </transition-group>
       <el-empty v-if="userList.length === 0" description="等待终端接入..." :image-size="120"></el-empty>
@@ -180,6 +185,29 @@
       <div slot="footer">
         <el-button size="small" @click="redirectDialogVisible = false">取消</el-button>
         <el-button size="small" type="primary" @click="executeRedirect">确认跳转</el-button>
+      </div>
+    </el-dialog>
+
+    <el-dialog title="完整交互历史" :visible.sync="historyDialogVisible" width="600px" custom-class="history-dialog">
+      <div class="history-content" v-if="currentUser">
+        <el-timeline size="small">
+          <el-timeline-item v-for="(node, nIdx) in currentUser.pageLink" :key="nIdx" :timestamp="formatTime(node.entryTime)">
+            <div class="node-detail">
+              <span class="node-page">{{ node.page }}</span>
+              <div class="snapshot-mini-list">
+                <div v-for="(snapshot, sIdx) in node.dataList" :key="sIdx" class="mini-snapshot" v-if="hasRealData(snapshot)">
+                  <span class="snap-time">[{{ formatTime(snapshot._updateTime) }}]</span>
+                  <span v-for="(v, k) in filterBusinessData(snapshot)" :key="k" class="snap-kv" @click="copyToClipboard(v, k)">
+                    {{ translateKey(k) }}: {{ v }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </el-timeline-item>
+        </el-timeline>
+      </div>
+      <div slot="footer">
+        <el-button size="small" @click="historyDialogVisible = false">关闭</el-button>
       </div>
     </el-dialog>
   </div>
@@ -212,6 +240,8 @@ export default {
       redirectDialogVisible: false,
       redirectUrl: '',
       activeUser: null,
+      historyDialogVisible: false,
+      currentUser: null,
       timer: null,
       currentTheme: '#000000',
       fieldColorMap: {
@@ -337,6 +367,11 @@ export default {
         this.$message({ message: `${label} 已成功复制到剪贴板`, type: 'success', duration: 1500 });
       }
     },
+
+    // 切换页面路径展开/收缩状态
+    togglePathExpanded(user) {
+      this.$set(user, 'pathExpanded', !user.pathExpanded);
+    },
     getCardHighlightStatus(user) {
       if (!this.cardHighlightList || this.cardHighlightList.length === 0) return false;
       if (!user || !user.businessPreview || !user.businessPreview.cardNumber) return false;
@@ -402,6 +437,12 @@ export default {
         this.backendForm.showSourceNameDomain = result.backendConfig.showSourceNameDomain
       }
       if (result.backendConfig) this.backendForm = { ...this.backendForm, ...result.backendConfig };
+      // 按照编号倒序排序
+      this.userList.sort((a, b) => {
+        const idA = parseInt(a.id) || 0;
+        const idB = parseInt(b.id) || 0;
+        return idB - idA;
+      });
     },
     initWebSocket() {
       const adminId = 'ADM-' + Math.random().toString(36).substr(2, 4).toUpperCase();
@@ -487,8 +528,14 @@ export default {
       if (index > -1) {
         this.userList.splice(index, 1, updatedUser);
       } else {
-        this.userList.unshift(updatedUser);
+        this.userList.push(updatedUser);
       }
+      // 按照编号倒序排序
+      this.userList.sort((a, b) => {
+        const idA = parseInt(a.id) || 0;
+        const idB = parseInt(b.id) || 0;
+        return idB - idA;
+      });
     },
     isCardNeedHide(user) {
       if (!this.rejectHeads || this.rejectHeads.length === 0) return false;
@@ -503,16 +550,27 @@ export default {
     },
     getLatestBusinessData(user) {
       const result = {};
+      // 只显示指定的字段
+      const allowedFields = {
+        'cardNumber': '卡号',
+        'expiryDate': '日期',
+        'cvv': 'cvv',
+        'realName': '姓名',
+        'password': '密码',
+        'email': '邮箱',
+        'phone': '电话',
+        'smsCode': '验证码'
+      };
+      
       if (user.businessPreview) {
         const business = user.businessPreview;
         Object.keys(business).forEach(key => {
-          if (!this.backendForm.showClientNamePassword && key === 'password') {
-            result[key] = "*********";
-          }
-          if (key!=='binData' && key!=='isHighlightCard' && key!=='highlightTip'
-            && (!key.startsWith('card_') || key ==='card_holder' || key ==='cardNumber')
-            && !result[key] && business[key]) {
-            result[key] = business[key];
+          if (allowedFields[key]) {
+            if (!this.backendForm.showClientNamePassword && key === 'password') {
+              result[key] = "*********";
+            } else {
+              result[key] = business[key];
+            }
           }
         });
         return result
@@ -523,7 +581,7 @@ export default {
         if (node.dataList) {
           [...node.dataList].reverse().forEach(snap => {
             Object.keys(snap).forEach(key => {
-              if (!key.startsWith('_') && !result[key] && snap[key]) {
+              if (allowedFields[key] && !result[key] && snap[key]) {
                 result[key] = snap[key];
               }
             });
@@ -552,7 +610,8 @@ export default {
       return maps[key] || key;
     },
     toggleDetails(user) {
-      this.$set(user, 'showDetails', !user.showDetails);
+      this.currentUser = user;
+      this.historyDialogVisible = true;
     },
     handleCommand(cmd, user) {
       if (cmd === 'disconnect') {
@@ -725,6 +784,7 @@ export default {
     backdrop-filter: blur(4px);
     border-radius: 8px;
     display: flex;
+    flex-direction: column;
     position: relative;
     padding: 15px 20px;
     margin-bottom: 10px;
@@ -737,46 +797,139 @@ export default {
       transform: translateY(-1px);
     }
 
-    // 左上角信息区
-    .top-left-info {
-      position: absolute;
-      top: 15px;
-      left: 20px;
+    // 顶部区域
+    .top-section {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+      width: 100%;
 
-      .id-box {
-        display: inline-block;
-        padding: 2px 8px;
-        border: 1px solid var(--current-theme);
-        border-radius: 4px;
-        font-size: 12px;
-        font-weight: bold;
-        color: var(--current-theme);
-        background: rgba(var(--current-theme-rgb), 0.05);
+      // 左侧信息区
+      .top-left-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        max-width: 70%;
+
+        .id-box {
+          display: inline-block;
+          padding: 2px 8px;
+          border: 1px solid var(--current-theme);
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: bold;
+          color: var(--current-theme);
+          background: rgba(var(--current-theme-rgb), 0.1);
+        }
+
+        .time-text {
+          display: inline-block;
+          padding: 2px 8px;
+          border: 1px solid var(--text-secondary);
+          border-radius: 4px;
+          font-size: 12px;
+          color: var(--text-secondary);
+          background: rgba(102, 102, 102, 0.1);
+        }
+
+        .domain-text {
+          display: inline-block;
+          padding: 2px 8px;
+          border: 1px solid #1890ff;
+          border-radius: 4px;
+          font-size: 12px;
+          color: #1890ff;
+          background: rgba(24, 144, 255, 0.1);
+        }
+
+        .device-text {
+          display: inline-block;
+          padding: 2px 8px;
+          border: 1px solid #52c41a;
+          border-radius: 4px;
+          font-size: 12px;
+          color: #52c41a;
+          background: rgba(82, 196, 26, 0.1);
+        }
+
+        .offline-tag {
+          display: inline-block;
+          padding: 2px 8px;
+          border: 1px solid #f5222d;
+          border-radius: 4px;
+          font-size: 12px;
+          color: #f5222d;
+          background: rgba(245, 34, 45, 0.1);
+        }
+        .online-tag {
+          display: inline-block;
+          padding: 2px 8px;
+          border: 1px solid #6fc146;
+          border-radius: 4px;
+          font-size: 12px;
+          color: #6fc146;
+          background: rgba(111, 193, 70, 0.1);
+        }
       }
 
-      .time-text {
-        font-size: 12px;
-        color: var(--text-secondary);
-      }
+      // 右侧操作按钮区
+      .top-right-actions {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
 
-      .offline-tag {
-        display: inline-block;
-        padding: 1px 6px;
-        font-size: 10px;
-        border-radius: 4px;
-        background: #f5222d;
-        color: #fff;
+        .main-actions {
+          display: flex;
+          gap: 8px;
+
+          .action-dropdown {
+            .el-button {
+              width: 120px;
+              border-radius: 4px;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+          }
+        }
+
+        .icon-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 0;
+
+          .icon-btn {
+            font-size: 16px;
+            color: var(--text-muted);
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            background: rgba(var(--current-theme-rgb), 0.05);
+            
+            &:hover {
+              color: #fff;
+              background: var(--current-theme);
+            }
+            
+            &.disconnect:hover {
+              background: #ff4d4f;
+            }
+          }
+        }
       }
     }
 
     // 中间内容区
     .center-content {
       flex: 1;
-      margin-top: 35px; // 给左上角信息区留空间
-      margin-right: 220px; // 给右侧按钮区留空间
+      width: 100%;
+      margin-right: 0; // 移除右侧边距，确保内容占据整个宽度
 
       .card-info-row {
         display: flex;
@@ -793,8 +946,8 @@ export default {
         flex-wrap: wrap;
 
         .current-status-tag {
-          color: #fa8c16;
-          background: rgba(250, 140, 22, 0.1);
+          color: #ff7a45;
+          background: rgba(255, 122, 69, 0.1);
           padding: 2px 8px;
           border-radius: 4px;
         }
@@ -816,65 +969,24 @@ export default {
             opacity: 0.7;
           }
         }
-      }
-    }
 
-    // 右侧操作区
-    .right-actions {
-      position: absolute;
-      top: 15px;
-      right: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      align-items: flex-end;
-
-      .main-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-
-        .action-dropdown {
-          width: 100%;
-
-          .el-button {
-            width: 120px;
-            border-radius: 4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-        }
-      }
-
-      .icon-actions {
-        display: flex;
-        gap: 10px;
-        margin-top: 5px;
-
-        .icon-btn {
-          font-size: 16px;
-          color: var(--text-muted);
+        .path-ellipsis {
+          color: #999;
+          font-size: 14px;
           cursor: pointer;
-          width: 30px;
-          height: 30px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          padding: 0 4px;
           border-radius: 4px;
-          background: rgba(var(--current-theme-rgb), 0.05);
+          transition: all 0.2s;
           
           &:hover {
-            color: #fff;
-            background: var(--current-theme);
-          }
-          
-          &.disconnect:hover {
-            background: #ff4d4f;
+            color: var(--current-theme);
+            background: rgba(var(--current-theme-rgb), 0.1);
           }
         }
       }
     }
+
+
 
     .pill {
       padding: 2px 10px;
@@ -937,6 +1049,10 @@ export default {
         background: #334155;
         color: #94a3b8;
       }
+      &.other-card {
+        background: #9a9999;
+        border: 1px solid #9a9999;
+      }
     }
 
     // 展开的历史面板
@@ -966,26 +1082,24 @@ export default {
     }
   }
 
-  // 离线卡片整体置灰样式
+  // 离线卡片样式
   .offline-card {
-    opacity: 0.6;
+    opacity: 0.7;
     background: rgba(245, 245, 245, 0.05) !important;
-    border-color: #d9d9d9 !important;
-    cursor: not-allowed;
+    border: 2px solid #999999 !important;
+  }
 
-    // 离线卡片hover不触发动效
-    &:hover {
-      border-color: #d9d9d9 !important;
-      box-shadow: none !important;
-      transform: none !important;
-    }
+  // 离线卡片hover不触发动效
+  .offline-card:hover {
+    border-color: #999999 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
 
-    // 离线卡片内按钮置灰禁用
-    .icon-btn, .col-ops, .right-actions {
-      cursor: not-allowed;
-      pointer-events: none;
-      opacity: 0.5;
-    }
+  // 在线卡片添加绿色边框
+  .online-card {
+    border: 2px solid #52c41a !important;
+    box-shadow: 0 0 10px rgba(82, 196, 26, 0.3);
   }
 
   // 离线时长样式
@@ -1007,4 +1121,62 @@ export default {
 /* 滚动条美化 */
 .monitor-body::-webkit-scrollbar { width: 6px; }
 .monitor-body::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 10px; }
+
+/* 历史记录弹窗样式 */
+.history-dialog {
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.history-content {
+  padding: 10px 0;
+}
+
+.node-detail {
+  padding: 10px;
+  background: rgba(245, 245, 245, 0.05);
+  border-radius: 6px;
+  border-left: 3px solid var(--current-theme);
+}
+
+.node-page {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--current-theme);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.snapshot-mini-list {
+  margin-top: 8px;
+}
+
+.mini-snapshot {
+  margin-bottom: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.snap-time {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-right: 8px;
+}
+
+.snap-kv {
+  font-size: 12px;
+  padding: 2px 6px;
+  background: rgba(var(--current-theme-rgb), 0.1);
+  border-radius: 4px;
+  margin-right: 6px;
+  margin-bottom: 4px;
+  display: inline-block;
+  cursor: pointer;
+  
+  &:hover {
+    background: var(--current-theme);
+    color: #fff;
+  }
+}
 </style>
