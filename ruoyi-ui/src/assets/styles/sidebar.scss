@@ -79,28 +79,28 @@
       position: relative; // 为激活态伪元素定位
     }
 
-    /* --- 1. theme-light 极简纯白主题（按要求写死） --- */
+    /* --- 1. theme-light 极简纯白主题（使用主题色） --- */
     &.theme-light {
       .el-menu-item, .el-submenu__title {
-        color: #000000 !important; // 字体纯黑色
+        color: var(--current-theme) !important; // 字体使用主题色
         &:hover {
           background-color: #f0f0f0 !important; // 悬浮浅灰色
-          color: #000000 !important; // 悬浮时字体仍为黑色
+          color: var(--current-theme) !important; // 悬浮时字体仍为主题色
         }
       }
       // 选中状态
       .el-menu-item.is-active {
-        color: #000000 !important; // 选中字体仍为黑色
-        background-color: #f0f0f0 !important; // 选中浅灰色，与悬浮颜色一致
+        color: var(--current-theme) !important; // 选中字体仍为主题色
+        background-color: rgba(0, 82, 217, 0.1) !important; // 选中浅蓝色
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,
       .el-submenu .el-menu-item {
         background-color: #f9fafb !important;
-        color: #000000 !important;
+        color: var(--current-theme) !important; // 子菜单字体使用主题色
         &:hover {
           background-color: #f0f0f0 !important;
-          color: #000000 !important;
+          color: var(--current-theme) !important; // 子菜单悬浮时字体仍为主题色
         }
       }
     }
@@ -239,15 +239,15 @@
       border: 1px solid #eee !important;
     }
     .el-menu-item, .el-submenu__title {
-      color: #000000 !important;
+      color: var(--current-theme) !important;
       &:hover {
         background-color: #f0f0f0 !important;
-        color: #000000 !important;
+        color: var(--current-theme) !important;
       }
     }
     .el-menu-item.is-active {
-      color: #000000 !important;
-      background-color: #e0e0e0 !important;
+      color: var(--current-theme) !important;
+      background-color: rgba(0, 82, 217, 0.1) !important;
     }
   }
 

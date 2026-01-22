@@ -79,8 +79,8 @@ export default {
 
 // 极简纯白 (theme-light)
 .theme-light {
-  --nav-bg: #ffffff; --nav-text: #333333; --app-main-bg: #f0f2f5;
-  --card-bg: #ffffff; --card-border: #f0f0f0; --text-main: #666666; --text-title: #333333;
+  --nav-bg: #ffffff; --nav-text: var(--current-theme); --app-main-bg: #f0f2f5;
+  --card-bg: #ffffff; --card-border: #f0f0f0; --text-main: #666666; --text-title: var(--current-theme);
 }
 
 // 赛博深色 (theme-cyber)

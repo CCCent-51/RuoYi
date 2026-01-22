@@ -74,7 +74,7 @@
             </div>
           </div>
 
-          <el-popover placement="right-end" width="320" trigger="hover" popper-class="art-premium-popper" @show="initFingerprint">
+          <el-popover placement="right-end" width="320" trigger="hover" popper-class="art-premium-popper">
             <div class="art-panel">
               <div class="panel-header">
                 <span class="title">系统授权验证</span>
@@ -224,16 +224,16 @@ export default {
   overflow-x: hidden;
   overflow-y: clip;
 
-  /* --- 5 种核心主题背景色适配 --- */
-  &.theme-light      { background-color: #FFFFFF !important; }
-  &.theme-cyber      { background-color: #09090B !important; }
-  &.theme-dark       { background-color: #000000 !important; }
+  /* --- 主题背景色适配 --- */
+  &.theme-light      { background-color: var(--nav-bg) !important; }
+  &.theme-cyber      { background-color: var(--nav-bg) !important; }
+  &.theme-dark       { background-color: var(--nav-bg) !important; }
 
   /* --- 卡片与基础文字适配逻辑 --- */
 
   // 1. 深色背景主题通用（莫兰迪、暮色、赛博、深邃黑）
   &:not(.theme-light) {
-    color: #ffffff !important;
+    color: var(--nav-text) !important;
     .label, .info-item, .status-text { color: rgba(255, 255, 255, 0.7) !important; }
     .value { color: #ffffff !important; }
     .art-card { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
@@ -241,8 +241,9 @@ export default {
 
   // 2. 浅色背景主题（极简纯白）
   &.theme-light {
+    color: var(--nav-text) !important;
     .label { color: #666 !important; }
-    .value { color: #333 !important; }
+    .value { color: var(--nav-text) !important; }
     .info-item, .status-text { color: #666 !important; }
     .art-card {
       background: rgba(var(--theme-rgb), 0.08);
@@ -290,18 +291,18 @@ export default {
       background: linear-gradient(90deg,
         rgba(var(--theme-rgb), 0.15) 0%,
         rgba(var(--theme-rgb), 0.05) 100%) !important;
-      color: var(--settings-theme) !important;
+      color: var(--current-theme) !important;
       font-weight: 600;
       opacity: 1;
 
       &::after {
         content: ""; position: absolute; right: 12px; width: 4px; height: 4px; border-radius: 50%;
-        background-color: var(--settings-theme); box-shadow: 0 0 8px var(--settings-theme);
+        background-color: var(--current-theme); box-shadow: 0 0 8px var(--current-theme);
       }
     }
 
     .el-submenu.is-active > .el-submenu__title {
-      color: var(--settings-theme) !important;
+      color: var(--current-theme) !important;
       opacity: 1;
     }
 
@@ -317,24 +318,24 @@ export default {
     ::v-deep {
       .el-menu {
         .el-menu-item, .el-submenu__title {
-          color: #000000 !important;
+          color: var(--current-theme) !important;
           &:hover {
             background-color: #e0e0e0 !important;
-            color: #000000 !important;
+            color: var(--current-theme) !important;
             font-weight: 600;
           }
         }
         .el-menu-item.is-active {
-          color: #000000 !important;
+          color: var(--current-theme) !important;
           background-color: #e0e0e0 !important;
           font-weight: 600;
           &::after {
-            background-color: #000000;
-            box-shadow: 0 0 8px #000000;
+            background-color: var(--current-theme);
+            box-shadow: 0 0 8px var(--current-theme);
           }
         }
         .el-submenu.is-active > .el-submenu__title {
-          color: #000000 !important;
+          color: var(--current-theme) !important;
           font-weight: 600;
         }
       }
