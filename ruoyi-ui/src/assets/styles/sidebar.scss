@@ -91,17 +91,7 @@
       // 选中状态
       .el-menu-item.is-active {
         color: #000000 !important; // 选中字体仍为黑色
-        background-color: #e0e0e0 !important; // 选中深灰色
-        &::before {
-          content: "";
-          position: absolute;
-          left: 0;
-          top: 0;
-          width: 3px;
-          height: 100%;
-          background-color: #000000; // 主题色标识
-          box-shadow: 2px 0 8px #000000;
-        }
+        background-color: #f0f0f0 !important; // 选中浅灰色，与悬浮颜色一致
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,
@@ -127,17 +117,7 @@
       // 选中状态
       .el-menu-item.is-active {
         color: #8B5CF6 !important; // 选中字体不变
-        background-color: rgba(139, 92, 246, 0.2) !important; // 选中深紫色
-        &::before {
-          content: "";
-          position: absolute;
-          left: 0;
-          top: 0;
-          width: 3px;
-          height: 100%;
-          background-color: #8B5CF6;
-          box-shadow: 2px 0 8px #8B5CF6;
-        }
+        background-color: rgba(139, 92, 246, 0.1) !important; // 选中浅紫色，与悬浮颜色一致
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,
@@ -163,17 +143,7 @@
       // 选中状态
       .el-menu-item.is-active {
         color: #1890FF !important; // 选中字体不变
-        background-color: rgba(24, 144, 255, 0.2) !important; // 选中深蓝色
-        &::before {
-          content: "";
-          position: absolute;
-          left: 0;
-          top: 0;
-          width: 3px;
-          height: 100%;
-          background-color: #1890FF;
-          box-shadow: 2px 0 8px #1890FF;
-        }
+        background-color: rgba(24, 144, 255, 0.1) !important; // 选中浅蓝色，与悬浮颜色一致
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,
