@@ -125,6 +125,11 @@
         </div>
       </el-popover>
     </div>
+
+    <online-user-drawer
+      :visible="onlineUserDrawerVisible"
+      @update:visible="onlineUserDrawerVisible = $event"
+    />
   </div>
 </template>
 
@@ -132,6 +137,7 @@
 import { mapActions, mapGetters, mapState } from "vuex"
 import Logo from "./Logo"
 import SidebarItem from "./SidebarItem"
+import OnlineUserDrawer from "./OnlineUserDrawer"
 import variables from "@/assets/styles/variables.scss"
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
@@ -139,7 +145,7 @@ import {updateSourceAll} from "@/api/system/source";
 
 export default {
   name: 'Sidebar',
-  components: { SidebarItem, Logo },
+  components: { SidebarItem, Logo, OnlineUserDrawer },
   computed: {
     ...mapState(["settings"]),
     ...mapState({
@@ -175,6 +181,7 @@ export default {
       activationCode: '',
       activating: false,
       internalPercent: '0%',
+      onlineUserDrawerVisible: false
     }
   },
   watch: {
@@ -199,7 +206,7 @@ export default {
       updateSourceAll();
       this.$message.success('同步成功');
     },
-    handleOnlineManage() { this.$router.push('/systemmanager/monitor/online'); },
+    handleOnlineManage() { this.onlineUserDrawerVisible = true; },
     async handleActivate() {
       if (!this.activationCode) return;
       this.activating = true;
