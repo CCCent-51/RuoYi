@@ -8,8 +8,8 @@ function resolve(dir) {
 }
 
 const name = process.env.VUE_APP_TITLE || '薯条'
-const baseUrl = 'http://localhost:8080'
-// const baseUrl = 'http://47.237.122.82:8080'
+// const baseUrl = 'http://localhost:8080'
+const baseUrl = 'http://47.237.122.82:8080'
 const port = process.env.port || process.env.npm_config_port || 80
 
 module.exports = {

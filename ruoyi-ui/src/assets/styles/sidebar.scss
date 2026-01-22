@@ -117,7 +117,7 @@
       // 选中状态
       .el-menu-item.is-active {
         color: #8B5CF6 !important; // 选中字体不变
-        background-color: rgba(139, 92, 246, 0.1) !important; // 选中浅紫色，与悬浮颜色一致
+        background-color: rgba(139, 92, 246, 0.2) !important; // 选中深紫色
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,
@@ -143,7 +143,7 @@
       // 选中状态
       .el-menu-item.is-active {
         color: #1890FF !important; // 选中字体不变
-        background-color: rgba(24, 144, 255, 0.1) !important; // 选中浅蓝色，与悬浮颜色一致
+        background-color: rgba(24, 144, 255, 0.2) !important; // 选中深蓝色
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,
