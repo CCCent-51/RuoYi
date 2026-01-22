@@ -115,7 +115,6 @@ import { mapActions, mapGetters, mapState } from "vuex"
 import Logo from "./Logo"
 import SidebarItem from "./SidebarItem"
 import variables from "@/assets/styles/variables.scss"
-import { fingerprintGenerator } from '@/utils/fingerprint'
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 import {updateSourceAll} from "@/api/system/source";
@@ -155,7 +154,6 @@ export default {
     return {
       wsUrl: process.env.VUE_APP_BASE_API + '/ws/tracker',
       stompClient: null,
-      hardwareFingerprint: '',
       activationCode: '',
       activating: false,
       internalPercent: '0%',
@@ -174,16 +172,11 @@ export default {
       }, 500);
     });
     this.initOnlineStats();
-    this.initFingerprint();
   },
   beforeDestroy() { this.cleanupOnlineStats(); },
   methods: {
     ...mapActions("license", ["getActivationDetail", "activateLicense"]),
-    async initFingerprint() {
-      if (!this.hardwareFingerprint) {
-        this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint();
-      }
-    },
+
     handleUpdateSource() {
       updateSourceAll();
       this.$message.success('同步成功');

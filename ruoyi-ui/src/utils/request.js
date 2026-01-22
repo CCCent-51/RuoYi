@@ -2,7 +2,6 @@ import axios from 'axios'
 import {Notification, Message, MessageBox} from 'element-ui'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
-import { fingerprintGenerator, getCorrectedDate, licenseTokenUtil } from '@/utils/fingerprint'
 import store from "@/store";
 import router from "@/router";
 
@@ -22,25 +21,7 @@ service.interceptors.request.use(async config => {
     config.headers['Authorization'] = 'Bearer ' + getToken()
   }
 
-  // 这里的白名单不需要拦截授权校验
-  const licenseWhiteList = ['/login', '/getInfo', '/getRouters', '/captcha/get', '/captcha/check', '/license/activate', '/license/refresh'];
-  const isCheckingLicense = !licenseWhiteList.some(url => config.url.includes(url));
 
-  if (isCheckingLicense) {
-    // 注入硬件指纹
-    const hash = await fingerprintGenerator.generateStableFingerprint();
-    config.headers['X-Hardware-Hash'] = hash;
-
-    // 前端预校验：如果本地判断已过期，拦截请求
-    const encryptedToken = localStorage.getItem('license_token');
-    if (encryptedToken) {
-      const payload = licenseTokenUtil.decryptToken(encryptedToken);
-      if (payload && new Date(payload.expiry) < getCorrectedDate()) {
-        // 🚨 优化点：仅抛出错误，不再此处处理跳转
-        return Promise.reject(new Error('LICENSE_EXPIRED'));
-      }
-    }
-  }
 
   return config
 }, error => {

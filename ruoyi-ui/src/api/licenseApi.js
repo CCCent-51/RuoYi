@@ -1,4 +1,4 @@
-import {fingerprintGenerator, licenseTokenUtil} from '@/utils/fingerprint';
+import {licenseTokenUtil} from '@/utils/fingerprint';
 import request from "@/utils/request";
 
 /**
@@ -29,11 +29,11 @@ class LicenseApiClient {
   /**
    * 激活许可证
    */
-  async activateLicense(activationCode,hardwareHash) {
+  async activateLicense(activationCode) {
 
     const requestData = {
-      activationCode: activationCode,
-      hardwareHash: hardwareHash
+      activationCode: activationCode
+      // 移除 hardwareHash 参数，后端会自行生成环境标识
     };
 
     const result = await request('/api/activate', {
@@ -57,11 +57,10 @@ class LicenseApiClient {
    * 检查许可证状态
    */
   async checkLicenseStatus() {
-    const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
-
+    // 移除浏览器指纹生成，后端会自行生成环境标识
     const result = await request('/api/check_license', {
       method: 'POST',
-      data: { hardwareHash }
+      data: {}
     });
 
     return result.data === true;
@@ -71,13 +70,11 @@ class LicenseApiClient {
    * 刷新Token
    */
   async refreshToken() {
-    const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
-
+    // 移除浏览器指纹生成，后端会自行生成环境标识
     const result = await request('/api/refresh_token', {
       method: 'POST',
       data: {  // 🚨 必须使用 JSON.stringify
-        activationCode: '',    // 根据后端要求，即使为空也要传
-        hardwareHash: hardwareHash
+        activationCode: ''    // 根据后端要求，即使为空也要传
       }
     });
 
@@ -93,10 +90,10 @@ class LicenseApiClient {
    * 获取激活详情
    */
   async getActivationDetail() {
-    const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+    // 移除浏览器指纹生成，后端会自行生成环境标识
     const result = await request('/api/activationDetail', {
       method: 'POST',
-      data: { hardwareHash }
+      data: {}
     });
 
     return result;
@@ -106,12 +103,10 @@ class LicenseApiClient {
    * 下载
    */
   async consumeDownload() {
-    const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
+    // 移除浏览器指纹生成，后端会自行生成环境标识
     return await request('/api/consume_download', {
       method: 'POST',
-      data: {
-        hardwareHash
-      }
+      data: {}
     });
   }
 

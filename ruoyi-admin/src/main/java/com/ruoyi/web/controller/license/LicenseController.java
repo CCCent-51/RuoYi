@@ -12,6 +12,7 @@ import com.ruoyi.common.core.domain.request.ActivationRequest;
 import com.ruoyi.common.core.domain.response.ActivationResponse;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.EnvironmentFingerprintUtil;
 import com.ruoyi.common.utils.aes.AESUtil;
 import com.ruoyi.system.domain.dto.SysLicenseDTO;
 import com.ruoyi.system.service.impl.SysLicenseServiceImpl;
@@ -72,30 +73,14 @@ public class LicenseController extends BaseController {
         }
     }
 
-    /**
-     * 🚨 管理侧接口：用于生成测试激活码 (非正式部署接口)
-     */
-    @GetMapping("/generate-test-license")
-    public R<String> generateTestLicense(@RequestParam int duration, @RequestParam int expireDays, @RequestParam int maxDownloads) {
-        try {
-            Calendar cal = Calendar.getInstance();
-            cal.add(Calendar.DAY_OF_YEAR, expireDays); // K 必须在 expireDays 天内激活
-
-            SysLicense license = licenseService.generateAndSaveLicense(cal.getTime(), duration, maxDownloads, "测试激活码");
-            String fullCode = license.getCodeData() + LicenseConstants.K_SEPARATOR + license.getCodeSignature();
-            return R.ok("激活码生成成功，请保存！", fullCode);
-        } catch (Exception e) {
-            return R.fail("生成失败: " + e.getMessage());
-        }
-    }
-
     // File: com.ruoyi.web.controller.license.LicenseController.java
 
     @PostMapping("/activate")
     public R<String> activate(@RequestBody ActivationRequest request) {
         try {
             String fullCode = request.getActivationCode();
-            String hardwareHash = request.getHardwareHash();
+            // 使用后端生成的环境标识，不再依赖前端传递的 hardwareHash
+            String environmentHash = EnvironmentFingerprintUtil.generateEnvironmentHash();
 
             // 1. 查找和验证 K (签名验证在 findLicenseByCode 内部完成)
             SysLicense newLicense = licenseService.findLicenseByCode(fullCode);
@@ -115,7 +100,7 @@ public class LicenseController extends BaseController {
             }
 
             // 4. 【查询旧 Token】查找是否有已绑定的许可证 Token (用于确定续期基准时间)
-            SysLicense activeTokenLicense = licenseService.findActiveLicenseByHardwareHash(hardwareHash);
+            SysLicense activeTokenLicense = licenseService.findActiveLicenseByHardwareHash(environmentHash);
 
             // --- 5. 核心逻辑分支：首次激活 vs 续期 ---
 
@@ -123,19 +108,19 @@ public class LicenseController extends BaseController {
             Date currentExpiry = null;
 
             if (activeTokenLicense == null) {
-                // A. 首次激活：没有找到任何绑定到该硬件的有效/未过期 Token
+                // A. 首次激活：没有找到任何绑定到该环境的有效/未过期 Token
                 baseDate = new Date();
-                log.info("【首次激活】新设备 {} 首次激活。", hardwareHash);
+                log.info("【首次激活】新环境 {} 首次激活。", EnvironmentFingerprintUtil.getSimpleEnvironmentId());
 
             } else {
-                // B. 续期激活：找到当前硬件上有效的 Token
+                // B. 续期激活：找到当前环境上有效的 Token
                 currentExpiry = activeTokenLicense.getTokenExpiryDate();
 
                 // 检查当前 Token 是否已过期 (如果已过期，也视为从当前时间开始计算)
                 if (currentExpiry != null && new Date().before(currentExpiry)) {
                     // 续期：从旧 Token 的到期时间开始计算
                     baseDate = currentExpiry;
-                    log.info("【续期激活】设备 {} 续期，基准时间：{}", hardwareHash, baseDate);
+                    log.info("【续期激活】环境 {} 续期，基准时间：{}", EnvironmentFingerprintUtil.getSimpleEnvironmentId(), baseDate);
                 } else {
                     // 旧 Token 已过期，但允许用新码激活 (相当于新的首次激活)
                     baseDate = new Date();
@@ -148,8 +133,8 @@ public class LicenseController extends BaseController {
             // 计算新的 Token T 失效日期
             Date tokenExpiry = licenseService.calculateTokenExpiry(baseDate, newLicense.getDurationDays());
 
-            // 更新新激活码 K 的记录 (标记为已使用，并绑定当前硬件信息)
-            newLicense.setBoundHardwareHash(hardwareHash);
+            // 更新新激活码 K 的记录 (标记为已使用，并绑定当前环境信息)
+            newLicense.setBoundHardwareHash(environmentHash);
             newLicense.setIsActive(1); // 标记为已激活/已使用
             newLicense.setActivationDate(new Date());
             newLicense.setTokenExpiryDate(tokenExpiry); // 记录最新的整体到期时间
@@ -158,7 +143,7 @@ public class LicenseController extends BaseController {
 
             // 7. 颁发 License Token T
             JSONObject payload = new JSONObject();
-            payload.put("hash", hardwareHash);
+            payload.put("hash", environmentHash);
             payload.put("expiry", tokenExpiry.getTime());
             payload.put("serverTime", System.currentTimeMillis());
             String encryptedToken = AESUtil.encrypt(payload.toJSONString(), LicenseConstants.CLIENT_SIDE_AES_KEY);
@@ -175,28 +160,29 @@ public class LicenseController extends BaseController {
     @PostMapping("/check_license")
     public R<Boolean> checkLicense(@RequestBody ActivationRequest request) {
         try {
-            String hardwareHash = request.getHardwareHash();
+            // 使用后端生成的环境标识，不再依赖前端传递的 hardwareHash
+            String environmentHash = EnvironmentFingerprintUtil.generateEnvironmentHash();
 
-            // --- 2. 【核心优化】查询当前硬件下最有效的许可证记录 ---
+            // --- 2. 【核心优化】查询当前环境下最有效的许可证记录 ---
 
-            // 🚨 假设你新增了一个 Service 方法，查找该硬件下 'is_active=1' 且 'token_expiry_date' 最晚的那条记录
-            SysLicense activeLicense = licenseService.findActiveLicenseByHardwareHash(hardwareHash);
+            // 查找该环境下 'is_active=1' 且 'token_expiry_date' 最晚的那条记录
+            SysLicense activeLicense = licenseService.findActiveLicenseByHardwareHash(environmentHash);
 
             if (Objects.isNull(activeLicense)) {
-                // 该硬件上没有找到任何处于激活状态的许可证
+                // 该环境上没有找到任何处于激活状态的许可证
                 return R.ok(false);
             }
 
             // --- 3. 严格校验三要素（基于最有效的记录）： ---
 
-            // a. 检查硬件指纹 H 是否匹配 (理论上 findActiveLicenseByHardwareHash 已检查)
-            if (!Objects.equals(activeLicense.getBoundHardwareHash(), hardwareHash)) {
+            // a. 检查环境标识是否匹配 (理论上 findActiveLicenseByHardwareHash 已检查)
+            if (!Objects.equals(activeLicense.getBoundHardwareHash(), environmentHash)) {
                 // 理论上不应该发生，但作为安全检查保留
                 return R.ok(false);
             }
 
             if (activeLicense.getIsActive() == 2) {
-                log.warn("指纹为 {} 的设备尝试使用已被吊销的授权。", hardwareHash);
+                log.warn("环境 {} 尝试使用已被吊销的授权。", EnvironmentFingerprintUtil.getSimpleEnvironmentId());
                 return R.ok(false); // 即使没过期，状态为2也不允许通过
             }
 
@@ -211,9 +197,9 @@ public class LicenseController extends BaseController {
 
             // --- 4. 校验通过，但必须确保前端Token携带的ID与数据库ID一致 ---
             // 这一步是为了防止前端使用一个完全不相关的 Token。
-            // 由于我们只关心硬件 H 是否有权限，这一步可以放松，只要硬件 H 权限有效即可。
+            // 由于我们只关心环境是否有权限，这一步可以放松，只要环境权限有效即可。
 
-            return R.ok(true); // 校验通过：该硬件具备有效权限
+            return R.ok(true); // 校验通过：该环境具备有效权限
 
         } catch (Exception e) {
             log.error("Check license error", e);
@@ -224,19 +210,18 @@ public class LicenseController extends BaseController {
 
     /**
      * 许可证 Token 刷新接口
-     * 用于已激活设备在 Token 丢失/过期后，静默重新获取 Token T，无需新的激活码 K。
+     * 用于已激活环境在 Token 丢失/过期后，静默重新获取 Token T，无需新的激活码 K。
      */
     @PostMapping("/refresh_token")
     public R<String> refreshToken(@RequestBody ActivationRequest request) {
-        if (StringUtils.isEmpty(request.getHardwareHash())) {
-            return R.fail("硬件指纹缺失。");
-        }
-
         try {
-            String newToken = licenseService.refreshToken(request.getHardwareHash());
+            // 使用后端生成的环境标识，不再依赖前端传递的 hardwareHash
+            String environmentHash = EnvironmentFingerprintUtil.generateEnvironmentHash();
+
+            String newToken = licenseService.refreshToken(environmentHash);
 
             if (StringUtils.isEmpty(newToken)) {
-                // 如果刷新失败，意味着该硬件未激活或许可证已过期
+                // 如果刷新失败，意味着该环境未激活或许可证已过期
                 return R.fail("许可证已失效或未激活，请重新激活。");
             }
 
@@ -255,7 +240,12 @@ public class LicenseController extends BaseController {
     @PostMapping("/activationDetail")
     public R<ActivationResponse> getActivationDetail(@RequestBody ActivationRequest request) {
         try {
-            return licenseService.getActivationDetail(request);
+            // 使用后端生成的环境标识，不再依赖前端传递的 hardwareHash
+            String environmentHash = EnvironmentFingerprintUtil.generateEnvironmentHash();
+            // 创建新的请求对象，设置环境标识
+            ActivationRequest newRequest = new ActivationRequest();
+            newRequest.setHardwareHash(environmentHash);
+            return licenseService.getActivationDetail(newRequest);
         } catch (Exception e){
             log.error("getActivationDetail error", e);
             return R.fail();
@@ -268,7 +258,9 @@ public class LicenseController extends BaseController {
      */
     @PostMapping("/consume_download")
     public R<Void> consumeDownload(@RequestBody ActivationRequest request) {
-        boolean allowed = licenseService.decrementDownloadCount(request.getHardwareHash());
+        // 使用后端生成的环境标识，不再依赖前端传递的 hardwareHash
+        String environmentHash = EnvironmentFingerprintUtil.generateEnvironmentHash();
+        boolean allowed = licenseService.decrementDownloadCount(environmentHash);
         if (allowed) {
             return R.ok(null,"次数扣减成功，允许下载");
         } else {

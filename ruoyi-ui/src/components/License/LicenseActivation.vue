@@ -34,16 +34,7 @@
             ></el-input>
           </el-form-item>
 
-          <div class="hardware-info">
-            <p>设备指纹: {{ truncatedFingerprint }}</p>
-            <el-tooltip content="复制设备指纹">
-              <el-button
-                type="text"
-                icon="el-icon-document-copy"
-                @click="copyFingerprint"
-              ></el-button>
-            </el-tooltip>
-          </div>
+
 
           <el-alert
             v-if="lastActivationError"
@@ -82,9 +73,6 @@
               <el-descriptions-item label="剩余时间">
                 {{ daysRemaining }} 天
               </el-descriptions-item>
-              <el-descriptions-item label="设备指纹">
-                {{ truncatedFingerprint }}
-              </el-descriptions-item>
             </el-descriptions>
           </div>
         </div>
@@ -112,7 +100,6 @@
 
 <script>
 import { mapState, mapGetters, mapActions } from 'vuex';
-import { fingerprintGenerator } from '@/utils/fingerprint';
 
 export default {
   name: 'LicenseActivation',
@@ -120,7 +107,6 @@ export default {
   data() {
     return {
       activationCode: '',
-      hardwareFingerprint: '',
       localLoading: false
     };
   },
@@ -151,11 +137,7 @@ export default {
       return this.activationStep === 1 ? '许可证激活' : '激活结果';
     },
 
-    // 截断显示的设备指纹
-    truncatedFingerprint() {
-      if (!this.hardwareFingerprint) return '计算中...';
-      return `${this.hardwareFingerprint.substring(0, 16)}...`;
-    },
+
 
     // 激活结果样式
     resultClass() {
@@ -182,7 +164,6 @@ export default {
   },
 
   async mounted() {
-    await this.initializeFingerprint();
     await this.initializeLicense();
 
     // 定期检查许可证状态（每小时一次）
@@ -193,16 +174,6 @@ export default {
 
   methods: {
     ...mapActions('license', ['activateLicense', 'checkLicenseStatus']),
-
-    // 初始化设备指纹
-    async initializeFingerprint() {
-      try {
-        this.hardwareFingerprint = await fingerprintGenerator.generateStableFingerprint();
-      } catch (error) {
-        // console.error('设备指纹生成失败:', error);
-        this.hardwareFingerprint = '生成失败';
-      }
-    },
 
     // 处理激活
     async handleActivate() {
@@ -232,17 +203,6 @@ export default {
       this.hideActivationDialog();
       this.clearError();
       this.activationCode = '';
-    },
-
-    // 复制设备指纹
-    async copyFingerprint() {
-      try {
-        await navigator.clipboard.writeText(this.hardwareFingerprint);
-        this.$message.success('设备指纹已复制到剪贴板');
-      } catch (error) {
-        // console.error('复制失败:', error);
-        this.$message.error('复制失败');
-      }
     },
 
     // 格式化日期

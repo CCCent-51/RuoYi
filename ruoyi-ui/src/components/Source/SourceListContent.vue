@@ -104,7 +104,6 @@
 // 导入 API
 import { installSource } from '@/api/system/source';
 import { getMarketList } from '@/api/system/market';
-import {fingerprintGenerator} from "@/utils/fingerprint";
 
 export default {
   name: 'SourceMarketTable',
@@ -157,8 +156,7 @@ export default {
         });
 
         this.installingId = item.id;
-        const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
-        const res = await installSource(item.id, hardwareHash);
+        const res = await installSource(item.id);
 
         if (res.code === 200) {
           this.$message.success('安装成功！正在前往资产管理...');

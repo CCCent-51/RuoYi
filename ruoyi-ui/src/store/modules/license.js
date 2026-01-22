@@ -1,5 +1,4 @@
 import { licenseApi } from '@/api/licenseApi';
-import { fingerprintGenerator, licenseTokenUtil } from '@/utils/fingerprint';
 
 const state = {
   // 许可证状态
@@ -19,7 +18,6 @@ const state = {
   licenseInfo: {
     token: null,
     expiryDate: null,
-    hardwareHash: null,
     features: []
   },
 
@@ -58,8 +56,7 @@ const actions = {
     if (loadingPromise) return loadingPromise;
     loadingPromise = (async () => {
       try {
-        const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
-        const res = await licenseApi.getActivationDetail({hardwareHash});
+        const res = await licenseApi.getActivationDetail();
         if (res && res.code === 200) {
           commit('SET_STATS', res.data);
           commit('SET_ACTIVATION_STATUS', true);
@@ -81,8 +78,7 @@ const actions = {
    */
   async activateLicense({ commit, dispatch }, activationCode) {
     try {
-      const hardwareHash = await fingerprintGenerator.generateStableFingerprint();
-      const res = await licenseApi.activateLicense(activationCode, hardwareHash);
+      const res = await licenseApi.activateLicense(activationCode);
 
       if (res && res.code === 200) {
         // 1. 存储 Token
@@ -98,11 +94,11 @@ const actions = {
           await dispatch('getActivationDetail');
         }
         window.location.reload();
-        return true;
+        return { success: true, message: '激活成功' };
       }
-      return false;
+      return { success: false, message: res.msg || '激活失败' };
     } catch (error) {
-      return false;
+      return { success: false, message: error.message || '激活失败' };
     }
   },
 
