@@ -70,8 +70,8 @@ export default {
   position: fixed; top: 0; right: 0; z-index: 9;
   width: calc(100% - #{$base-sidebar-width}); transition: width 0.28s;
 }
-.hideSidebar .main-container { margin-left: 54px; }
-.hideSidebar .fixed-header { width: calc(100% - 54px); }
+.hideSidebar .main-container { margin-left: 64px; }
+.hideSidebar .fixed-header { width: calc(100% - 64px); }
 </style>
 
 <style lang="scss">

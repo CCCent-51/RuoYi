@@ -15,15 +15,6 @@
 
         <el-divider/>
 
-        <h3 class="drawer-title">系统布局配置</h3>
-
-        <div class="drawer-item" v-for="(val, key) in layoutOptions" :key="key">
-          <span>{{ val.label }}</span>
-          <el-switch v-model="layoutModels[key]" class="drawer-switch" />
-        </div>
-
-        <el-divider/>
-
         <div class="btn-group">
           <el-button size="small" type="primary" icon="el-icon-document-add" @click="saveSetting">保存配置</el-button>
           <el-button size="small" icon="el-icon-refresh" @click="resetSetting">重置</el-button>
@@ -43,28 +34,10 @@ export default {
         { label: '极简纯白', value: 'theme-light' },
         { label: '赛博深色', value: 'theme-cyber' },
         { label: '深邃之黑', value: 'theme-dark' }
-      ],
-      layoutOptions: {
-        topNav: { label: '开启 TopNav' },
-        tagsView: { label: '开启 Tags-Views' },
-        fixedHeader: { label: '固定 Header' },
-        sidebarLogo: { label: '显示 Logo' },
-        dynamicTitle: { label: '动态标题' }
-      }
+      ]
     }
   },
   computed: {
-    layoutModels: {
-      get() { return this.$store.state.settings },
-      set() {}
-    },
-    ...['topNav', 'tagsView', 'fixedHeader', 'sidebarLogo', 'dynamicTitle'].reduce((acc, key) => {
-      acc[key] = {
-        get() { return this.$store.state.settings[key] },
-        set(val) { this.$store.dispatch('settings/changeSetting', { key, value: val }) }
-      }
-      return acc
-    }, {})
   },
   methods: {
     themeChange(val) {
@@ -97,12 +70,7 @@ export default {
       this.$modal.loading("配置已同步...")
       const settings = {
         sideTheme: this.sideTheme,
-        theme: this.theme,
-        topNav: this.topNav,
-        tagsView: this.tagsView,
-        fixedHeader: this.fixedHeader,
-        sidebarLogo: this.sidebarLogo,
-        dynamicTitle: this.dynamicTitle
+        theme: this.theme
       }
       this.$cache.local.set("layout-setting", JSON.stringify(settings))
       setTimeout(() => this.$modal.closeLoading(), 500)

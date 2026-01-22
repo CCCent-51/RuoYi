@@ -11,9 +11,10 @@
       <template v-if="device!=='mobile'">
         <search id="header-search" class="right-menu-item hover-effect" />
         <screenfull id="screenfull" class="right-menu-item hover-effect" />
-        <el-tooltip content="布局大小" effect="dark" placement="bottom">
-          <size-select id="size-select" class="right-menu-item hover-effect" />
-        </el-tooltip>
+        <div class="right-menu-item hover-effect" @click="openThemeSetting">
+          <i class="el-icon-s-opportunity"></i>
+        </div>
+        <size-select id="size-select" class="right-menu-item hover-effect" />
       </template>
 
       <el-dropdown
@@ -34,10 +35,6 @@
               <span>个人中心</span>
             </el-dropdown-item>
           </router-link>
-          <el-dropdown-item v-if="setting" @click.native="setLayout" class="dropdown-item">
-            <i class="el-icon-setting"></i>
-            <span>布局设置</span>
-          </el-dropdown-item>
           <el-dropdown-item divided @click.native="logout" class="dropdown-item logout-item">
             <i class="el-icon-switch-button"></i>
             <span>退出登录</span>
@@ -45,6 +42,7 @@
         </el-dropdown-menu>
       </el-dropdown>
     </div>
+    <settings ref="settings" />
   </div>
 </template>
 
@@ -56,9 +54,10 @@ import Hamburger from '@/components/Hamburger'
 import Screenfull from '@/components/Screenfull'
 import SizeSelect from '@/components/SizeSelect'
 import Search from '@/components/HeaderSearch'
+import Settings from '@/layout/components/Settings'
 
 export default {
-  components: { Breadcrumb, TopNav, Hamburger, Screenfull, SizeSelect, Search },
+  components: { Breadcrumb, TopNav, Hamburger, Screenfull, SizeSelect, Search, Settings },
   data() {
     return {
       dropdownActive: false
@@ -66,13 +65,11 @@ export default {
   },
   computed: {
     ...mapGetters(['sidebar', 'avatar', 'device', 'nickName']),
-    setting() { return this.$store.state.settings.showSettings },
     topNav() { return this.$store.state.settings.topNav },
     sideTheme() { return this.$store.state.settings.sideTheme }
   },
   methods: {
     toggleSideBar() { this.$store.dispatch('app/toggleSideBar') },
-    setLayout() { this.$emit('setLayout') },
     logout() {
       this.$confirm('确定注销并退出系统吗？', '提示', {
         confirmButtonText: '确定',
@@ -84,6 +81,9 @@ export default {
           location.href = '/index'
         })
       })
+    },
+    openThemeSetting() {
+      this.$refs.settings.openSetting()
     }
   }
 }
@@ -215,9 +215,14 @@ export default {
   }
 }
 
+.theme-text {
+  font-size: 14px;
+  margin-left: 4px;
+}
+
 /* 移动端适配 */
 @media (max-width: 768px) {
-  .user-nickname, .breadcrumb-container { display: none !important; }
+  .user-nickname, .breadcrumb-container, .theme-text { display: none !important; }
 }
 </style>
 

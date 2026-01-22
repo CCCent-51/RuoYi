@@ -3,14 +3,18 @@
     <template v-if="hasOneShowingChild(item.children,item) && (!onlyOneChild.children||onlyOneChild.noShowingChildren)&&!item.alwaysShow">
       <app-link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path, onlyOneChild.query)">
         <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{'submenu-title-noDropdown':!isNest}">
-          <item :icon="onlyOneChild.meta.icon||(item.meta&&item.meta.icon)" :title="onlyOneChild.meta.title" />
+          <div class="menu-item-content">
+            <item :icon="onlyOneChild.meta.icon||(item.meta&&item.meta.icon)" :title="onlyOneChild.meta.title" />
+          </div>
         </el-menu-item>
       </app-link>
     </template>
 
     <el-submenu v-else ref="subMenu" :index="resolvePath(item.path)" popper-append-to-body>
       <template slot="title">
-        <item v-if="item.meta" :icon="item.meta && item.meta.icon" :title="item.meta.title" />
+        <div class="menu-item-content">
+          <item v-if="item.meta" :icon="item.meta && item.meta.icon" :title="item.meta.title" />
+        </div>
       </template>
       <sidebar-item
         v-for="(child, index) in item.children"
@@ -74,6 +78,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.menu-item-content {
+  display: flex;
+  align-items: center;
+}
+
 ::v-deep {
   /* 针对菜单项的 Hover 反馈 */
   .el-menu-item, .el-submenu__title {
@@ -104,6 +113,35 @@ export default {
   .el-menu-item.is-active {
     .svg-icon, i {
       filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
+    }
+  }
+
+  /* 折叠状态 */
+  .el-menu--collapse {
+    .el-menu-item,
+    .el-submenu__title {
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      padding: 0 !important;
+      height: 48px !important;
+      line-height: 48px !important;
+    }
+
+    .menu-item-content {
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+    }
+
+    .menu-item-content span {
+      display: none !important;
+    }
+
+    .menu-item-content .svg-icon,
+    .menu-item-content i {
+      margin: 0 !important;
+      font-size: 18px;
     }
   }
 }

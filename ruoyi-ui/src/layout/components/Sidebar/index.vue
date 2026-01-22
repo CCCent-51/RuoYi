@@ -16,6 +16,7 @@
         :collapse-transition="false"
         mode="vertical"
         :popper-class="'sidebar-popper-' + settings.sideTheme"
+        :style="isCollapse ? { width: '64px' } : {}"
       >
         <sidebar-item
           v-for="(route, index) in sidebarRouters"
@@ -74,7 +75,7 @@
             </div>
           </div>
 
-          <el-popover placement="right-end" width="320" trigger="hover" popper-class="art-premium-popper">
+          <el-popover ref="activationPopover" placement="right-end" width="320" trigger="hover" popper-class="art-premium-popper">
             <div class="art-panel">
               <div class="panel-header">
                 <span class="title">系统授权验证</span>
@@ -103,9 +104,26 @@
     </div>
 
     <div class="mini-card-trigger" v-if="isCollapse">
-      <div class="art-mini-trigger" :class="{'active': isActivated}">
-        <i class="el-icon-collection-tag"></i>
-      </div>
+      <el-popover placement="right" width="320" trigger="click" popper-class="art-premium-popper">
+        <div class="art-panel">
+          <div class="panel-header">
+            <span class="title">系统授权验证</span>
+            <el-tag :type="isActivated ? 'success' : 'danger'" size="mini">
+              {{ isActivated ? '正式授权' : '尚未激活' }}
+            </el-tag>
+          </div>
+          <div class="input-wrap">
+            <el-input v-model="activationCode" placeholder="激活码" size="small">
+              <el-button slot="append" @click="handleActivate" :loading="activating">验证</el-button>
+            </el-input>
+          </div>
+        </div>
+        <div slot="reference">
+          <div class="art-mini-trigger" :class="{'active': isActivated}">
+            <i class="el-icon-collection-tag"></i>
+          </div>
+        </div>
+      </el-popover>
     </div>
   </div>
 </template>
@@ -245,12 +263,24 @@ export default {
     .label { color: #666 !important; }
     .value { color: var(--nav-text) !important; }
     .info-item, .status-text { color: #666 !important; }
+    .system-card-container {
+      background: #ffffff !important;
+    }
     .art-card {
-      background: rgba(var(--theme-rgb), 0.08);
+      background: #ffffff !important;
       border-color: rgba(var(--theme-rgb), 0.15);
       box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
-    .art-btn:not(.special) { background: #fff !important; color: #666 !important; border-color: #eee !important; }
+    .fluid-bg {
+      background: radial-gradient(circle at center, rgba(var(--theme-rgb), 0.05) 0%, transparent 65%) !important;
+    }
+    .art-btn:not(.special) { background: #f0f0f0 !important; color: #666 !important; border-color: #eee !important; }
+    .art-progress {
+      background: rgba(0, 0, 0, 0.05) !important;
+    }
+    .art-trigger {
+      background: rgba(0,0,0,0.03) !important;
+    }
   }
 
   /* --- 菜单 UI 深度重构 --- */
@@ -308,8 +338,50 @@ export default {
 
     /* 折叠状态 */
     .el-menu--collapse {
-      .el-menu-item, .el-submenu__title { margin: 4px 4px !important; display: flex; justify-content: center; }
-      .svg-icon { margin-right: 0; }
+      width: 64px !important;
+      
+      .el-menu-item,
+      .el-submenu__title {
+        margin: 4px 8px !important; 
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 0 !important;
+        height: 48px !important;
+        line-height: 48px !important;
+        position: relative;
+        box-sizing: border-box !important;
+        width: calc(100% - 16px) !important;
+      }
+      
+      /* 覆盖 Element UI 默认样式 */
+      .el-menu-item {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 0 !important;
+      }
+      
+      .el-menu-item i,
+      .el-menu-item .svg-icon,
+      .el-submenu__title i,
+      .el-submenu__title .svg-icon {
+        margin-right: 0 !important;
+        margin-left: 0 !important;
+        font-size: 18px;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      
+      .el-menu-item span,
+      .el-submenu__title span {
+        display: none !important;
+      }
+      
+      .el-menu-item.is-active::after {
+        display: none;
+      }
     }
   }
 
@@ -337,6 +409,37 @@ export default {
         .el-submenu.is-active > .el-submenu__title {
           color: var(--current-theme) !important;
           font-weight: 600;
+        }
+        
+        /* 折叠状态 - theme-light */
+        &.el-menu--collapse {
+          width: 64px !important;
+          
+          .el-menu-item,
+          .el-submenu__title {
+            margin: 4px 8px !important; 
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            padding: 0 !important;
+            height: 48px !important;
+            line-height: 48px !important;
+            width: calc(100% - 16px) !important;
+          }
+          
+          .el-menu-item i,
+          .el-menu-item .svg-icon,
+          .el-submenu__title i,
+          .el-submenu__title .svg-icon {
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+            font-size: 18px;
+          }
+          
+          .el-menu-item span,
+          .el-submenu__title span {
+            display: none !important;
+          }
         }
       }
     }
