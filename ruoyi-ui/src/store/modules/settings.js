@@ -6,7 +6,7 @@ const { sideTheme, showSettings, topNav, tagsView, tagsIcon, fixedHeader, sideba
 const storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || ''
 const getThemeBySideTheme = (sideTheme) => {
   const themeMap = {
-    'theme-light': '#0052D9',
+    'theme-light': '#000000',
     'theme-cyber': '#8B5CF6',
     'theme-dark': '#1890FF'
   }

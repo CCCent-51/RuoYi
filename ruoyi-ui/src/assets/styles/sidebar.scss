@@ -91,7 +91,7 @@
       // 选中状态
       .el-menu-item.is-active {
         color: var(--current-theme) !important; // 选中字体仍为主题色
-        background-color: rgba(0, 82, 217, 0.1) !important; // 选中浅蓝色
+        background-color: #f0f0f0 !important; // 选中浅灰色
       }
       // 子菜单样式
       .nest-menu .el-submenu>.el-submenu__title,

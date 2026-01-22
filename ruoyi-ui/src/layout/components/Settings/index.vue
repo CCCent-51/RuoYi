@@ -82,7 +82,7 @@ export default {
 
       // 自动适配系统主色
       const colorMap = {
-        'theme-light': '#0052D9',    // 科技蓝
+        'theme-light': '#000000',    // 黑色
         'theme-cyber': '#8B5CF6',    // 霓虹紫
         'theme-dark': '#1890FF',     // 标准蓝
       };
