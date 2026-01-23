@@ -14,10 +14,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Date; // 用于生成时间戳
+import java.util.Collection;
+import java.time.Instant;
 
 import static com.ruoyi.common.constant.RedisConstants.ACTIVE_SESSIONS_KEY;
 import static com.ruoyi.common.constant.RedisConstants.USER_STATE_PREFIX;
 import static com.ruoyi.common.constant.WebSocketConstants.SESSION_ID_KEY;
+import static com.ruoyi.web.controller.endpoint.ChatController.REDIS_GROUP_MESSAGES_KEY;
+import static com.ruoyi.web.controller.endpoint.ChatController.GROUP_CHAT_TOPIC;
 
 @Component
 public class WebSocketEventListener {
@@ -59,10 +63,13 @@ public class WebSocketEventListener {
             }
         }
         // 1. 核心清理操作：使用业务 ID 进行 Redis 清理
-        redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, businessSessionId);
+            redisCache.deleteCacheSetMember(ACTIVE_SESSIONS_KEY, businessSessionId);
 
-        // 2. 🚨 核心优化：发送 Offline 事件通知前端
-        sendOfflineNotification(businessSessionId, lastKnownPage);
+            // 2. 🚨 核心优化：发送 Offline 事件通知前端
+            sendOfflineNotification(businessSessionId, lastKnownPage);
+
+            // 3. 检查在线用户数量，如果为0则清理聊天记录
+            checkAndClearChatMessages();
 
     }
 
@@ -87,6 +94,33 @@ public class WebSocketEventListener {
             log.info("已发送离线通知给监控台，Session ID: {}", sessionId);
         } catch (Exception e) {
             log.error("发送离线通知失败，Session ID: {}", sessionId, e);
+        }
+    }
+
+    /**
+     * 检查在线用户数量，如果为0则清理聊天记录
+     */
+    private void checkAndClearChatMessages() {
+        try {
+            // 获取在线用户列表
+            Collection<String> keys = redisCache.keys("login_tokens:*");
+            int onlineUserCount = keys != null ? keys.size() : 0;
+            
+            // 如果没有在线用户，清理聊天记录
+            if (onlineUserCount == 0) {
+                // 删除Redis中的聊天记录
+                redisCache.deleteObject(REDIS_GROUP_MESSAGES_KEY);
+                log.info("清理聊天记录成功，因为没有在线用户");
+
+                // 广播清理消息给所有客户端
+                JSONObject clearMessage = new JSONObject();
+                clearMessage.put("type", "messages_cleared");
+                clearMessage.put("reason", "没有在线用户");
+                clearMessage.put("timestamp", Instant.now().toString());
+                messagingTemplate.convertAndSend(GROUP_CHAT_TOPIC, clearMessage);
+            }
+        } catch (Exception e) {
+            log.error("检查和清理聊天记录失败: {}", e.getMessage(), e);
         }
     }
 }

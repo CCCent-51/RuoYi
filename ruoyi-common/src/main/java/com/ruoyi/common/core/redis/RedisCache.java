@@ -270,6 +270,14 @@ public class RedisCache
         redisTemplate.opsForSet().remove(activeSessionsKey, sessionId);
     }
 
+    public void addCacheSet(String key, Object value) {
+        redisTemplate.opsForSet().add(key, value);
+    }
+
+    public void addCacheList(String key, Object value) {
+        redisTemplate.opsForList().rightPush(key, value);
+    }
+
     public Long increment(final String key) {
         return redisTemplate.opsForValue().increment(key);
     }

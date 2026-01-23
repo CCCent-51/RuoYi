@@ -315,7 +315,10 @@ export default {
   },
   beforeDestroy() {
     this.timer && clearInterval(this.timer);
-    this.stompClient && this.stompClient.disconnect();
+    // 检查 stompClient 是否存在且已连接
+    if (this.stompClient && this.stompClient.connected) {
+      this.stompClient.disconnect();
+    }
   },
   methods: {
     // 获取当前主题色（示例方法，根据实际项目修改）
@@ -446,7 +449,7 @@ export default {
     },
     initWebSocket() {
       const adminId = 'ADM-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-      const socket = new SockJS('http://47.237.122.82:81/ws/tracker?session-id=' + adminId);
+      const socket = new SockJS(`${process.env.VUE_APP_BASE_API}/ws/tracker?session-id=${adminId}`);
       this.stompClient = Stomp.over(socket);
       this.stompClient.debug = null;
       this.stompClient.connect({ 'session-id': adminId }, () => {

@@ -7,7 +7,9 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -52,10 +54,14 @@ public class EnvironmentFingerprintUtil {
     /**
      * 获取MAC地址
      * 优先获取非回环网卡的MAC地址
+     * 对网络接口进行排序，确保每次遍历的顺序相同
      */
     private static String getMacAddress() {
         try {
             Enumeration<NetworkInterface> networkInterfaces = NetworkInterface.getNetworkInterfaces();
+            List<NetworkInterface> validInterfaces = new ArrayList<>();
+            
+            // 收集所有有效的网络接口
             while (networkInterfaces.hasMoreElements()) {
                 NetworkInterface ni = networkInterfaces.nextElement();
                 
@@ -69,6 +75,24 @@ public class EnvironmentFingerprintUtil {
                     continue;
                 }
                 
+                byte[] mac = ni.getHardwareAddress();
+                if (mac != null && mac.length > 0) {
+                    validInterfaces.add(ni);
+                }
+            }
+            
+            // 对网络接口进行排序，确保每次遍历的顺序相同
+            validInterfaces.sort((o1, o2) -> {
+                try {
+                    return o1.getName().compareTo(o2.getName());
+                } catch (Exception e) {
+                    return 0;
+                }
+            });
+            
+            // 选择第一个有效的网络接口
+            if (!validInterfaces.isEmpty()) {
+                NetworkInterface ni = validInterfaces.get(0);
                 byte[] mac = ni.getHardwareAddress();
                 if (mac != null && mac.length > 0) {
                     StringBuilder sb = new StringBuilder();

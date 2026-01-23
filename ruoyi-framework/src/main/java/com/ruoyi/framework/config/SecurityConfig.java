@@ -122,6 +122,8 @@ public class SecurityConfig
                             // 🌟 修改 2: 允许匿名访问 SockJS 路径
                             // 这是为了让 /ws/tracker/info 和 /ws/tracker/iframe.html 等文件不需要鉴权
                             .antMatchers("/ws/tracker/**").permitAll()
+                            // 允许匿名访问群聊WebSocket路径
+                            .antMatchers("/ws/chat/**").permitAll()
 
                             // 除上面外的所有请求全部需要鉴权认证
                             .anyRequest().authenticated();

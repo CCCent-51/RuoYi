@@ -41,6 +41,9 @@
               <div class="art-btn special shadow-sm" :style="{ backgroundColor: settings.theme }" @click="handleOnlineManage">
                 <i class="el-icon-monitor"></i>
                 <span>在线管理</span>
+                <span v-if="unreadMessageCount > 0" class="badge" :style="{ backgroundColor: '#f56c6c' }">
+                  {{ unreadMessageCount > 99 ? '99+' : unreadMessageCount }}
+                </span>
               </div>
             </div>
           </div>
@@ -128,7 +131,13 @@
 
     <online-user-drawer
       :visible="onlineUserDrawerVisible"
+      :messages="chatMessages"
+      :users="onlineUsers"
       @update:visible="onlineUserDrawerVisible = $event"
+      @new-message="handleNewMessage"
+      @send-message="sendMessage"
+      @load-more-messages="loadMoreMessages"
+      @scroll="handleScroll"
     />
   </div>
 </template>
@@ -141,7 +150,9 @@ import OnlineUserDrawer from "./OnlineUserDrawer"
 import variables from "@/assets/styles/variables.scss"
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
+import { getToken } from "@/utils/auth"
 import {updateSourceAll} from "@/api/system/source";
+import { list } from "@/api/monitor/online";
 
 export default {
   name: 'Sidebar',
@@ -178,10 +189,19 @@ export default {
     return {
       wsUrl: process.env.VUE_APP_BASE_API + '/ws/tracker',
       stompClient: null,
+      chatStompClient: null,
       activationCode: '',
       activating: false,
       internalPercent: '0%',
-      onlineUserDrawerVisible: false
+      onlineUserDrawerVisible: false,
+      unreadMessageCount: 0,
+      // 群聊相关
+      chatMessages: [],
+      onlineUsers: [],
+      // 分页相关
+      pageSize: 20,
+      currentPage: 1,
+      hasMoreMessages: true
     }
   },
   watch: {
@@ -197,6 +217,7 @@ export default {
       }, 500);
     });
     this.initOnlineStats();
+    this.getOnlineUsers();
   },
   beforeDestroy() { this.cleanupOnlineStats(); },
   methods: {
@@ -206,7 +227,20 @@ export default {
       updateSourceAll();
       this.$message.success('同步成功');
     },
-    handleOnlineManage() { this.onlineUserDrawerVisible = true; },
+    handleOnlineManage() { 
+      this.onlineUserDrawerVisible = true;
+      // 打开聊天窗口后，清空未读消息数量
+      this.unreadMessageCount = 0;
+      // 重置页码，重新加载历史消息
+      this.currentPage = 1;
+      this.hasMoreMessages = true;
+      // 加载历史消息
+      this.loadMessages();
+    },
+    handleNewMessage() {
+      // 收到新消息时，增加未读消息数量
+      this.unreadMessageCount++;
+    },
     async handleActivate() {
       if (!this.activationCode) return;
       this.activating = true;
@@ -217,6 +251,7 @@ export default {
     },
     initOnlineStats() { this.connectWebSocket(); },
     connectWebSocket() {
+      // 连接到在线统计端点
       const url = this.wsUrl.startsWith('http') ? this.wsUrl : window.location.origin + this.wsUrl;
       let socket = new SockJS(url);
       this.stompClient = Stomp.over(socket);
@@ -224,7 +259,35 @@ export default {
       this.stompClient.connect({}, () => {
         this.stompClient.send("/app/request_online_stats", {}, JSON.stringify({timestamp: Date.now()}));
         this.subscribeToOnlineStats();
+        // 连接到群聊端点
+        this.connectChatWebSocket();
       }, () => { setTimeout(this.connectWebSocket, 5000); });
+    },
+    connectChatWebSocket() {
+      // 连接到群聊端点
+      const chatUrl = process.env.VUE_APP_BASE_API + '/ws/chat';
+      const chatSocketUrl = chatUrl.startsWith('http') ? chatUrl : window.location.origin + chatUrl;
+      let chatSocket = new SockJS(chatSocketUrl, null, {
+        transports: ['websocket', 'xhr-streaming', 'xhr-polling'],
+        timeout: 15000
+      });
+      this.chatStompClient = Stomp.over(chatSocket);
+      this.chatStompClient.debug = null;
+      this.chatStompClient.connect({ Authorization: `Bearer ${getToken()}` }, () => {
+        console.log('群聊 WebSocket 连接成功');
+        // 订阅群聊消息
+        this.subscribeToChatMessages();
+        // 订阅用户状态更新
+        this.subscribeToUserStatus();
+        // 订阅历史消息加载响应
+        this.subscribeToMessagesLoaded();
+        // 连接成功后加载消息
+        this.loadMessages();
+      }, (error) => {
+        console.error('群聊 WebSocket 连接失败:', error);
+        // 5秒后尝试重连
+        setTimeout(this.connectChatWebSocket, 5000);
+      });
     },
     subscribeToOnlineStats() {
       if (!this.stompClient) return;
@@ -235,7 +298,154 @@ export default {
         });
       });
     },
-    cleanupOnlineStats() { if (this.stompClient) this.stompClient.disconnect(); }
+    cleanupOnlineStats() { 
+      if (this.stompClient) this.stompClient.disconnect(); 
+      if (this.chatStompClient) this.chatStompClient.disconnect(); 
+    },
+    subscribeToChatMessages() {
+      if (!this.chatStompClient) return;
+      // 订阅群聊消息主题
+      this.chatStompClient.subscribe('/topic/group_chat', (message) => {
+        try {
+          const chatMessage = JSON.parse(message.body);
+          // 检查消息类型
+          if (chatMessage.type === 'user_joined') {
+            // 用户加入消息，显示为系统通知
+            const systemMessage = {
+              id: 'system_' + Date.now(),
+              type: 'system',
+              content: `${chatMessage.userName || '未知用户'} 加入了群聊`,
+              timestamp: chatMessage.timestamp,
+              senderId: 'system'
+            };
+            this.chatMessages.push(systemMessage);
+          } else if (chatMessage.type === 'user_left') {
+            // 用户离开消息，显示为系统通知
+            const systemMessage = {
+              id: 'system_' + Date.now(),
+              type: 'system',
+              content: `用户 ${chatMessage.userId} 离开了群聊`,
+              timestamp: chatMessage.timestamp,
+              senderId: 'system'
+            };
+            this.chatMessages.push(systemMessage);
+          } else if (chatMessage.type === 'messages_cleared') {
+            // 消息清理通知，清空消息列表
+            this.chatMessages = [];
+          } else if (chatMessage.content) {
+            // 普通聊天消息，只有当content不为空时才添加
+            this.chatMessages.push(chatMessage);
+            // 检查消息是否来自当前用户
+            const currentUserId = this.getUserId();
+            if (chatMessage.senderId !== currentUserId) {
+              // 触发新消息事件，增加未读消息数量
+              this.handleNewMessage();
+            }
+          }
+        } catch (error) {
+          console.error('处理聊天消息时出错:', error);
+        }
+      });
+    },
+    subscribeToUserStatus() {
+      if (!this.chatStompClient) return;
+      // 订阅用户状态更新主题
+      this.chatStompClient.subscribe('/topic/user_status', (message) => {
+        try {
+          // 当用户状态更新时，获取最新的在线用户列表
+          this.getOnlineUsers();
+        } catch (error) {
+          console.error('处理用户状态更新时出错:', error);
+        }
+      });
+    },
+    subscribeToMessagesLoaded() {
+      if (!this.chatStompClient) return;
+      // 订阅历史消息加载响应主题
+      this.chatStompClient.subscribe('/topic/messages_loaded', (message) => {
+        try {
+          const chatMessage = JSON.parse(message.body);
+          if (chatMessage.messages && Array.isArray(chatMessage.messages)) {
+            // 历史消息加载响应
+            const loadedMessages = chatMessage.messages;
+            // 检查是否有消息
+            if (loadedMessages.length > 0) {
+              // 检查是否是第一页
+              if (this.currentPage === 1) {
+                // 第一页，直接替换消息列表
+                this.chatMessages = loadedMessages;
+              } else {
+                // 不是第一页，将历史消息添加到列表开头，避免重复
+                const existingIds = new Set(this.chatMessages.map(msg => msg.id));
+                const uniqueLoadedMessages = loadedMessages.filter(msg => !existingIds.has(msg.id));
+                this.chatMessages = [...uniqueLoadedMessages, ...this.chatMessages];
+              }
+              // 检查是否还有更多消息
+              this.hasMoreMessages = loadedMessages.length === this.pageSize;
+            } else {
+              // 没有更多消息
+              this.hasMoreMessages = false;
+            }
+          }
+        } catch (error) {
+          console.error('处理历史消息加载响应时出错:', error);
+        }
+      });
+    },
+    loadMessages() {
+      if (!this.chatStompClient || !this.chatStompClient.connected || !this.hasMoreMessages) return;
+      // 发送加载历史消息请求
+      const request = {
+        offset: (this.currentPage - 1) * this.pageSize,
+        limit: this.pageSize,
+        userId: this.getUserId()
+      };
+      this.chatStompClient.send('/app/load_message', {}, JSON.stringify(request));
+      // 增加页码，以便下次加载更多消息
+      this.currentPage++;
+    },
+    // 加载更多历史消息
+    loadMoreMessages() {
+      this.loadMessages();
+    },
+    // 处理滚动事件，当滚动到顶部时加载更多历史消息
+    handleScroll(event) {
+      const messageList = event.target;
+      if (messageList.scrollTop === 0 && this.hasMoreMessages) {
+        this.loadMoreMessages();
+      }
+    },
+    sendMessage(message) {
+      if (!this.chatStompClient || !this.chatStompClient.connected) return;
+      // 发送消息到后端
+      this.chatStompClient.send('/app/send_message', {}, JSON.stringify(message));
+    },
+    // 获取在线用户列表
+    getOnlineUsers() {
+      list({}).then(response => {
+        this.onlineUsers = response.rows;
+      }).catch(() => {
+        this.onlineUsers = [];
+      });
+    },
+    // 获取用户ID
+    getUserId() {
+      // 优先使用Vuex store中的用户ID
+      if (this.$store.state.user.id) {
+        return String(this.$store.state.user.id);
+      }
+      
+      // 如果没有登录，使用localStorage存储的用户ID，确保每次都使用相同的用户ID
+      let anonymousId = localStorage.getItem('anonymousUserId');
+      if (!anonymousId) {
+        // 使用固定的匿名用户ID，确保页面刷新后保持一致
+        anonymousId = 'anonymous_default';
+        localStorage.setItem('anonymousUserId', anonymousId);
+        console.log('创建新的匿名用户ID:', anonymousId);
+      }
+      console.log('获取到的用户ID:', anonymousId);
+      return anonymousId;
+    },
   }
 }
 </script>
@@ -480,8 +690,12 @@ export default {
     flex: 1; height: 32px; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 4px;
     border-radius: 8px; cursor: pointer; transition: 0.3s;
     background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.05);
+    position: relative;
     &.special { border: none; box-shadow: 0 4px 10px rgba(var(--theme-rgb), 0.3); }
     &:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .badge {
+      position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; text-align: center; border-radius: 8px; color: #fff; padding: 0 4px;
+    }
   }
 }
 
