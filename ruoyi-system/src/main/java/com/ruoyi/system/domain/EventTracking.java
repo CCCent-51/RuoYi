@@ -147,6 +147,14 @@ public class EventTracking extends BaseEntity
     @Excel(name = "广告主名称")
     private String adBrand;
 
+    /** 投放侧traceId：三方监测接口里的__TRACK_ID__值，字符串类型，最大长度4096字节 */
+    @Excel(name = "投放侧traceId")
+    private String uaTrackId;
+
+    /** 广告主id：三方监测接口里的__ADVERTISER_ID__值，字符串类型，最大长度255个字符 */
+    @Excel(name = "广告主id")
+    private String uaAdvertiserId;
+
     /** 来源宿主包名：打开当前快应用的来源宿主App包名 */
     @Excel(name = "来源宿主包名")
     private String sourceBundle;
@@ -517,6 +525,26 @@ public class EventTracking extends BaseEntity
         return adBrand;
     }
 
+    public void setUaTrackId(String uaTrackId)
+    {
+        this.uaTrackId = uaTrackId;
+    }
+
+    public String getUaTrackId()
+    {
+        return uaTrackId;
+    }
+
+    public void setUaAdvertiserId(String uaAdvertiserId)
+    {
+        this.uaAdvertiserId = uaAdvertiserId;
+    }
+
+    public String getUaAdvertiserId()
+    {
+        return uaAdvertiserId;
+    }
+
     public void setSourceBundle(String sourceBundle)
     {
         this.sourceBundle = sourceBundle;
@@ -653,6 +681,8 @@ public class EventTracking extends BaseEntity
             .append("convertType", getConvertType())
             .append("adButton", getAdButton())
             .append("adBrand", getAdBrand())
+            .append("uaTrackId", getUaTrackId())
+            .append("uaAdvertiserId", getUaAdvertiserId())
             .append("sourceBundle", getSourceBundle())
             .append("uaChannelId", getUaChannelId())
             .append("uaLinkId", getUaLinkId())

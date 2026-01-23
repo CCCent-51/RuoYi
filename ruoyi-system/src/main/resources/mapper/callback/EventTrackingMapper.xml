@@ -38,6 +38,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="convertType"           column="convert_type"              />
         <result property="adButton"              column="ad_button"                 />
         <result property="adBrand"               column="ad_brand"                  />
+        <result property="uaTrackId"             column="ua_track_id"               />
+        <result property="uaAdvertiserId"        column="ua_advertiser_id"          />
         <result property="sourceBundle"          column="source_bundle"             />
         <result property="uaChannelId"           column="ua_channel_id"             />
         <result property="uaLinkId"              column="ua_link_id"                />
@@ -55,7 +57,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                device_id, oaid, uuid, device_brand, device_model, os_type, os_version, network, user_ip,
                city_id, country_id, user_type, request_id, event_type, event_time, ad_config_id, ad_type,
                adn_id, adn_app_id, adn_ad_slot_id, error_code, msg, ecpm_fen, convert_type, ad_button,
-               ad_brand, source_bundle, ua_channel_id, ua_link_id, ua_landing_id, ua_site_id,
+               ad_brand, ua_track_id, ua_advertiser_id, source_bundle, ua_channel_id, ua_link_id, ua_landing_id, ua_site_id,
                ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, create_time_unix
         from event_tracking
     </sql>
@@ -127,6 +129,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="convertType != null">convert_type,</if>
             <if test="adButton != null">ad_button,</if>
             <if test="adBrand != null and adBrand != ''">ad_brand,</if>
+            <if test="uaTrackId != null and uaTrackId != ''">ua_track_id,</if>
+            <if test="uaAdvertiserId != null and uaAdvertiserId != ''">ua_advertiser_id,</if>
             <if test="sourceBundle != null and sourceBundle != ''">source_bundle,</if>
             <if test="uaChannelId != null and uaChannelId != ''">ua_channel_id,</if>
             <if test="uaLinkId != null and uaLinkId != ''">ua_link_id,</if>
@@ -171,6 +175,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="convertType != null">#{convertType},</if>
             <if test="adButton != null">#{adButton},</if>
             <if test="adBrand != null and adBrand != ''">#{adBrand},</if>
+            <if test="uaTrackId != null and uaTrackId != ''">#{uaTrackId},</if>
+            <if test="uaAdvertiserId != null and uaAdvertiserId != ''">#{uaAdvertiserId},</if>
             <if test="sourceBundle != null and sourceBundle != ''">#{sourceBundle},</if>
             <if test="uaChannelId != null and uaChannelId != ''">#{uaChannelId},</if>
             <if test="uaLinkId != null and uaLinkId != ''">#{uaLinkId},</if>
@@ -219,6 +225,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="convertType != null">convert_type = #{convertType},</if>
             <if test="adButton != null">ad_button = #{adButton},</if>
             <if test="adBrand != null and adBrand != ''">ad_brand = #{adBrand},</if>
+            <if test="uaTrackId != null and uaTrackId != ''">ua_track_id = #{uaTrackId},</if>
+            <if test="uaAdvertiserId != null and uaAdvertiserId != ''">ua_advertiser_id = #{uaAdvertiserId},</if>
             <if test="sourceBundle != null and sourceBundle != ''">source_bundle = #{sourceBundle},</if>
             <if test="uaChannelId != null and uaChannelId != ''">ua_channel_id = #{uaChannelId},</if>
             <if test="uaLinkId != null and uaLinkId != ''">ua_link_id = #{uaLinkId},</if>

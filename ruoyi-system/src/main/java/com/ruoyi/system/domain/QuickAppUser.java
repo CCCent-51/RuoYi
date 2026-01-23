@@ -46,6 +46,14 @@ public class QuickAppUser extends BaseEntity
     @Excel(name = "推广创意ID")
     private String uaCreativeId;
 
+    /** 投放侧traceId：三方监测接口里的__TRACK_ID__值，字符串类型，最大长度4096字节 */
+    @Excel(name = "投放侧traceId")
+    private String uaTrackId;
+
+    /** 广告主id：三方监测接口里的__ADVERTISER_ID__值，字符串类型，最大长度255个字符 */
+    @Excel(name = "广告主id")
+    private String uaAdvertiserId;
+
     /** 推广链接ID：对应埋点表的UAlinkID */
     @Excel(name = "推广链接ID")
     private String uaLinkId;
@@ -188,6 +196,26 @@ public class QuickAppUser extends BaseEntity
     public String getUaCreativeId()
     {
         return uaCreativeId;
+    }
+
+    public void setUaTrackId(String uaTrackId)
+    {
+        this.uaTrackId = uaTrackId;
+    }
+
+    public String getUaTrackId()
+    {
+        return uaTrackId;
+    }
+
+    public void setUaAdvertiserId(String uaAdvertiserId)
+    {
+        this.uaAdvertiserId = uaAdvertiserId;
+    }
+
+    public String getUaAdvertiserId()
+    {
+        return uaAdvertiserId;
     }
 
     public void setUaLinkId(String uaLinkId)
@@ -361,6 +389,8 @@ public class QuickAppUser extends BaseEntity
             .append("uaPlanId", getUaPlanId())
             .append("uaGroupId", getUaGroupId())
             .append("uaCreativeId", getUaCreativeId())
+            .append("uaTrackId", getUaTrackId())
+            .append("uaAdvertiserId", getUaAdvertiserId())
             .append("uaLinkId", getUaLinkId())
             .append("uaSiteId", getUaSiteId())
             .append("uaLandingId", getUaLandingId())
