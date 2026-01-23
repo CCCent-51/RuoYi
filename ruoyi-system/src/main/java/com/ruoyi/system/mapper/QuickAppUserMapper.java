@@ -77,4 +77,36 @@ public interface QuickAppUserMapper
      * @return 结果
      */
     public int updateUserMetrics(QuickAppUser quickAppUser);
+
+    /**
+     * 分页查询高价值用户ID列表
+     *
+     * @param userKey 用户key
+     * @param userLevel 用户分层
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @param lastId 最后查询的ID，用于分页
+     * @param pageSize 分页大小
+     * @return 用户ID列表
+     */
+    public List<Long> selectHighValueUserIds(String userKey, Integer userLevel, Integer startTime, Integer endTime, Long lastId, Integer pageSize);
+
+    /**
+     * 根据用户ID查询用户详情
+     *
+     * @param userId 用户ID
+     * @return 用户详情
+     */
+    public QuickAppUser selectQuickAppUserDetailById(Long userId);
+
+    /**
+     * 更新用户回传状态
+     *
+     * @param userId 用户ID
+     * @param callbacked 回传状态
+     * @param callbackTime 回传时间
+     * @param userKey 用户key
+     * @return 结果
+     */
+    public int updateUserCallbackStatusWithKey(Long userId, String callbacked, Integer callbackTime, String userKey);
 }

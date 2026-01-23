@@ -135,6 +135,27 @@ public class QuickAppUserServiceImpl implements IQuickAppUserService
     }
 
     /**
+     * 更新用户回传状态
+     *
+     * @param userId 用户ID
+     * @param callbacked 回传状态
+     * @param callbackTime 回传时间
+     * @param uaLinkId 推广链接ID（用于生成userKey）
+     * @param uaGroupId 推广广告组ID（用于生成userKey）
+     * @param calcCompleted 计算完成状态（用于生成userKey）
+     * @return 结果
+     */
+    @Override
+    public int updateUserCallbackStatus(Long userId, String callbacked, Integer callbackTime,
+                                       String uaLinkId, String uaGroupId, String calcCompleted) {
+        // 生成新的userKey（callbacked状态改变后）
+        String newUserKey = generateUserKey(uaLinkId, uaGroupId, calcCompleted, callbacked);
+
+        // 更新数据库
+        return quickAppUserMapper.updateUserCallbackStatusWithKey(userId, callbacked, callbackTime, newUserKey);
+    }
+
+    /**
      * 生成用户key
      *
      * @param uaLinkId 推广链接ID

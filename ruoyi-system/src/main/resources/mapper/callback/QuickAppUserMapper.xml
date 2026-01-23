@@ -203,4 +203,48 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </update>
 
+    <!-- 分页查询高价值用户ID列表 -->
+    <select id="selectHighValueUserIds" resultType="java.lang.Long">
+        select id
+        from quick_app_user
+        where user_key = #{userKey}
+        and user_level = #{userLevel}
+        <if test="startTime != null">
+            and launch_success_time >= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and launch_success_time &lt;= #{endTime}
+        </if>
+        <if test="lastId != null">
+            and id > #{lastId}
+        </if>
+        order by id asc
+        <if test="pageSize != null">
+            limit #{pageSize}
+        </if>
+    </select>
+
+    <!-- 根据用户ID查询用户详情 -->
+    <select id="selectQuickAppUserDetailById" parameterType="Long" resultMap="QuickAppUserResult">
+        <include refid="selectQuickAppUserVo"/>
+        where id = #{userId}
+    </select>
+
+    <!-- 更新用户回传状态 -->
+    <update id="updateUserCallbackStatus">
+        update quick_app_user
+        set callbacked = #{callbacked},
+            callback_time = #{callbackTime}
+        where id = #{userId}
+    </update>
+
+    <!-- 更新用户回传状态（包含userKey） -->
+    <update id="updateUserCallbackStatusWithKey">
+        update quick_app_user
+        set callbacked = #{callbacked},
+            callback_time = #{callbackTime},
+            user_key = #{userKey}
+        where id = #{userId}
+    </update>
+
 </mapper>

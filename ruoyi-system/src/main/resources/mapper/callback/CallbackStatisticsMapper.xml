@@ -115,4 +115,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </delete>
 
+    <!-- 分页查询需要回传的统计记录 -->
+    <select id="selectCallbackStatisticsForCallback" resultMap="CallbackStatisticsResult">
+        <include refid="selectCallbackStatisticsVo"/>
+        where callback_date = #{callbackDate}
+        and valid = 1
+        <if test="lastId != null">
+            and id > #{lastId}
+        </if>
+        order by id asc
+        <if test="pageSize != null">
+            limit #{pageSize}
+        </if>
+    </select>
+
+    <!-- 更新回传统计信息 -->
+    <update id="updateCallbackStatisticsForCallback" parameterType="CallbackStatistics">
+        update callback_statistics
+        set need_callback_total = #{needCallbackTotal},
+            callbacked_count = #{callbackedCount},
+            update_time_unix = #{updateTimeUnix}
+        where id = #{id}
+    </update>
+
 </mapper>

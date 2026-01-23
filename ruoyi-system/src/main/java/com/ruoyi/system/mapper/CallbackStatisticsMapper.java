@@ -58,4 +58,22 @@ public interface CallbackStatisticsMapper
      * @return 结果
      */
     public int deleteCallbackStatisticsByIds(Long[] ids);
+
+    /**
+     * 分页查询需要回传的统计记录
+     *
+     * @param callbackDate 回传日期
+     * @param lastId 最后查询的ID，用于分页
+     * @param pageSize 分页大小
+     * @return 回传统计表集合
+     */
+    public List<CallbackStatistics> selectCallbackStatisticsForCallback(Integer callbackDate, Long lastId, Integer pageSize);
+
+    /**
+     * 更新回传统计信息
+     *
+     * @param callbackStatistics 回传统计表
+     * @return 结果
+     */
+    public int updateCallbackStatisticsForCallback(CallbackStatistics callbackStatistics);
 }

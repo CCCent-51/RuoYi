@@ -42,4 +42,31 @@ public class GenerateKeyUtils {
 
         return linkId + "_" + groupId;
     }
+
+    /**
+     * 生成用户回传key
+     * 用于查询已计算完成但未回传的用户，格式为：dimension_key_Y_N
+     *
+     * @param uaLinkId 推广链接ID
+     * @param uaGroupId 推广广告组ID
+     * @return 用户回传key字符串
+     */
+    public static String generateUserCallbackKey(String uaLinkId, String uaGroupId) {
+        String dimensionKey = generateDimensionKey(uaLinkId, uaGroupId);
+        return dimensionKey + "_Y_N";
+    }
+
+    /**
+     * 根据维度key生成用户回传key
+     * 用于查询已计算完成但未回传的用户，格式为：dimension_key_Y_N
+     *
+     * @param dimensionKey 维度key
+     * @return 用户回传key字符串
+     */
+    public static String generateUserCallbackKeyByDimension(String dimensionKey) {
+        if (dimensionKey == null) {
+            return null;
+        }
+        return dimensionKey + "_Y_N";
+    }
 }
