@@ -30,6 +30,10 @@ public class CallbackStatistics extends BaseEntity
     @Excel(name = "推广创意ID")
     private String uaCreativeId;
 
+    /** 维度key：标识当前记录是什么维度，暂时是ua_link_id和ua_group_id字段用下划线拼接起来的字符串，未来可能扩展 */
+    @Excel(name = "维度key")
+    private String dimensionKey;
+
     /** 回传日期：yyyyMMdd格式的固定8位的日期数字，比如：20250105 */
     @Excel(name = "回传日期")
     private Integer callbackDate;
@@ -100,6 +104,16 @@ public class CallbackStatistics extends BaseEntity
     public String getUaCreativeId()
     {
         return uaCreativeId;
+    }
+
+    public void setDimensionKey(String dimensionKey)
+    {
+        this.dimensionKey = dimensionKey;
+    }
+
+    public String getDimensionKey()
+    {
+        return dimensionKey;
     }
 
     public void setCallbackDate(Integer callbackDate)
@@ -189,6 +203,7 @@ public class CallbackStatistics extends BaseEntity
             .append("uaLinkId", getUaLinkId())
             .append("uaGroupId", getUaGroupId())
             .append("uaCreativeId", getUaCreativeId())
+            .append("dimensionKey", getDimensionKey())
             .append("callbackDate", getCallbackDate())
             .append("totalEcpmFen", getTotalEcpmFen())
             .append("callbackCoefficient", getCallbackCoefficient())

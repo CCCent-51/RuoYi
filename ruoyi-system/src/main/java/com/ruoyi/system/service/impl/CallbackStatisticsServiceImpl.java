@@ -3,6 +3,7 @@ package com.ruoyi.system.service.impl;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.ruoyi.common.utils.GenerateKeyUtils;
 import com.ruoyi.system.mapper.CallbackStatisticsMapper;
 import com.ruoyi.system.domain.CallbackStatistics;
 import com.ruoyi.system.service.ICallbackStatisticsService;
@@ -52,6 +53,8 @@ public class CallbackStatisticsServiceImpl implements ICallbackStatisticsService
     @Override
     public int insertCallbackStatistics(CallbackStatistics callbackStatistics)
     {
+        // 生成dimension_key：ua_link_id和ua_group_id用下划线拼接
+        generateAndSetDimensionKey(callbackStatistics);
         return callbackStatisticsMapper.insertCallbackStatistics(callbackStatistics);
     }
 
@@ -90,4 +93,15 @@ public class CallbackStatisticsServiceImpl implements ICallbackStatisticsService
     {
         return callbackStatisticsMapper.deleteCallbackStatisticsById(id);
     }
+
+    /**
+     * 生成并设置维度key
+     *
+     * @param callbackStatistics 回传统计对象
+     */
+    private void generateAndSetDimensionKey(CallbackStatistics callbackStatistics) {
+        String dimensionKey = GenerateKeyUtils.generateDimensionKey(callbackStatistics.getUaLinkId(), callbackStatistics.getUaGroupId());
+        callbackStatistics.setDimensionKey(dimensionKey);
+    }
+
 }

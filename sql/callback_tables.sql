@@ -96,6 +96,7 @@ CREATE TABLE `callback_statistics` (
   `ua_link_id` varchar(255) DEFAULT NULL COMMENT '推广链接ID：对应埋点表的UAlinkID',
   `ua_group_id` varchar(255) DEFAULT NULL COMMENT '推广广告组ID：对应埋点表的UAgroupID',
   `ua_creative_id` varchar(255) DEFAULT NULL COMMENT '推广创意ID：对应埋点表的UAcreativeID',
+  `dimension_key` varchar(500) DEFAULT NULL COMMENT '维度key：标识当前记录是什么维度，暂时是ua_link_id和ua_group_id字段用下划线拼接起来的字符串，未来可能扩展',
   `callback_date` int(11) NOT NULL COMMENT '回传日期：yyyyMMdd格式的固定8位的日期数字，比如：20250105',
   `total_ecpm_fen` int(11) DEFAULT '0' COMMENT '当前预估ecpm总和：单位为"分"，整数类型，默认为0，逻辑为相同维度下埋点表的曝光事件的ecpmFen总和',
   `callback_coefficient` int(11) DEFAULT '0' COMMENT '回传系数：回传系数值，格式为整数，默认为0',
@@ -104,5 +105,6 @@ CREATE TABLE `callback_statistics` (
   `create_time_unix` int(11) NOT NULL DEFAULT '0' COMMENT '创建时间戳，秒级Unix时间戳',
   `update_time_unix` int(11) NOT NULL DEFAULT '0' COMMENT '更新时间戳，秒级Unix时间戳',
   `valid` tinyint(1) DEFAULT '1' COMMENT '是否有效：1-有效，null-删除',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_dimension_key_date_valid` (`dimension_key`, `callback_date`, `valid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='回传统计表：记录回传数据的统计信息';

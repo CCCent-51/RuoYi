@@ -9,6 +9,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="uaLinkId"              column="ua_link_id"                />
         <result property="uaGroupId"             column="ua_group_id"               />
         <result property="uaCreativeId"          column="ua_creative_id"            />
+        <result property="dimensionKey"          column="dimension_key"             />
         <result property="callbackDate"          column="callback_date"             />
         <result property="totalEcpmFen"          column="total_ecpm_fen"            />
         <result property="callbackCoefficient"   column="callback_coefficient"     />
@@ -20,7 +21,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectCallbackStatisticsVo">
-        select id, ua_link_id, ua_group_id, ua_creative_id, callback_date, total_ecpm_fen,
+        select id, ua_link_id, ua_group_id, ua_creative_id, dimension_key, callback_date, total_ecpm_fen,
                callback_coefficient, need_callback_total, callbacked_count, create_time_unix,
                update_time_unix, valid
         from callback_statistics
@@ -58,6 +59,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="uaLinkId != null and uaLinkId != ''">ua_link_id,</if>
             <if test="uaGroupId != null and uaGroupId != ''">ua_group_id,</if>
             <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id,</if>
+            <if test="dimensionKey != null and dimensionKey != ''">dimension_key,</if>
             <if test="callbackDate != null">callback_date,</if>
             <if test="totalEcpmFen != null">total_ecpm_fen,</if>
             <if test="callbackCoefficient != null">callback_coefficient,</if>
@@ -71,6 +73,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="uaLinkId != null and uaLinkId != ''">#{uaLinkId},</if>
             <if test="uaGroupId != null and uaGroupId != ''">#{uaGroupId},</if>
             <if test="uaCreativeId != null and uaCreativeId != ''">#{uaCreativeId},</if>
+            <if test="dimensionKey != null and dimensionKey != ''">#{dimensionKey},</if>
             <if test="callbackDate != null">#{callbackDate},</if>
             <if test="totalEcpmFen != null">#{totalEcpmFen},</if>
             <if test="callbackCoefficient != null">#{callbackCoefficient},</if>
@@ -88,6 +91,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="uaLinkId != null and uaLinkId != ''">ua_link_id = #{uaLinkId},</if>
             <if test="uaGroupId != null and uaGroupId != ''">ua_group_id = #{uaGroupId},</if>
             <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id = #{uaCreativeId},</if>
+            <if test="dimensionKey != null and dimensionKey != ''">dimension_key = #{dimensionKey},</if>
             <if test="callbackDate != null">callback_date = #{callbackDate},</if>
             <if test="totalEcpmFen != null">total_ecpm_fen = #{totalEcpmFen},</if>
             <if test="callbackCoefficient != null">callback_coefficient = #{callbackCoefficient},</if>

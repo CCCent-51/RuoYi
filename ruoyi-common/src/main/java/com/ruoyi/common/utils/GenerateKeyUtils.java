@@ -26,4 +26,20 @@ public class GenerateKeyUtils {
 
         return linkId + "_" + groupId + "_" + calc + "_" + callback;
     }
+
+    /**
+     * 生成维度key
+     * 回传统计表维度key：暂时是ua_link_id和ua_group_id字段用下划线拼接起来的字符串，字段为null则用空字符串代替
+     *
+     * @param uaLinkId 推广链接ID
+     * @param uaGroupId 推广广告组ID
+     * @return 维度key字符串
+     */
+    public static String generateDimensionKey(String uaLinkId, String uaGroupId) {
+        // 如果字段为null，用-1代替，然后用下划线连接
+        String linkId = uaLinkId != null ? uaLinkId : "-1";
+        String groupId = uaGroupId != null ? uaGroupId : "-1";
+
+        return linkId + "_" + groupId;
+    }
 }
