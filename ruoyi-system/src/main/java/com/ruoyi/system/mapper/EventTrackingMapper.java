@@ -68,5 +68,5 @@ public interface EventTrackingMapper
      * @param endTimeMillis 结束时间（毫秒级时间戳）
      * @return 事件列表
      */
-    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Long startTimeMillis, Long endTimeMillis);
+    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Long startTimeMillis, Long endTimeMillis, java.util.List<Integer> eventTypes);
 }

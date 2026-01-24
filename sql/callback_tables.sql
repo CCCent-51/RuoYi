@@ -51,8 +51,9 @@ CREATE TABLE `event_tracking` (
   `ua_group_id` varchar(255) DEFAULT NULL COMMENT '推广广告组ID：打开当前快应用的用户是通过哪个推广广告组ID买来的，相关参数由服务端生成的相关投放链接和监测链接直接带给App。字符串类型',
   `ua_creative_id` varchar(255) DEFAULT NULL COMMENT '推广创意ID：打开当前快应用的用户是通过哪个推广创意ID买来的，相关参数由服务端生成的相关投放链接和监测链接直接带给App。字符串类型',
   `create_time_milli_unix` bigint(20) NOT NULL DEFAULT '0' COMMENT '创建时间戳，毫秒级Unix时间戳，由接口传入',
+  `db_create_time_milli_unix` bigint(20) NOT NULL DEFAULT '0' COMMENT '写入DB的时间戳，毫秒级Unix时间戳，由服务写入',
   PRIMARY KEY (`id`),
-  KEY `idx_device_ua_link` (`device_id`, `ua_link_id`)
+  KEY `idx_device_ua_link` (`device_id`, `ua_link_id`, `create_time_milli_unix`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='埋点表：记录用户行为埋点数据';
 
 -- 快应用用户表

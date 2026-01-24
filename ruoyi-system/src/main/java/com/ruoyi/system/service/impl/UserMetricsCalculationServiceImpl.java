@@ -36,6 +36,10 @@ import com.ruoyi.system.service.IUserMetricsCalculationService;
 public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculationService
 {
     private static final Logger log = LoggerFactory.getLogger(UserMetricsCalculationServiceImpl.class);
+    private static final java.util.List<Integer> eventTypes = java.util.Arrays.asList(
+        com.ruoyi.common.enums.EventType.AD_EXPOSURE.getCode(),
+        com.ruoyi.common.enums.EventType.AD_CLICK.getCode()
+    );
 
     @Autowired
     private IQuickAppUserService quickAppUserService;
@@ -147,7 +151,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
         Long endTimeMillis = (long) user.getLaunchSuccessTime() * 1000L + (long) config.getCalculateRangeSeconds() * 1000L;
 
         List<EventTracking> events = eventTrackingService.selectEventListByUserAndTime(
-            user.getDeviceId(), user.getUaLinkId(), startTimeMillis, endTimeMillis);
+            user.getDeviceId(), user.getUaLinkId(), startTimeMillis, endTimeMillis, eventTypes);
 
         if (events.isEmpty()) {
             log.info("用户 {} 在指定时间范围内无埋点事件", userId);
