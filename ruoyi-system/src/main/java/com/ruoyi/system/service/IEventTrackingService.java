@@ -68,5 +68,5 @@ public interface IEventTrackingService
      * @param endTime 结束时间（秒级时间戳）
      * @return 事件列表
      */
-    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Integer startTime, Integer endTime);
+    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Long startTimeMillis, Long endTimeMillis);
 }

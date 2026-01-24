@@ -64,9 +64,9 @@ public interface EventTrackingMapper
      *
      * @param deviceId 设备ID
      * @param uaLinkId 推广链接ID
-     * @param startTime 开始时间（秒级时间戳）
-     * @param endTime 结束时间（秒级时间戳）
+     * @param startTimeMillis 开始时间（毫秒级时间戳）
+     * @param endTimeMillis 结束时间（毫秒级时间戳）
      * @return 事件列表
      */
-    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Integer startTime, Integer endTime);
+    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Long startTimeMillis, Long endTimeMillis);
 }

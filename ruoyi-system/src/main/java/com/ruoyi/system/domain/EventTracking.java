@@ -1,6 +1,6 @@
 package com.ruoyi.system.domain;
 
-import java.math.BigDecimal;
+ 
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.annotation.Excel;
@@ -191,9 +191,9 @@ public class EventTracking extends BaseEntity
     @Excel(name = "推广创意ID")
     private String uaCreativeId;
 
-    /** 创建时间戳，秒级Unix时间戳 */
-    @Excel(name = "创建时间戳")
-    private Integer createTimeUnix;
+    /** 创建时间戳，毫秒级Unix时间戳（由接口传入） */
+    @Excel(name = "创建时间戳(毫秒)")
+    private Long createTimeMilliUnix;
 
     public void setId(Long id)
     {
@@ -635,14 +635,14 @@ public class EventTracking extends BaseEntity
         return uaCreativeId;
     }
 
-    public void setCreateTimeUnix(Integer createTimeUnix)
+    public void setCreateTimeMilliUnix(Long createTimeMilliUnix)
     {
-        this.createTimeUnix = createTimeUnix;
+        this.createTimeMilliUnix = createTimeMilliUnix;
     }
 
-    public Integer getCreateTimeUnix()
+    public Long getCreateTimeMilliUnix()
     {
-        return createTimeUnix;
+        return createTimeMilliUnix;
     }
 
     @Override
@@ -692,7 +692,7 @@ public class EventTracking extends BaseEntity
             .append("uaPlanId", getUaPlanId())
             .append("uaGroupId", getUaGroupId())
             .append("uaCreativeId", getUaCreativeId())
-            .append("createTimeUnix", getCreateTimeUnix())
+            .append("createTimeMilliUnix", getCreateTimeMilliUnix())
             .toString();
     }
 }

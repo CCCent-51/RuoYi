@@ -50,7 +50,7 @@ CREATE TABLE `event_tracking` (
   `ua_plan_id` varchar(255) DEFAULT NULL COMMENT '推广计划ID：打开当前快应用的用户是通过哪个推广计划ID买来的，相关参数由服务端生成的相关投放链接和监测链接直接带给App。字符串类型',
   `ua_group_id` varchar(255) DEFAULT NULL COMMENT '推广广告组ID：打开当前快应用的用户是通过哪个推广广告组ID买来的，相关参数由服务端生成的相关投放链接和监测链接直接带给App。字符串类型',
   `ua_creative_id` varchar(255) DEFAULT NULL COMMENT '推广创意ID：打开当前快应用的用户是通过哪个推广创意ID买来的，相关参数由服务端生成的相关投放链接和监测链接直接带给App。字符串类型',
-  `create_time_unix` int(11) NOT NULL DEFAULT '0' COMMENT '创建时间戳，秒级Unix时间戳',
+  `create_time_milli_unix` bigint(20) NOT NULL DEFAULT '0' COMMENT '创建时间戳，毫秒级Unix时间戳，由接口传入',
   PRIMARY KEY (`id`),
   KEY `idx_device_ua_link` (`device_id`, `ua_link_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='埋点表：记录用户行为埋点数据';

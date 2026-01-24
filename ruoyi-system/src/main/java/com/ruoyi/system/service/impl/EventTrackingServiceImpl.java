@@ -101,8 +101,8 @@ public class EventTrackingServiceImpl implements IEventTrackingService
      * @return 事件列表
      */
     @Override
-    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Integer startTime, Integer endTime)
+    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Long startTimeMillis, Long endTimeMillis)
     {
-        return eventTrackingMapper.selectEventListByUserAndTime(deviceId, uaLinkId, startTime, endTime);
+        return eventTrackingMapper.selectEventListByUserAndTime(deviceId, uaLinkId, startTimeMillis, endTimeMillis);
     }
 }
