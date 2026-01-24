@@ -127,26 +127,27 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
 
         @Override
         public void run() {
+            long startTime = System.currentTimeMillis();
             try {
-                log.info("开始处理统计记录: dimensionKey={}, totalEcpmFen={}, callbackCoefficient={}",
+                log.info("CallbackTask.run# 开始处理统计记录: dimensionKey={}, totalEcpmFen={}, callbackCoefficient={}",
                         statistics.getDimensionKey(), statistics.getTotalEcpmFen(), statistics.getCallbackCoefficient());
 
                 // 3.1 计算需回传总数
                 Integer needCallbackTotal = calculateNeedCallbackTotal(statistics);
-                log.info("统计记录 {} 需回传总数: {}", statistics.getDimensionKey(), needCallbackTotal);
+                log.info("CallbackTask.run# 统计记录 {} 需回传总数: {}", statistics.getDimensionKey(), needCallbackTotal);
 
                 // 如果回传系数为0或需回传总数为0，跳过处理
                 if (needCallbackTotal <= 0) {
-                    log.info("统计记录 {} 需回传总数为0，跳过处理", statistics.getDimensionKey());
+                    log.info("CallbackTask.run# 统计记录 {} 需回传总数为0，跳过处理", statistics.getDimensionKey());
                     return;
                 }
 
                 // 3.2 计算本次任务执行需要回传的人数
                 Integer currentNeedCallback = needCallbackTotal - (statistics.getCallbackedCount() != null ? statistics.getCallbackedCount() : 0);
-                log.info("统计记录 {} 本次需要回传人数: {}", statistics.getDimensionKey(), currentNeedCallback);
+                log.info("CallbackTask.run# 统计记录 {} 本次需要回传人数: {}", statistics.getDimensionKey(), currentNeedCallback);
 
                 if (currentNeedCallback <= 0) {
-                    log.info("统计记录 {} 本次无需回传，跳过处理", statistics.getDimensionKey());
+                    log.info("CallbackTask.run# 统计记录 {} 本次无需回传，跳过处理", statistics.getDimensionKey());
                     return;
                 }
 
@@ -154,8 +155,19 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                 executeUserCallback(statistics, needCallbackTotal);
 
             } catch (Exception e) {
-                log.error("处理统计记录失败: {}", statistics.getId(), e);
+                log.error("CallbackTask.run# 处理统计记录失败: {}", statistics.getId(), e);
+            } finally {
+                // 日志记录本次执行耗时，将耗时转化为小时、分钟、秒三种格式。
+                long endTime = System.currentTimeMillis();
+                long duration = (endTime - startTime)/1000;
+                long hours = duration / 3600;
+                long minutes = (duration % 3600) / 60;
+                long seconds = duration % 60;
+                log.info("CallbackTask.run# 统计记录处理完成,耗时={}小时{}分{}秒,id:{}, dimensionKey:{}, ", 
+                 hours, minutes, seconds, statistics.getId(), statistics.getDimensionKey());
             }
+
+
         }
 
         /**
@@ -185,84 +197,45 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
         private void executeUserCallback(CallbackStatistics statistics, Integer needCallbackTotal) {
             String userKey = GenerateKeyUtils.generateUserCallbackKeyByDimension(statistics.getDimensionKey());
 
-            // 获取当前时间戳，用于时间范围查询
+            // 统一时间窗口处理：初次使用 INITIAL_TIME_RANGE，后续使用 TIME_EXTENSION_INTERVAL
+            long methodStart = System.currentTimeMillis();
+
             Integer currentTime = (int) (System.currentTimeMillis() / 1000);
             Integer startTime = currentTime - CallbackConstants.INITIAL_TIME_RANGE;
             Integer endTime = currentTime;
+            final Integer initialStartTime = startTime;
+            boolean reachedCreateTime = false;
 
             int totalCallbacked = 0;
             boolean continueQuery = true;
+            // 标记是否已经安排并执行了最后窗口（基于 create_time_unix），防止重复执行最后窗口导致死循环
+            boolean lastWindowPlanned = false;
 
-            // 从用户分层1开始到5
-            for (int userLevel = 1; userLevel <= CallbackConstants.MAX_USER_LEVEL && continueQuery; userLevel++) {
-                log.info("查询用户分层 {}: dimensionKey={}, userKey={}, startTime={}, endTime={}",
-                        userLevel, statistics.getDimensionKey(), userKey, startTime, endTime);
-
-                Long lastUserId = 0L;
-                List<Long> userIds;
-
-                // 分页查询用户ID
-                while (!(userIds = quickAppUserMapper.selectHighValueUserIds(
-                        userKey, userLevel, startTime, endTime, lastUserId, CallbackConstants.USER_PAGE_SIZE)).isEmpty()) {
-
-                    log.info("查询到 {} 个用户ID进行回传: dimensionKey={}, userLevel={}, startTime={}, endTime={}",
-                            userIds.size(), statistics.getDimensionKey(), userLevel, startTime, endTime);
-
-                    // 提交到线程池B进行回传
-                    CompletionService<Boolean> completionService = new ExecutorCompletionService<>(threadPoolB);
-                    int submittedCount = 0;
-
-                    for (Long userId : userIds) {
-                        completionService.submit(new UserCallbackTask(userId));
-                        submittedCount++;
-                        lastUserId = userId;
-
-                        // 如果达到需要回传的数量，停止查询
-                        if (totalCallbacked >= needCallbackTotal) {
-                            continueQuery = false;
-                            break;
-                        }
-                    }
-
-                    // 等待所有回传任务完成
-                    for (int i = 0; i < submittedCount; i++) {
-                        try {
-                            Future<Boolean> future = completionService.take();
-                            Boolean success = future.get();
-                            if (success != null && success) {
-                                totalCallbacked++;
-                            }
-                        } catch (Exception e) {
-                            log.error("等待用户回传任务结果失败: dimensionKey={}, userLevel={}", statistics.getDimensionKey(), userLevel, e);
-                        }
-                    }
-
-                    if (!continueQuery) {
-                        break;
-                    }
-                }
-
-                // 检查是否达到需要回传的数量
-                if (totalCallbacked >= needCallbackTotal) {
-                    continueQuery = false;
-                }
-            }
-
-            // 如果还未达到需要回传的数量，继续往前推时间
+            int loopCounter = 0;
+            final int MAX_LOOP_SAFE = 200; // 安全阈值，超过则怀疑死循环并主动退出
             while (totalCallbacked < needCallbackTotal && continueQuery) {
-                startTime = startTime - CallbackConstants.TIME_EXTENSION_INTERVAL;
-                endTime = endTime - CallbackConstants.TIME_EXTENSION_INTERVAL;
-                log.info("继续往前推时间查询: dimensionKey={}, startTime={}, endTime={}, totalCallbacked={}, needCallbackTotal={}",
-                        statistics.getDimensionKey(), startTime, endTime, totalCallbacked, needCallbackTotal);
-
-                // 重新从用户分层1开始查询
+                loopCounter++;
+                if (loopCounter > MAX_LOOP_SAFE) {
+                    log.error("executeUserCallback# 可能进入死循环，主动退出：dimensionKey={}, id={}, loopCounter={}, startTime={}, endTime={}, totalCallbacked={}, needCallbackTotal={}, createTimeUnix={}, lastWindowPlanned={}",
+                            statistics.getDimensionKey(), statistics.getId(), loopCounter, startTime, endTime, totalCallbacked, needCallbackTotal, statistics.getCreateTimeUnix(), lastWindowPlanned);
+                    break;
+                }
+                // 查询每个用户分层
                 for (int userLevel = 1; userLevel <= CallbackConstants.MAX_USER_LEVEL && continueQuery; userLevel++) {
+                    log.info("executeUserCallback# 查询用户分层 {}: dimensionKey={}, userKey={}, startTime={}, endTime={}",
+                            userLevel, statistics.getDimensionKey(), userKey, startTime, endTime);
+
                     Long lastUserId = 0L;
                     List<Long> userIds;
 
+                    // 分页查询用户ID
                     while (!(userIds = quickAppUserMapper.selectHighValueUserIds(
                             userKey, userLevel, startTime, endTime, lastUserId, CallbackConstants.USER_PAGE_SIZE)).isEmpty()) {
 
+                        log.info("executeUserCallback# 查询到 {} 个用户ID进行回传: dimensionKey={}, userLevel={}, startTime={}, endTime={}",
+                                userIds.size(), statistics.getDimensionKey(), userLevel, startTime, endTime);
+
+                        // 提交到线程池B进行回传
                         CompletionService<Boolean> completionService = new ExecutorCompletionService<>(threadPoolB);
                         int submittedCount = 0;
 
@@ -271,13 +244,14 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                             submittedCount++;
                             lastUserId = userId;
 
+                            // 如果达到需要回传的数量，停止查询
                             if (totalCallbacked >= needCallbackTotal) {
                                 continueQuery = false;
                                 break;
                             }
                         }
 
-                        // 等待回传任务完成
+                        // 等待所有回传任务完成
                         for (int i = 0; i < submittedCount; i++) {
                             try {
                                 Future<Boolean> future = completionService.take();
@@ -286,7 +260,7 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                                     totalCallbacked++;
                                 }
                             } catch (Exception e) {
-                                log.error("等待用户回传任务结果失败: dimensionKey={}, userLevel={}", statistics.getDimensionKey(), userLevel, e);
+                                log.error("executeUserCallback# 等待用户回传任务结果失败: dimensionKey={}, userLevel={}", statistics.getDimensionKey(), userLevel, e);
                             }
                         }
 
@@ -295,10 +269,45 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                         }
                     }
 
+                    // 检查是否达到需要回传的数量
                     if (totalCallbacked >= needCallbackTotal) {
                         continueQuery = false;
                     }
                 }
+
+                // 达到数量则退出
+                if (totalCallbacked >= needCallbackTotal) {
+                    break;
+                }
+
+                // 计算下一个非重叠时间窗口（newEnd = startTime - 1）
+                int[] nextWindow = computeNextWindowNonOverlapping(startTime, CallbackConstants.TIME_EXTENSION_INTERVAL, statistics.getCreateTimeUnix());
+                int newStart = nextWindow[0];
+                int newEnd = nextWindow[1];
+                boolean isReachedCreate = nextWindow[2] == 1;
+
+                if (isReachedCreate) {
+                    // 计划并执行最后窗口一次，若已经执行过最后窗口则退出，避免重复
+                    if (!lastWindowPlanned) {
+                        lastWindowPlanned = true;
+                        reachedCreateTime = true;
+                        startTime = newStart;
+                        endTime = newEnd;
+                        log.info("executeUserCallback# 继续往前推时间查询（计划最后窗口）: dimensionKey={}, startTime={}, endTime={}",
+                                statistics.getDimensionKey(), startTime, endTime);
+                        // 执行该最后窗口一次
+                        continue;
+                    } else {
+                        log.info("executeUserCallback# 最后窗口已执行，停止继续回退: dimensionKey={}, create_time_unix={}", statistics.getDimensionKey(), statistics.getCreateTimeUnix());
+                        break;
+                    }
+                }
+
+                // 向前推移正常窗口（非重叠）
+                startTime = newStart;
+                endTime = newEnd;
+                log.info("executeUserCallback# 继续往前推时间查询: dimensionKey={}, startTime={}, endTime={}, totalCallbacked={}, needCallbackTotal={}",
+                        statistics.getDimensionKey(), startTime, endTime, totalCallbacked, needCallbackTotal);
             }
 
             // 更新统计记录
@@ -308,10 +317,56 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
             statistics.setUpdateTimeUnix((int) (System.currentTimeMillis() / 1000));
 
             callbackStatisticsMapper.updateCallbackStatisticsForCallback(statistics);
+            String pushedStr = formatSecondsToHoursMinutes(Math.max(0, initialStartTime - startTime));
 
-            log.info("统计记录 {} 处理完成: 需回传总数={}, 已回传数={}, 本次回传数={}",
-                    statistics.getDimensionKey(), needCallbackTotal, statistics.getCallbackedCount(), totalCallbacked);
+            String finishReason = totalCallbacked >= needCallbackTotal ? "找到满足数量结束" : (reachedCreateTime ? "时间倒退达到统计记录创建时间结束" : "异常情况，理论不会出现");
+
+            String durationStr = formatMillisToHMS(System.currentTimeMillis() - methodStart);
+
+            log.info("executeUserCallback# 统计记录(id:{}) {} 处理完成: 需回传总数={}, 已回传数={}, 本次回传数={}, 结束原因={}, 共往前推移={}, 耗时={}",
+                    statistics.getId(), statistics.getDimensionKey(), needCallbackTotal, statistics.getCallbackedCount(), totalCallbacked, finishReason, pushedStr, durationStr);
         }
+    }
+
+    /**
+     * 计算下一个非重叠时间窗口
+     *
+     * 返回数组：[newStart, newEnd, reachedCreateFlag(0/1)]
+     */
+    private int[] computeNextWindowNonOverlapping(int currentStart, int intervalSeconds, Integer createTimeUnix) {
+        int newEnd = currentStart - 1;
+        int newStart = newEnd - intervalSeconds + 1;
+        boolean reachedCreate = false;
+
+        // createTimeUnix为null则打error日志,默认值为当前时间往前推6小时
+        if (createTimeUnix == null) {
+            log.error("computeNextWindowNonOverlapping# createTimeUnix为null，计算下一个非重叠时间窗口失败，用默认值：currentStart={}, intervalSeconds={}", currentStart, intervalSeconds);
+            createTimeUnix = (int) (System.currentTimeMillis() / 1000) - 6 * 3600;
+        }
+
+        if (newStart <= createTimeUnix) {
+            newStart = createTimeUnix;
+            if (newEnd < newStart) {
+                newEnd = newStart;
+            }
+            reachedCreate = true;
+        }
+
+        return new int[] { newStart, newEnd, reachedCreate ? 1 : 0 };
+    }
+
+    private String formatSecondsToHoursMinutes(int seconds) {
+        int hours = seconds / 3600;
+        int minutes = (seconds % 3600) / 60;
+        return hours + "小时," + minutes + "分钟";
+    }
+
+    private String formatMillisToHMS(long millis) {
+        long totalSeconds = millis / 1000;
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        return hours + "小时," + minutes + "分钟," + seconds + "秒";
     }
 
     /**
@@ -327,12 +382,12 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
         @Override
         public Boolean call() {
             try {
-                log.debug("开始处理用户回传: userId={}", userId);
+                log.debug("UserCallbackTask.call# 开始处理用户回传: userId={}", userId);
 
                 // 3.3.1 根据用户ID查询用户详情
                 QuickAppUser user = quickAppUserMapper.selectQuickAppUserDetailById(userId);
                 if (user == null) {
-                    log.warn("用户不存在: userId={}", userId);
+                    log.warn("UserCallbackTask.call# 用户不存在: userId={}", userId);
                     return false;
                 }
 
@@ -344,15 +399,15 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                     Integer callbackTime = (int) (System.currentTimeMillis() / 1000);
                     quickAppUserService.updateUserCallbackStatus(userId, "Y", callbackTime,
                             user.getUaLinkId(), user.getUaGroupId(), user.getCalcCompleted());
-                    log.info("用户回传成功: userId={}, uaTrackId={}", userId, user.getUaTrackId());
+                    log.info("UserCallbackTask.call# 用户回传成功: userId={}, uaTrackId={}", userId, user.getUaTrackId());
                 } else {
-                    log.warn("用户回传失败: userId={}, uaTrackId={}", userId, user.getUaTrackId());
+                    log.warn("UserCallbackTask.call# 用户回传失败: userId={}, uaTrackId={}", userId, user.getUaTrackId());
                 }
 
                 return success;
 
             } catch (Exception e) {
-                log.error("用户回传任务执行失败: userId={}", userId, e);
+                log.error("UserCallbackTask.call# 用户回传任务执行失败: userId={}", userId, e);
                 return false;
             }
         }
@@ -386,11 +441,15 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
 
                 String requestUrl = builder.toUriString();
 
-                log.info("开始调用回传接口: url={}, trackId={}, conversionId={}, advertiserId={}, conversionTime={}",
+                log.info("performCallback# 开始调用回传接口: url={}, trackId={}, conversionId={}, advertiserId={}, conversionTime={}",
                         callbackUrl, trackId, conversionId, advertiserId, conversionTime);
 
-                // 发送GET请求
+                // 发送GET请求（记录耗时）
+                long httpStart = System.currentTimeMillis();
                 ResponseEntity<String> response = restTemplate.getForEntity(requestUrl, String.class);
+                long httpEnd = System.currentTimeMillis();
+                long httpMs = httpEnd - httpStart;
+                log.info("performCallback# HTTP请求耗时: {} ms, userId={}, trackId={}, status={}", httpMs, user.getId(), trackId, response.getStatusCode());
 
                 // 解析响应
                 if (response.getStatusCode().is2xxSuccessful()) {
@@ -402,12 +461,12 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                         try {
                             callbackResponse = JSON.parseObject(responseBody, CallbackResponse.class);
                         } catch (Exception ex) {
-                            log.warn("解析回传接口响应为 CallbackResponse 失败: userId={}, responseBody={}", user.getId(), responseBody, ex);
+                            log.warn("performCallback# 解析回传接口响应为 CallbackResponse 失败: userId={}, responseBody={}", user.getId(), responseBody, ex);
                         }
                     }
 
                     // 打印结构化的 JSON 响应日志
-                    log.info("回传接口返回（JSON）: userId={}, response={}", user.getId(),
+                    log.info("performCallback# 回传接口返回（JSON）: userId={}, response={}", user.getId(),
                             JSON.toJSONString(callbackResponse != null ? callbackResponse : responseBody));
 
                     // 根据解析结果判断是否成功（接口文档：code==0 成功）
@@ -420,16 +479,16 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                         return true;
                     }
 
-                    log.warn("回传接口返回错误响应: userId={}, response={}", user.getId(), responseBody);
+                    log.warn("performCallback# 回传接口返回错误响应: userId={}, response={}", user.getId(), responseBody);
                     return false;
                 } else {
-                    log.warn("回传接口调用失败: userId={}, statusCode={}, response={}",
+                    log.warn("performCallback# 回传接口调用失败: userId={}, statusCode={}, response={}",
                             user.getId(), response.getStatusCode(), response.getBody());
                     return false;
                 }
 
             } catch (Exception e) {
-                log.error("回传接口调用异常: userId={}, trackId={}", user.getId(), user.getUaTrackId(), e);
+                log.error("performCallback# 回传接口调用异常: userId={}, trackId={}", user.getId(), user.getUaTrackId(), e);
                 return false;
             }
         }
