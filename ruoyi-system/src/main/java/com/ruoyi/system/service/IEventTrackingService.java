@@ -34,6 +34,14 @@ public interface IEventTrackingService
      * @return 结果
      */
     public int insertEventTracking(EventTracking eventTracking);
+    
+    /**
+     * 批量插入埋点数据
+     *
+     * @param list 埋点数据列表
+     * @return 插入行数
+     */
+    public int insertEventTrackingBatch(java.util.List<EventTracking> list);
 
     /**
      * 修改埋点表

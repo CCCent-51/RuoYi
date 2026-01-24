@@ -56,6 +56,19 @@ public class EventTrackingServiceImpl implements IEventTrackingService
     }
 
     /**
+     * 批量插入埋点数据
+     */
+    @Override
+    public int insertEventTrackingBatch(java.util.List<EventTracking> list)
+    {
+        if (list == null || list.isEmpty())
+        {
+            return 0;
+        }
+        return eventTrackingMapper.insertEventTrackingBatch(list);
+    }
+
+    /**
      * 修改埋点表
      *
      * @param eventTracking 埋点表

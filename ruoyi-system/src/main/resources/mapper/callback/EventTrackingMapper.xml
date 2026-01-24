@@ -192,6 +192,66 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="dbCreateTimeMilliUnix != null">#{dbCreateTimeMilliUnix},</if>
         </trim>
     </insert>
+    
+    <insert id="insertEventTrackingBatch" parameterType="java.util.List">
+        insert into event_tracking
+        (app_id, app_bundle, app_version, qa_platform_version, engine_version, engine_sub_version,
+        device_id, oaid, uuid, device_brand, device_model, os_type, os_version, network, user_ip,
+        city_id, country_id, user_type, request_id, event_type, event_time, ad_config_id, ad_type,
+        adn_id, adn_app_id, adn_ad_slot_id, error_code, msg, ecpm_fen, convert_type, ad_button,
+        ad_brand, ua_track_id, ua_advertiser_id, source_bundle, ua_channel_id, ua_link_id, ua_landing_id,
+        ua_site_id, ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, create_time_milli_unix, db_create_time_milli_unix)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.appId,jdbcType=INTEGER},
+                #{item.appBundle,jdbcType=VARCHAR},
+                #{item.appVersion,jdbcType=VARCHAR},
+                #{item.qaPlatformVersion,jdbcType=INTEGER},
+                #{item.engineVersion,jdbcType=VARCHAR},
+                #{item.engineSubVersion,jdbcType=VARCHAR},
+                #{item.deviceId,jdbcType=VARCHAR},
+                #{item.oaid,jdbcType=VARCHAR},
+                #{item.uuid,jdbcType=VARCHAR},
+                #{item.deviceBrand,jdbcType=VARCHAR},
+                #{item.deviceModel,jdbcType=VARCHAR},
+                #{item.osType,jdbcType=VARCHAR},
+                #{item.osVersion,jdbcType=VARCHAR},
+                #{item.network,jdbcType=INTEGER},
+                #{item.userIp,jdbcType=VARCHAR},
+                #{item.cityId,jdbcType=INTEGER},
+                #{item.countryId,jdbcType=INTEGER},
+                #{item.userType,jdbcType=INTEGER},
+                #{item.requestId,jdbcType=VARCHAR},
+                #{item.eventType,jdbcType=INTEGER},
+                #{item.eventTime,jdbcType=BIGINT},
+                #{item.adConfigId,jdbcType=INTEGER},
+                #{item.adType,jdbcType=VARCHAR},
+                #{item.adnId,jdbcType=VARCHAR},
+                #{item.adnAppId,jdbcType=VARCHAR},
+                #{item.adnAdSlotId,jdbcType=VARCHAR},
+                #{item.errorCode,jdbcType=VARCHAR},
+                #{item.msg,jdbcType=VARCHAR},
+                #{item.ecpmFen,jdbcType=INTEGER},
+                #{item.convertType,jdbcType=INTEGER},
+                #{item.adButton,jdbcType=INTEGER},
+                #{item.adBrand,jdbcType=VARCHAR},
+                #{item.uaTrackId,jdbcType=VARCHAR},
+                #{item.uaAdvertiserId,jdbcType=VARCHAR},
+                #{item.sourceBundle,jdbcType=VARCHAR},
+                #{item.uaChannelId,jdbcType=VARCHAR},
+                #{item.uaLinkId,jdbcType=VARCHAR},
+                #{item.uaLandingId,jdbcType=VARCHAR},
+                #{item.uaSiteId,jdbcType=VARCHAR},
+                #{item.uaAccountId,jdbcType=VARCHAR},
+                #{item.uaPlanId,jdbcType=VARCHAR},
+                #{item.uaGroupId,jdbcType=VARCHAR},
+                #{item.uaCreativeId,jdbcType=VARCHAR},
+                #{item.createTimeMilliUnix,jdbcType=BIGINT},
+                #{item.dbCreateTimeMilliUnix,jdbcType=BIGINT}
+            )
+        </foreach>
+    </insert>
 
     <update id="updateEventTracking" parameterType="EventTracking">
         update event_tracking
