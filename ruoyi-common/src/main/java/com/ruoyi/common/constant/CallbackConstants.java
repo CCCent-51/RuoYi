@@ -17,13 +17,13 @@ public class CallbackConstants {
     public static final int THREAD_POOL_A_MAX_SIZE = 10;
 
     /** 线程池A队列大小 */
-    public static final int THREAD_POOL_A_QUEUE_SIZE = 100;
+    public static final int THREAD_POOL_A_QUEUE_SIZE = 50;
 
     /** 线程池B核心线程数 */
-    public static final int THREAD_POOL_B_CORE_SIZE = 10;
+    public static final int THREAD_POOL_B_CORE_SIZE = 20;
 
     /** 线程池B最大线程数 */
-    public static final int THREAD_POOL_B_MAX_SIZE = 20;
+    public static final int THREAD_POOL_B_MAX_SIZE = 40;
 
     /** 线程池B队列大小 */
     public static final int THREAD_POOL_B_QUEUE_SIZE = 200;
