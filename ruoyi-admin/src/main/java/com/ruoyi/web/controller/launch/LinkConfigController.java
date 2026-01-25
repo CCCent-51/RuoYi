@@ -23,9 +23,7 @@ import com.ruoyi.system.domain.LaunchLink;
 import com.ruoyi.system.service.ILaunchLinkService;
 import com.ruoyi.system.service.ICallbackStatisticsService;
 import java.util.Objects;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.ZoneId;
+// date computation moved to service
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -109,24 +107,14 @@ public class LinkConfigController extends BaseController
 				int totalInvalidated = 0;
 				if (links != null && !links.isEmpty())
 				{
-					LocalDate today = LocalDate.now(ZoneId.systemDefault());
-					int callbackDate = Integer.parseInt(today.format(DateTimeFormatter.BASIC_ISO_DATE));
-					int nowSeconds = (int)(System.currentTimeMillis() / 1000L);
+					java.util.List<String> linkIds = new java.util.ArrayList<>();
 					for (LaunchLink l : links)
 					{
 						if (l == null) continue;
-						String linkId = l.getLinkId();
-						if (linkId == null) continue;
-						try
-						{
-							int updated = callbackStatisticsService.invalidateByLinkIdAndDate(linkId, callbackDate, nowSeconds);
-							totalInvalidated += updated;
-						}
-						catch (Exception e)
-						{
-							log.error("LinkConfigController.edit# invalidate_err linkConfigId={} linkId={} msg={}", linkConfig.getLinkConfigId(), linkId, e.getMessage());
-						}
+						if (l.getLinkId() != null) linkIds.add(l.getLinkId());
 					}
+					int updated = callbackStatisticsService.invalidateByLinkIdsToday(linkIds);
+					totalInvalidated += updated;
 				}
 				log.info("LinkConfigController.edit# invalidate_callback_statistics linkConfigId={} invalidated={}", linkConfig.getLinkConfigId(), totalInvalidated);
 			}

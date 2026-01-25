@@ -158,4 +158,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and valid = 1
     </update>
 
+    <!-- 批量将指定 link_id 列表在当天的 callback_statistics 置为无效（valid = NULL），并更新 update_time_unix -->
+    <update id="invalidateByLinkIds" parameterType="map">
+        update callback_statistics
+        set valid = NULL,
+            update_time_unix = #{updateTimeUnix}
+        where callback_date = #{callbackDate}
+          and valid = 1
+          and ua_link_id in
+        <foreach item="id" collection="linkIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
 </mapper>

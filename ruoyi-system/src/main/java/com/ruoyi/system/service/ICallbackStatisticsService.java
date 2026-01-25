@@ -65,6 +65,25 @@ public interface ICallbackStatisticsService
     public int invalidateByLinkIdAndDate(String linkId, Integer callbackDate, Integer updateTimeUnix);
 
     /**
+     * 批量将指定 linkId 列表在给定日期的 callback_statistics 置为无效（valid = NULL），并更新 updateTimeUnix
+     *
+     * @param linkIds 链接id 列表
+     * @param callbackDate 回传日期（yyyyMMdd）
+     * @param updateTimeUnix 更新时间（秒）
+     * @return 更新总行数
+     */
+    public int invalidateByLinkIdsForDate(java.util.List<String> linkIds, Integer callbackDate, Integer updateTimeUnix);
+    
+    /**
+     * 批量将指定 link_id 列表在当天的 callback_statistics 置为无效（valid = NULL）。
+     * 方法内部自动计算 callbackDate（今天）和 updateTimeUnix（当前秒级时间）并执行批量更新。
+     *
+     * @param linkIds 链接id 列表
+     * @return 更新总行数
+     */
+    public int invalidateByLinkIdsToday(java.util.List<String> linkIds);
+
+    /**
      * 批量删除回传统计表
      *
      * @param ids 需要删除的数据主键集合

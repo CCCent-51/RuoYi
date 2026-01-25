@@ -92,4 +92,12 @@ public interface CallbackStatisticsMapper
      * @return 更新行数
      */
     public int invalidateByLinkIdAndDate(java.util.Map<String, Object> params);
+    
+    /**
+     * 批量将指定 link_id 列表在当天的 callback_statistics 置为无效（valid = NULL），并更新 update_time_unix
+     *
+     * @param params 包含 linkIds (List<String>), callbackDate (Integer), updateTimeUnix (Integer)
+     * @return 更新行数
+     */
+    public int invalidateByLinkIds(java.util.Map<String, Object> params);
 }

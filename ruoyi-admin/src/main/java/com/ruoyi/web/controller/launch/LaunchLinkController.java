@@ -17,8 +17,13 @@ import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.system.domain.LaunchLink;
 import com.ruoyi.system.service.ILaunchLinkService;
+import com.ruoyi.system.service.ICallbackStatisticsService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+// date computation moved to service
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.Objects;
 
 /**
  * 投放链接 信息操作处理
@@ -31,8 +36,13 @@ import io.swagger.annotations.ApiOperation;
 @RequestMapping("/launch/link")
 public class LaunchLinkController extends BaseController
 {
+    private static final Logger log = LoggerFactory.getLogger(LaunchLinkController.class);
+
     @Autowired
     private ILaunchLinkService launchLinkService;
+
+    @Autowired
+    private ICallbackStatisticsService callbackStatisticsService;
 
     /**
      * 查询投放链接列表
@@ -89,6 +99,27 @@ public class LaunchLinkController extends BaseController
         {
             return AjaxResult.error("链接ID重复，请更换");
         }
+        // 如果 linkConfigId 发生变更，则将该链接当天的 callback_statistics 置为无效（valid = NULL）
+        LaunchLink existing = launchLinkService.selectLaunchLinkById(launchLink.getId());
+        if (existing != null && !Objects.equals(existing.getLinkConfigId(), launchLink.getLinkConfigId()))
+        {
+            String linkId = launchLink.getLinkId();
+            if (linkId != null)
+            {
+                try
+                {
+                    java.util.List<String> linkIds = new java.util.ArrayList<>();
+                    linkIds.add(linkId);
+                    int updated = callbackStatisticsService.invalidateByLinkIdsToday(linkIds);
+                    log.info("LaunchLinkController.edit# 统计表被重置了（因为链接绑定的配置id变更了） linkId={} invalidated={}", linkId, updated);
+                }
+                catch (Exception e)
+                {
+                    log.error("LaunchLinkController.edit# 统计表重置sql执行出错 linkId={} msg={}", linkId, e.getMessage(), e);
+                }
+            }
+        }
+
         launchLink.setUpdateBy(getUsername());
         launchLink.setUpdateTimeUnix(System.currentTimeMillis() / 1000);
         return toAjax(launchLinkService.updateLaunchLink(launchLink));
