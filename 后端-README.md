@@ -233,6 +233,27 @@ spring:
     timeout: 10s
 ```
 
+## IP地址库更新说明
+
+### 文件位置
+- 默认位置（随 jar 打包）：`classpath:/ip2region/ip2region.xdb`（可将文件放在 `ruoyi-system/src/main/resources/ip2region/ip2region.xdb` 后打包）
+- 外部覆盖（推荐线上使用）：通过配置 `ruoyi.ip2region.db-path` 指定外部绝对路径。例如：`/opt/ruoyi/config/ip2region/ip2region.xdb`
+- 官方ip库文件下载目录：https://github.com/lionsoul2014/ip2region/tree/master/data/
+
+### 启动与更新流程
+1. 启动时，服务会按照优先级加载 ip2region 数据库：首先尝试读取 `ruoyi.ip2region.db-path` 指定的外部文件；若未配置或文件不存在，则回退到 classpath 下的 `ip2region/ip2region.xdb`。
+2. 若需更新数据库文件，请将新的 `ip2region.xdb` 覆盖到外部路径（如果使用外部覆盖方式），然后重启服务使新文件生效。
+3. 启动日志会记录加载来源与路径，运维可通过日志确认是否加载成功。
+
+### 返回值规范（接口约定）
+- 返回类型：若解析成功，返回字符串数组 `["省","市"]`；若匹配不到、为国外 IP、私网、IPv6 或解析异常，返回空（示例：`Optional.empty()`）。
+- 规范化规则：省名末尾的“省”和市名末尾的“市”会被去掉以保持统一（例如 `广东省` -> `广东`、`深圳市` -> `深圳`），**区** 字样保留不做去除。
+
+### 注意事项
+- 如果采用直接运行 fat-jar 的方式，classpath 中的资源被打包进 jar；替换源码目录下的 `src/main/resources` 文件对运行中的 jar 无效。推荐线上部署时使用外部覆盖路径并在替换后重启服务。
+- 初次上线可将 xdb 放到 `ruoyi-system/src/main/resources/ip2region` 以方便打包；后续建议通过外部路径管理并配置 `ruoyi.ip2region.db-path`。
+
+
 ### 启动步骤
 1. **导入数据库**
    ```sql
@@ -260,6 +281,35 @@ spring:
    - 系统地址: http://localhost:8080
    - 接口文档: http://localhost:8080/swagger-ui.html
    - 数据库监控: http://localhost:8080/druid
+
+## IP2Region 使用与运维说明
+
+本项目使用官方 ip2region Java 绑定库进行 IP 到省市的离线解析，支持 IPv4 与 IPv6 双协议并发查询，默认采用全内存 `BufferCache` 策略以满足高性能需求。
+
+配置（`ruoyi-system/src/main/resources/application-ip2region.yml` 或通过 `ruoyi.ip2region` 前缀）：
+- `ruoyi.ip2region.db-path-v4`：可选，外部 v4 xdb 文件绝对路径（优先使用），示例：`/opt/ruoyi/ip2region/ip2region_v4.xdb`
+- `ruoyi.ip2region.db-path-v6`：可选，外部 v6 xdb 文件绝对路径（优先使用）
+- 若外部路径未配置或文件不存在，服务会回退到 classpath 下的 `ip2region/ip2region_v4.xdb` 与 `ip2region/ip2region_v6.xdb`（v4 为必需，v6 可选）
+
+启动行为：
+- 服务启动时会优先使用外部路径创建 `Config`（`BufferCache`，`setSearchers(20)`），若外部文件不可用则使用 classpath 中的 xdb（以 InputStream 方式加载）。
+- 如果 v4 xdb 找不到或无法读取，服务将记录 error 并抛出异常中断启动（ip2region 为必须依赖）。
+- v6 为可选：若未提供或加载失败，v6 查询将不可用但不会阻塞 v4 启动。
+
+查询接口约定：
+- 内部接口 `Ip2RegionService.resolveProvinceCity(String ip)` 返回 `Optional<String[]>`，成功示例：`["广东","深圳"]`（省/市尾缀已去掉，区保留）。
+- 私网 IP（例如 172.16.0.0/12、10.0.0.0/8、192.168.0.0/16）与无法解析的 IP 返回空（Optional.empty()）。
+
+运维与更新：
+- 首次上线可将 `ip2region_v4.xdb`、`ip2region_v6.xdb` 放到 `ruoyi-system/src/main/resources/ip2region/` 随 jar 打包；线上推荐放到外部路径并配置 `ruoyi.ip2region.db-path-v4` / `db-path-v6`，替换文件后重启服务生效。
+- 启动日志会记录加载来源与路径，例如：
+  - `Ip2RegionService.init# v4 使用 classpath xdb 初始化`
+  - `Ip2RegionService.init# v6 使用 classpath xdb 初始化`
+  - `Ip2RegionService.init# Ip2Region 服务初始化成功`
+
+排查建议：
+- 若解析异常或失败，请检查启动日志中 `Ip2RegionService.*#` 前缀的中文日志（包含入参 IP 与失败原因）。
+- 可使用单元测试 `ruoyi-system/src/test/java/com/ruoyi/system/ip2region/Ip2RegionServiceTest.java` 中的示例 IP 验证解析效果。
 
 ### 默认账号
 - **管理员**: admin / admin123
