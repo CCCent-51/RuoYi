@@ -65,6 +65,14 @@ public interface LinkConfigMapper
      * @return 结果
      */
     int deleteLinkConfigByIds(Long[] ids);
+
+    /**
+     * 批量查询 LinkConfig（用于缓存批量加载）
+     *
+     * @param ids id 列表
+     * @return LinkConfig 列表
+     */
+    java.util.List<LinkConfig> selectLinkConfigByIds(java.util.List<Long> ids);
 }
 
 

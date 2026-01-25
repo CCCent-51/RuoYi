@@ -65,6 +65,22 @@ public interface ILinkConfigService
      * @return 结果
      */
     int deleteLinkConfigById(Long linkConfigId);
+
+    /**
+     * 从本地缓存读取 LinkConfig（read-through）
+     *
+     * @param linkConfigId 链接配置ID
+     * @return LinkConfig 或 null
+     */
+    LinkConfig selectLinkConfigByIdFromLocalCache(Long linkConfigId);
+
+    /**
+     * 批量从本地缓存读取 LinkConfig，单次最多支持20条
+     *
+     * @param ids 链接配置ID 列表
+     * @return LinkConfig 列表（顺序不保证）
+     */
+    java.util.List<LinkConfig> selectLinkConfigByIdsFromLocalCache(java.util.List<Long> ids);
 }
 
 

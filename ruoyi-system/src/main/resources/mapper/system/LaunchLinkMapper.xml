@@ -45,6 +45,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         limit 1
     </select>
 
+    <!-- 批量按 link_id 查询（用于缓存批量加载） -->
+    <select id="selectLaunchLinkByLinkIds" parameterType="java.util.List" resultMap="LaunchLinkResult">
+        <include refid="selectLaunchLinkVo"/>
+        <where>
+            valid = 1
+            and link_id in
+            <foreach collection="list" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </where>
+    </select>
+
     <insert id="insertLaunchLink" parameterType="LaunchLink" useGeneratedKeys="true" keyProperty="id">
         insert into launch_link (
             <if test="linkId != null and linkId != ''">link_id, </if>

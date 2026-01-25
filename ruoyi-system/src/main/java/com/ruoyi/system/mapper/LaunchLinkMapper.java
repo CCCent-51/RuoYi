@@ -66,6 +66,14 @@ public interface LaunchLinkMapper
      * @return LaunchLink 或 null
      */
     LaunchLink selectLaunchLinkByLinkId(String linkId);
+    
+    /**
+     * 批量根据 linkId 列表查询 LaunchLink（用于缓存批量加载）
+     *
+     * @param linkIds 链接ID 列表
+     * @return LaunchLink 列表
+     */
+    java.util.List<LaunchLink> selectLaunchLinkByLinkIds(java.util.List<String> linkIds);
 }
 
 

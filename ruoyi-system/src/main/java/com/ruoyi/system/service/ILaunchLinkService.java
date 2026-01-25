@@ -75,6 +75,22 @@ public interface ILaunchLinkService
      * @return linkConfigId，如果不存在返回null
      */
     Long selectLinkConfigIdByLinkId(String linkId);
+
+    /**
+     * 从本地缓存读取 LaunchLink（read-through）
+     *
+     * @param linkId 链接ID
+     * @return LaunchLink 或 null
+     */
+    LaunchLink selectLaunchLinkByLinkIdFromLocalCache(String linkId);
+
+    /**
+     * 批量从本地缓存读取 LaunchLink，单次最多支持20条
+     *
+     * @param linkIds 链接ID 列表
+     * @return LaunchLink 列表（顺序与输入顺序对应，找不到的项为 null）
+     */
+    java.util.List<LaunchLink> selectLaunchLinkByLinkIdsFromLocalCache(java.util.List<String> linkIds);
 }
 
 
