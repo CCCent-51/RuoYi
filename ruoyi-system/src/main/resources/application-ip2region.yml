@@ -1,0 +1,8 @@
+# ip2region 模块配置
+ip2region:
+  # 外部 xdb 文件绝对路径，优先使用。为空则使用 classpath:/ip2region/ip2region.xdb
+  db-path-v4: ""
+  db-path-v6: ""
+  # 是否启用本模块（默认启用）
+  enabled: true
+

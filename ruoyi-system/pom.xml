@@ -57,6 +57,13 @@
             <version>2.9.3</version>
         </dependency>
 
+        <!-- ip2region 官方 Java 绑定库 -->
+        <dependency>
+            <groupId>org.lionsoul</groupId>
+            <artifactId>ip2region</artifactId>
+            <version>3.3.4</version>
+        </dependency>
+
     </dependencies>
 
 </project>
