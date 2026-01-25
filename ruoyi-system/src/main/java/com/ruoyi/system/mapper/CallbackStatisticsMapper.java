@@ -76,4 +76,20 @@ public interface CallbackStatisticsMapper
      * @return 结果
      */
     public int updateCallbackStatisticsForCallback(CallbackStatistics callbackStatistics);
+
+    /**
+     * 增加 total_ecpm_fen 并更新 update_time_unix，基于 dimension_key + callback_date + valid = 1
+     *
+     * @param params 包含 dimensionKey (String), callbackDate (Integer), addFen (Integer), updateTimeUnix (Integer)
+     * @return 更新行数
+     */
+    public int updateTotalEcpmFenByDimension(java.util.Map<String, Object> params);
+
+    /**
+     * 将指定 linkId 在当天的 callback_statistics 置为无效（valid = NULL），并更新 update_time_unix
+     *
+     * @param params 包含 linkId (String), callbackDate (Integer), updateTimeUnix (Integer)
+     * @return 更新行数
+     */
+    public int invalidateByLinkIdAndDate(java.util.Map<String, Object> params);
 }

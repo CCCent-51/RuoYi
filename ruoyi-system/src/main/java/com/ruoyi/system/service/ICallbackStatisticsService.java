@@ -44,6 +44,27 @@ public interface ICallbackStatisticsService
     public int updateCallbackStatistics(CallbackStatistics callbackStatistics);
 
     /**
+     * 增加 totalEcpmFen（分）并更新 updateTimeUnix，基于 dimensionKey + callbackDate
+     *
+     * @param dimensionKey 维度key
+     * @param callbackDate 回传日期（yyyyMMdd）
+     * @param addFen 增量 ecpm（分）
+     * @param updateTimeUnix 更新时间（秒）
+     * @return 更新行数
+     */
+    public int updateTotalEcpmFenByDimension(String dimensionKey, Integer callbackDate, Integer addFen, Integer updateTimeUnix);
+
+    /**
+     * 将指定 linkId 在当天的 callback_statistics 置为无效（valid = NULL），并更新 updateTimeUnix
+     *
+     * @param linkId 链接id
+     * @param callbackDate 回传日期
+     * @param updateTimeUnix 更新时间（秒）
+     * @return 更新行数
+     */
+    public int invalidateByLinkIdAndDate(String linkId, Integer callbackDate, Integer updateTimeUnix);
+
+    /**
      * 批量删除回传统计表
      *
      * @param ids 需要删除的数据主键集合

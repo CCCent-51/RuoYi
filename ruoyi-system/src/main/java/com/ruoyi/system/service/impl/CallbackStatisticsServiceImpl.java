@@ -58,6 +58,27 @@ public class CallbackStatisticsServiceImpl implements ICallbackStatisticsService
         return callbackStatisticsMapper.insertCallbackStatistics(callbackStatistics);
     }
 
+    @Override
+    public int updateTotalEcpmFenByDimension(String dimensionKey, Integer callbackDate, Integer addFen, Integer updateTimeUnix)
+    {
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        params.put("dimensionKey", dimensionKey);
+        params.put("callbackDate", callbackDate);
+        params.put("addFen", addFen);
+        params.put("updateTimeUnix", updateTimeUnix);
+        return callbackStatisticsMapper.updateTotalEcpmFenByDimension(params);
+    }
+
+    @Override
+    public int invalidateByLinkIdAndDate(String linkId, Integer callbackDate, Integer updateTimeUnix)
+    {
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        params.put("linkId", linkId);
+        params.put("callbackDate", callbackDate);
+        params.put("updateTimeUnix", updateTimeUnix);
+        return callbackStatisticsMapper.invalidateByLinkIdAndDate(params);
+    }
+
     /**
      * 修改回传统计表
      *

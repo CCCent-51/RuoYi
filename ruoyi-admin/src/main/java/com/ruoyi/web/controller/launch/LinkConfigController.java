@@ -19,6 +19,15 @@ import com.ruoyi.system.domain.LinkConfig;
 import com.ruoyi.system.service.ILinkConfigService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import com.ruoyi.system.domain.LaunchLink;
+import com.ruoyi.system.service.ILaunchLinkService;
+import com.ruoyi.system.service.ICallbackStatisticsService;
+import java.util.Objects;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 链接配置 信息操作处理
@@ -31,8 +40,16 @@ import io.swagger.annotations.ApiOperation;
 @RequestMapping("/link/config")
 public class LinkConfigController extends BaseController
 {
-    @Autowired
-    private ILinkConfigService linkConfigService;
+	private static final Logger log = LoggerFactory.getLogger(LinkConfigController.class);
+
+	@Autowired
+	private ILinkConfigService linkConfigService;
+
+	@Autowired
+	private ILaunchLinkService launchLinkService;
+
+	@Autowired
+	private ICallbackStatisticsService callbackStatisticsService;
 
     /**
      * 查询链接配置列表
@@ -80,9 +97,48 @@ public class LinkConfigController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody LinkConfig linkConfig)
     {
-        linkConfig.setUpdateBy(getUsername());
-        linkConfig.setUpdateTimeUnix(System.currentTimeMillis() / 1000);
-        return toAjax(linkConfigService.updateLinkConfig(linkConfig));
+		// Detect ratio change; if changed, invalidate today's callback_statistics for associated links
+		LinkConfig existing = linkConfigService.selectLinkConfigById(linkConfig.getLinkConfigId());
+		if (existing != null && !Objects.equals(existing.getRatio(), linkConfig.getRatio()))
+		{
+			try
+			{
+				LaunchLink q = new LaunchLink();
+				q.setLinkConfigId(linkConfig.getLinkConfigId());
+				List<LaunchLink> links = launchLinkService.selectLaunchLinkList(q);
+				int totalInvalidated = 0;
+				if (links != null && !links.isEmpty())
+				{
+					LocalDate today = LocalDate.now(ZoneId.systemDefault());
+					int callbackDate = Integer.parseInt(today.format(DateTimeFormatter.BASIC_ISO_DATE));
+					int nowSeconds = (int)(System.currentTimeMillis() / 1000L);
+					for (LaunchLink l : links)
+					{
+						if (l == null) continue;
+						String linkId = l.getLinkId();
+						if (linkId == null) continue;
+						try
+						{
+							int updated = callbackStatisticsService.invalidateByLinkIdAndDate(linkId, callbackDate, nowSeconds);
+							totalInvalidated += updated;
+						}
+						catch (Exception e)
+						{
+							log.error("LinkConfigController.edit# invalidate_err linkConfigId={} linkId={} msg={}", linkConfig.getLinkConfigId(), linkId, e.getMessage());
+						}
+					}
+				}
+				log.info("LinkConfigController.edit# invalidate_callback_statistics linkConfigId={} invalidated={}", linkConfig.getLinkConfigId(), totalInvalidated);
+			}
+			catch (Exception ex)
+			{
+				log.error("LinkConfigController.edit# invalidate_callback_statistics_failed linkConfigId={} msg={}", linkConfig.getLinkConfigId(), ex.getMessage());
+			}
+		}
+
+		linkConfig.setUpdateBy(getUsername());
+		linkConfig.setUpdateTimeUnix(System.currentTimeMillis() / 1000);
+		return toAjax(linkConfigService.updateLinkConfig(linkConfig));
     }
 
     /**

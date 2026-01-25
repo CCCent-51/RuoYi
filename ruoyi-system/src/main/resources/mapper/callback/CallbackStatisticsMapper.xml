@@ -138,4 +138,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </update>
 
+    <!-- 增加 total_ecpm_fen 并更新 update_time_unix，基于 dimension_key + callback_date + valid = 1 -->
+    <update id="updateTotalEcpmFenByDimension" parameterType="map">
+        update callback_statistics
+        set total_ecpm_fen = total_ecpm_fen + #{addFen},
+            update_time_unix = #{updateTimeUnix}
+        where dimension_key = #{dimensionKey}
+          and callback_date = #{callbackDate}
+          and valid = 1
+    </update>
+
+    <!-- 将指定 link_id 在当天的 callback_statistics 置为无效（valid = NULL），并更新 update_time_unix -->
+    <update id="invalidateByLinkIdAndDate" parameterType="map">
+        update callback_statistics
+        set valid = NULL,
+            update_time_unix = #{updateTimeUnix}
+        where ua_link_id = #{linkId}
+          and callback_date = #{callbackDate}
+          and valid = 1
+    </update>
+
 </mapper>

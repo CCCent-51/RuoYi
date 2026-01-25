@@ -18,6 +18,13 @@ import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.system.domain.EventTracking;
 import com.ruoyi.system.service.IEventTrackingService;
+import com.ruoyi.system.domain.CallbackStatistics;
+import com.ruoyi.system.domain.LaunchLink;
+import com.ruoyi.system.domain.LinkConfig;
+import com.ruoyi.system.service.ICallbackStatisticsService;
+import com.ruoyi.system.service.ILaunchLinkService;
+import com.ruoyi.system.service.ILinkConfigService;
+import com.ruoyi.common.utils.GenerateKeyUtils;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -44,6 +51,15 @@ public class EventTrackingOpenController extends BaseController
 
     @Autowired
     private IEventTrackingService eventTrackingService;
+    
+    @Autowired
+    private ICallbackStatisticsService callbackStatisticsService;
+    
+    @Autowired
+    private ILaunchLinkService launchLinkService;
+
+    @Autowired
+    private ILinkConfigService linkConfigService;
 
     @ApiOperation("批量写入埋点数据（最多10条）")
     @PostMapping("/tracking/batch")
@@ -62,6 +78,34 @@ public class EventTrackingOpenController extends BaseController
         long nowMillis = System.currentTimeMillis();
         List<Integer> skippedIndexes = new ArrayList<>();
         List<EventTracking> toInsert = new ArrayList<>();
+        // 预计算：sum ecpmFen for展示事件(1040)，并尝试找到第一个有效的 uaLink/uaGroup 用于 dimensionKey
+        int sumEcpmFen = 0;
+        String foundUaLinkId = null;
+        String foundUaGroupId = null;
+
+        for (int i = 0; i < records.size(); i++)
+        {
+            Map<String, String> rec = records.get(i);
+            Integer etype = parseInteger(rec.get("eventType"), "eventType", i);
+            if (etype != null && etype == 1040)
+            {
+                Integer ef = parseInteger(rec.get("ecpmFen"), "ecpmFen", i);
+                if (ef != null)
+                {
+                    sumEcpmFen += ef;
+                }
+            }
+            if (foundUaLinkId == null)
+            {
+                String link = trimToNull(rec.get("UAlinkID"));
+                String group = trimToNull(rec.get("UAgroupID"));
+                if (link != null && group != null)
+                {
+                    foundUaLinkId = link;
+                    foundUaGroupId = group;
+                }
+            }
+        }
 
         for (int i = 0; i < records.size(); i++)
         {
@@ -92,6 +136,73 @@ public class EventTrackingOpenController extends BaseController
                 // batch insert failed, log concise error and return failure
                 log.error("batch_insert_err count={} msg={}", toInsert.size(), e.getMessage());
                 return R.fail("数据库插入失败");
+            }
+        }
+
+        // 更新回传统计（任务六）：先尝试基于 dimension_key 更新 total_ecpm_fen，若更新行数为0则插入新记录
+        if (sumEcpmFen > 0 && foundUaLinkId != null && foundUaGroupId != null)
+        {
+            String dimensionKey = GenerateKeyUtils.generateDimensionKey(foundUaLinkId, foundUaGroupId);
+            java.time.LocalDate today = java.time.LocalDate.now();
+            int callbackDate = Integer.parseInt(today.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE));
+            int nowSeconds = (int)(System.currentTimeMillis() / 1000L);
+            try
+            {
+                int updated = callbackStatisticsService.updateTotalEcpmFenByDimension(dimensionKey, callbackDate, sumEcpmFen, nowSeconds);
+                if (updated == 0)
+                {
+                    // insert new record
+                    CallbackStatistics cs = new CallbackStatistics();
+                    cs.setUaLinkId(foundUaLinkId);
+                    cs.setUaGroupId(foundUaGroupId);
+                    cs.setUaCreativeId(null);
+                    cs.setDimensionKey(dimensionKey);
+                    cs.setCallbackDate(callbackDate);
+                    cs.setTotalEcpmFen(sumEcpmFen);
+                    // set callbackCoefficient from LaunchLink -> LinkConfig.ratio if available
+                    Integer callbackCoeff = 0;
+                    try
+                    {
+                        LaunchLink q = new LaunchLink();
+                        q.setLinkId(foundUaLinkId);
+                        List<LaunchLink> llist = launchLinkService.selectLaunchLinkList(q);
+                        if (llist != null && !llist.isEmpty())
+                        {
+                            LaunchLink launchLink = llist.get(0);
+                            if (launchLink != null && launchLink.getLinkConfigId() != null)
+                            {
+                                LinkConfig lc = linkConfigService.selectLinkConfigById(launchLink.getLinkConfigId());
+                                if (lc != null && lc.getRatio() != null)
+                                {
+                                    callbackCoeff = lc.getRatio();
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        log.error("EventTrackingOpenController.batchInsert# get_callback_coeff_err linkId={} msg={}", foundUaLinkId, ex.getMessage());
+                    }
+                    cs.setCallbackCoefficient(callbackCoeff);
+                    cs.setNeedCallbackTotal(0);
+                    cs.setCallbackedCount(0);
+                    cs.setCreateTimeUnix(nowSeconds);
+                    cs.setUpdateTimeUnix(nowSeconds);
+                    cs.setValid(1);
+                    try
+                    {
+                        callbackStatisticsService.insertCallbackStatistics(cs);
+                    }
+                    catch (Exception ex)
+                    {
+                        // 插入可能因唯一键冲突或并发插入导致失败，记录精简 error 并忽略
+                        log.error("EventTrackingOpenController.batchInsert# callback_insert_err dim={} date={} msg={}", dimensionKey, callbackDate, ex.getMessage());
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                log.error("EventTrackingOpenController.batchInsert# callback_update_err dim={} date={} msg={}", dimensionKey, callbackDate, e.getMessage());
             }
         }
 
