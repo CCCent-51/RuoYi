@@ -5,6 +5,7 @@
 export const PUBLIC_PAGES = [
   '/user/login',
   '/privacy-policy',
+  '/app/policies',
 ] as const;
 
 /**
