@@ -34,7 +34,7 @@
               <span v-if="user.isOffline" class="offline-tag">离线</span>
               <span v-else class="online-tag">在线</span>
               <span class="time-text">{{ user.relativeTime }}前</span>
-              <span class="domain-text" v-if="user.domain || user.sourceDomain">{{ user.domain || user.sourceDomain }}</span>
+              <span class="domain-text" v-if="user.domainUrl">{{ user.domainUrl }}</span>
               <span class="device-text" v-if="user.deviceInfo && typeof user.deviceInfo === 'object' && user.deviceInfo['标签']">{{ user.deviceInfo['标签'] }}</span>
               <span class="device-text" v-else-if="user.deviceInfo && typeof user.deviceInfo === 'string'">{{ JSON.parse(user.deviceInfo)['标签'] }}</span>
               <span class="device-text" v-else-if="user.userAgent">{{ user.userAgent.split(' ')[0] }}</span>
@@ -136,7 +136,7 @@
                 <i class="el-icon-loading" v-if="user.currentStatus && user.currentStatus.includes('填写')"></i>
                 状态: {{ user.currentStatus || '待机' }}
               </span>
-
+              <span class="status-divider"></span>
               <span class="path-chain">
                 <!-- 页面路径弹窗（使用拆分后的组件） -->
                 <template v-for="(node, idx) in (user.pathExpanded ? user.pageLink : user.pageLink.slice(0, 5))">
@@ -149,16 +149,16 @@
                   <i v-if="idx < (user.pathExpanded ? user.pageLink.length - 1 : 4)" class="el-icon-arrow-right path-chain__arrow" :key="'arrow'+idx"></i>
                 </template>
                 <template v-if="user.pageLink.length > 5">
-                  <span 
-                    v-if="!user.pathExpanded" 
-                    class="path-ellipsis" 
+                  <span
+                    v-if="!user.pathExpanded"
+                    class="path-ellipsis"
                     @click="togglePathExpanded(user)"
                   >
                     ...
                   </span>
-                  <span 
-                    v-else 
-                    class="path-ellipsis" 
+                  <span
+                    v-else
+                    class="path-ellipsis"
                     @click="togglePathExpanded(user)"
                   >
                     ...
@@ -564,7 +564,7 @@ export default {
         'phone': '电话',
         'smsCode': '验证码'
       };
-      
+
       if (user.businessPreview) {
         const business = user.businessPreview;
         Object.keys(business).forEach(key => {
@@ -914,12 +914,12 @@ export default {
             justify-content: center;
             border-radius: 4px;
             background: rgba(var(--current-theme-rgb), 0.05);
-            
+
             &:hover {
               color: #fff;
               background: var(--current-theme);
             }
-            
+
             &.disconnect:hover {
               background: #ff4d4f;
             }
@@ -953,7 +953,17 @@ export default {
           background: rgba(255, 122, 69, 0.1);
           padding: 2px 8px;
           border-radius: 4px;
-        }
+          flex: 0 0 auto;
+          min-width: 120px;
+      }
+
+          .status-divider {
+            width: 3px;
+            height: 16px;
+            background-color: #e8e8e8;
+            border-radius: 2px;
+            flex-shrink: 0;
+          }
 
         .path-chain {
           display: flex;
@@ -964,7 +974,7 @@ export default {
           border-radius: 8px;
           // 关键修改：继承外部背景色
           background: transparent !important;
-          
+
           &__arrow {
             color: #CCCCCC;
             font-size: 14px;
@@ -973,14 +983,14 @@ export default {
           }
         }
 
-        .path-ellipsis {
-          color: #999;
-          font-size: 14px;
-          cursor: pointer;
-          padding: 0 4px;
-          border-radius: 4px;
-          transition: all 0.2s;
-          
+          .path-ellipsis {
+            color: #999;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0 4px;
+            border-radius: 4px;
+            transition: all 0.2s;
+
           &:hover {
             color: var(--current-theme);
             background: rgba(var(--current-theme-rgb), 0.1);
@@ -1068,19 +1078,19 @@ export default {
       border: 1px solid var(--card-border);
       margin-left: 0;
       margin-right: 0;
-      
+
       .node-page { color: var(--current-theme); font-weight: bold; }
-      .snap-kv { 
-        background: rgba(255,255,255,0.05); 
-        padding: 2px 8px; 
-        border-radius: 4px; 
-        margin-right: 6px; 
-        cursor: pointer; 
-        
-        &:hover { 
-          background: var(--current-theme); 
-          color: #fff; 
-        } 
+      .snap-kv {
+        background: rgba(255,255,255,0.05);
+        padding: 2px 8px;
+        border-radius: 4px;
+        margin-right: 6px;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--current-theme);
+          color: #fff;
+        }
       }
     }
   }
@@ -1176,7 +1186,7 @@ export default {
   margin-bottom: 4px;
   display: inline-block;
   cursor: pointer;
-  
+
   &:hover {
     background: var(--current-theme);
     color: #fff;

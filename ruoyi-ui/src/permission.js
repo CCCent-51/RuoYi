@@ -4,6 +4,7 @@ import { Message } from 'element-ui'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { getToken } from '@/utils/auth'
+import {clearPending} from "@/utils/request";
 
 NProgress.configure({ showSpinner: false })
 
@@ -13,6 +14,8 @@ const whiteList = ['/login', '/register']
 const licenseWhiteList = ['/index', '/', '/login', '/register']
 
 router.beforeEach(async (to, from, next) => {
+  clearPending();
+
   NProgress.start()
 
   if (getToken()) {

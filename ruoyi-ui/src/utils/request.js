@@ -1,43 +1,95 @@
 import axios from 'axios'
-import {Notification, Message, MessageBox} from 'element-ui'
+import { Notification, Message, MessageBox } from 'element-ui'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
-import store from "@/store";
-import router from "@/router";
+import store from "@/store"
+import router from "@/router"
 
 export let isRelogin = { show: false }
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 
 const service = axios.create({
-  baseURL: process.env.VUE_APP_BASE_API
+  baseURL: process.env.VUE_APP_BASE_API,
+  timeout: 30000 // 建议增加到 30s 应对 VPN 环境
 })
 
-// 请求拦截器
-service.interceptors.request.use(async config => {
+// --- 请求追踪映射表 ---
+const pendingMap = new Map();
+
+/**
+ * 生成唯一的请求 Key
+ */
+function getRequestKey(config) {
+  const { method, url, params, data } = config;
+  // 特殊处理：某些请求如果不需要自动取消重复，可以在 config 中传入 repeat: true
+  return [method, url, JSON.stringify(params), JSON.stringify(data)].join('&');
+}
+
+/**
+ * 添加请求到追踪表
+ */
+function addPending(config) {
+  // 如果配置了 repeat: true，则不进行重复校验（用于如文件同时上传等场景）
+  if (config.repeat) return;
+
+  const requestKey = getRequestKey(config);
+  config.cancelToken = config.cancelToken || new axios.CancelToken((cancel) => {
+    if (!pendingMap.has(requestKey)) {
+      pendingMap.set(requestKey, cancel);
+    }
+  });
+}
+
+/**
+ * 移除追踪记录
+ */
+function removePending(config) {
+  const requestKey = getRequestKey(config);
+  if (pendingMap.has(requestKey)) {
+    const cancel = pendingMap.get(requestKey);
+    cancel(requestKey); // 执行取消
+    pendingMap.delete(requestKey);
+  }
+}
+
+/**
+ * 【关键】供路由守卫调用：清空所有正在进行的请求
+ */
+export const clearPending = () => {
+  for (const [key, cancel] of pendingMap) {
+    cancel('ROUTE_CHANGE');
+  }
+  pendingMap.clear();
+};
+
+// ================== 请求拦截器 ==================
+service.interceptors.request.use(config => {
+  // 1. 处理重复请求（若切换路由太快，这里会取消掉之前的重复接口）
+  removePending(config);
+  addPending(config);
+
   const isToken = (config.headers || {}).isToken === false
   if (getToken() && !isToken) {
     config.headers['Authorization'] = 'Bearer ' + getToken()
   }
-
-
-
   return config
 }, error => {
   return Promise.reject(error)
 })
 
-// 响应拦截器
+// ================== 响应拦截器 ==================
 service.interceptors.response.use(res => {
-    // ========== 新增：判断是否为blob类型响应，若是直接返回原始res ==========
+    // 1. 只要响应回来了，立即从追踪表中移除，防止影响下次请求
+    removePending(res.config);
+
     const requestConfig = res.config;
-    // 方式1：通过请求头标记判断
-    const isBlobResponse = requestConfig.headers?.isBlob === true;
-    // 方式2：通过responseType判断（双重保险）
-    const responseType = requestConfig.responseType || '';
-    if (isBlobResponse || responseType.toLowerCase() === 'blob') {
-      // 直接返回原始响应对象，不做res.data包装
-      return res;
+    // 判断是否为 blob 类型响应
+    const isBlobResponse = requestConfig.headers?.isBlob === true ||
+      (requestConfig.responseType && requestConfig.responseType.toLowerCase() === 'blob');
+
+    if (isBlobResponse) {
+      return res; // Blob 请求直接返回原始对象
     }
 
     const code = res.data.code || 200
@@ -57,22 +109,12 @@ service.interceptors.response.use(res => {
       }
       return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
     }
-    // 🚨 核心优化：处理授权过期错误码
     else if (code === 403 || code === 602) {
-      // 1. 同步 Vuex 状态，这会触发 Sidebar 的 UI 变动
       store.commit('license/SET_ACTIVATION_STATUS', false);
-      // 1. 提示用户，但不再强制 router.push 跳转
-      Message({
-        message: '软件授权已失效，请重新激活',
-        type: 'error',
-        duration: 5000
-      });
-
-      // 2. 如果当前不在首页，强制跳转回首页
+      Message({ message: '软件授权已失效，请重新激活', type: 'error', duration: 5000 });
       if (router.currentRoute.path !== '/index' && router.currentRoute.path !== '/') {
         router.push('/index');
       }
-
       return Promise.reject(new Error('LICENSE_EXPIRED'))
     }
     else if (code !== 200) {
@@ -83,22 +125,26 @@ service.interceptors.response.use(res => {
     }
   },
   error => {
-    // ========== 新增：blob请求异常处理（可选，优化体验） ==========
+    // 关键：即使出错（包括被取消的请求），也要移除记录
+    if (error.config) {
+      removePending(error.config);
+    }
+
+    // 如果是用户主动取消（路由跳转或重复点击），不弹出错误提示
+    if (axios.isCancel(error)) {
+      console.log('Request canceled:', error.message);
+      return Promise.reject(error);
+    }
+
     const requestConfig = error.config;
     const isBlobResponse = requestConfig?.headers?.isBlob === true || requestConfig?.responseType?.toLowerCase() === 'blob';
     if (isBlobResponse) {
-      Message({ message: 'Excel导出失败，请检查后端服务', type: 'error', duration: 5 * 1000 });
+      Message({ message: '文件处理异常', type: 'error', duration: 5 * 1000 });
       return Promise.reject(error);
     }
 
     let { message } = error;
-
-    // 🚨 优化点：统一处理预校验拦截的错误
-    if (error.message === "LICENSE_EXPIRED") {
-      store.commit('license/SET_ACTIVATION_STATUS', false);
-      // 如果不在首页则跳转
-      if (router.currentRoute.path !== '/index') router.push('/index');
-    } else if (message == "Network Error") {
+    if (message == "Network Error") {
       message = "后端接口连接异常"
     } else if (message.includes("timeout")) {
       message = "系统接口请求超时"
