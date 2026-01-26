@@ -148,9 +148,8 @@ export default defineConfig({
       projectName: 'swagger',
     },
   ],
-  mfsu: {
-    strategy: 'normal',
-  },
+  // Disable MFSU to avoid module federation/container cache issues in dev
+  mfsu: false,
   esbuildMinifyIIFE: true,
   requestRecord: {},
 });

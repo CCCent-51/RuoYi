@@ -20,6 +20,42 @@ export default [
     layout: false,
     component: './App/PrivacyPolicy',
   },
+  // 单页文档路由（与 PrivacyPolicy 路由方式一致，直接映射到 src/pages/App 下的组件）
+  {
+    path: '/app/policies/duocai-weather-privacy',
+    layout: false,
+    component: './App/policies/DuocaiWeatherPrivacy',
+  },
+  {
+    path: '/app/policies',
+    layout: false,
+    component: './App/policies/index',
+  },
+  {
+    path: '/app/policies/duocai-weather-agreement',
+    layout: false,
+    component: './App/policies/DuocaiWeatherAgreement',
+  },
+  {
+    path: '/app/policies/qingyang-sport-privacy',
+    layout: false,
+    component: './App/policies/QingyangSportPrivacy',
+  },
+  {
+    path: '/app/policies/qingyang-sport-agreement',
+    layout: false,
+    component: './App/policies/QingyangSportAgreement',
+  },
+  {
+    path: '/app/policies/zhimei-food-privacy',
+    layout: false,
+    component: './App/policies/ZhimeiFoodPrivacy',
+  },
+  {
+    path: '/app/policies/zhimei-food-agreement',
+    layout: false,
+    component: './App/policies/ZhimeiFoodAgreement',
+  },
   {
     path: '*',
     layout: false,

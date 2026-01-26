@@ -81,6 +81,8 @@
     "react-dom": "^18.3.0",
     "react-helmet-async": "^2.0.0",
     "react-highlight": "^0.15.0"
+    , "react-markdown": "^8.0.7"
+    , "remark-gfm": "^3.0.1"
   },
   "devDependencies": {
     "@ant-design/pro-cli": "^3.3.0",
