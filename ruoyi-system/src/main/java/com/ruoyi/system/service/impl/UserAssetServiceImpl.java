@@ -37,7 +37,7 @@ public class UserAssetServiceImpl implements UserAssetService {
     private final SourceMarketMapper sourceMarketMapper;
     @Autowired
     private DeployService deployService;
-    private final LicenseMapper licenseMapper;
+    private final SysLicenseServiceImpl licenseService;
     private final DeployLogMapper deployLogMapper;
 
     @Override
@@ -207,7 +207,8 @@ public class UserAssetServiceImpl implements UserAssetService {
             deployService.asyncDeploy(newAsset.getId());
         }
         // 6. 扣减下载数量
-        licenseMapper.updateByHardwareHash(hardwareHash);
+
+        licenseService.decrementDownloadCount(hardwareHash);
 
         return rows > 0;
     }

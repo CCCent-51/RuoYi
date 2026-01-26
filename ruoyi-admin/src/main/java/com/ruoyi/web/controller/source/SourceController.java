@@ -1,12 +1,11 @@
 package com.ruoyi.web.controller.source;
 
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.request.ActivationRequest;
+import com.ruoyi.common.utils.EnvironmentFingerprintUtil;
 import com.ruoyi.system.domain.DeployLog;
 import com.ruoyi.system.domain.SourceMarket;
 import com.ruoyi.system.domain.UserAsset;
 import com.ruoyi.system.domain.dto.UserAssetDTO;
-import com.ruoyi.system.mapper.SourceMarketMapper;
 import com.ruoyi.system.mapper.UserAssetMapper;
 import com.ruoyi.system.service.DeployLogService;
 import com.ruoyi.system.service.DeployService;
@@ -28,6 +27,7 @@ public class SourceController {
     private final DeployService deployService;
     private final UserAssetMapper userAssetMapper;
     private final DeployLogService deployLogService;
+    private final EnvironmentFingerprintUtil environmentFingerprintUtil;
 
     @GetMapping("/installed-list")
     public R<?> getInstalledList(
@@ -51,8 +51,9 @@ public class SourceController {
     }
 
     @PostMapping("/install/{id}")
-    public R<?> install(@PathVariable Integer id, @RequestBody ActivationRequest activationRequest) {
-        boolean success = userAssetService.installSource(id, activationRequest.getHardwareHash());
+    public R<?> install(@PathVariable Integer id) {
+        String environmentHash = environmentFingerprintUtil.generateEnvironmentHash();
+        boolean success = userAssetService.installSource(id, environmentHash);
         return success ? R.ok("安装成功") : R.fail("安装失败");
     }
 
