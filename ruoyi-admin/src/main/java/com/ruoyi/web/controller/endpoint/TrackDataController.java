@@ -2,6 +2,7 @@ package com.ruoyi.web.controller.endpoint;
 
 import cn.hutool.core.date.LocalDateTimeUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.ruoyi.common.annotation.RequiresLicense;
 import com.ruoyi.common.core.domain.PageResult;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.utils.StringUtils;
@@ -42,6 +43,7 @@ public class TrackDataController {
     private final AccessNumLogService accessNumLogService;
 
     @GetMapping("/trend")
+    @RequiresLicense
     public R<List<TrendDataDto>> getTrendData() {
         List<TrendDataDto> list = trackDataService.getWeeklyTrend();
 
@@ -49,6 +51,7 @@ public class TrackDataController {
     }
 
     @GetMapping("/law")
+    @RequiresLicense
     public R<GetTrackerDataDto> numLaw() {
         try {
             // 优化：使用LocalDateTime替代Date，线程安全且API更友好
@@ -111,6 +114,7 @@ public class TrackDataController {
      * 优化：补充参数校验，统一异常处理
      */
     @PostMapping("/page")
+    @RequiresLicense
     public R<PageResult<TrackDataDTO>> pageQuery(@RequestBody(required = false) TrackQueryDTO query) {
         try {
             // 参数校验：query为空则初始化默认值
@@ -132,6 +136,7 @@ public class TrackDataController {
      * 优化：校验sessionIds非空
      */
     @PostMapping("/delete")
+    @RequiresLicense
     public R<Void> deleteData(@RequestBody List<String> sessionIds) {
         try {
             if (sessionIds == null || sessionIds.isEmpty()) {
@@ -150,6 +155,7 @@ public class TrackDataController {
      * 优化：增加日志记录，统一异常处理
      */
     @PostMapping("/clearAll")
+    @RequiresLicense
     public R<Void> clearAll() {
         try {
             log.info("开始执行清空所有追踪数据操作");
@@ -167,6 +173,7 @@ public class TrackDataController {
      * 优化：参数校验，避免空指针
      */
     @PostMapping("/export")
+    @RequiresLicense
     public void exportData(@RequestBody(required = false) TrackQueryDTO query, HttpServletResponse response) {
         try {
             // 参数校验：query为空则初始化
@@ -190,6 +197,7 @@ public class TrackDataController {
      * 优化：校验bin非空，统一异常处理
      */
     @PostMapping("/bin/{bin}")
+    @RequiresLicense
     public R<BinCheckResponseDTO> binData(@PathVariable(value = "bin") String bin) {
         try {
             if (!StringUtils.hasText(bin)) {

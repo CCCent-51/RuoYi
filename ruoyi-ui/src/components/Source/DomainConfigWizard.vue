@@ -187,7 +187,6 @@ export default {
       const submitData = {
         ...this.localConfig
       };
-      console.log('提交配置:', submitData);
 
       // 验证必要字段
       if (!this.localConfig.frontendEntry) {

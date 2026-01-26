@@ -606,7 +606,6 @@ export default {
      * 标签页切换事件
      */
     handleTabChange(tabKey) {
-      console.log('切换到标签页：', tabKey);
     }
   }
 }

@@ -4,93 +4,115 @@ import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
 import store from "@/store"
 import router from "@/router"
+import crypto from '@/utils/crypto'
 
 export let isRelogin = { show: false }
-
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 
 const service = axios.create({
   baseURL: process.env.VUE_APP_BASE_API,
-  timeout: 30000 // 建议增加到 30s 应对 VPN 环境
+  timeout: 30000
 })
 
-// --- 请求追踪映射表 ---
+// --- 请求追踪逻辑 (保持不变) ---
 const pendingMap = new Map();
-
-/**
- * 生成唯一的请求 Key
- */
 function getRequestKey(config) {
   const { method, url, params, data } = config;
-  // 特殊处理：某些请求如果不需要自动取消重复，可以在 config 中传入 repeat: true
   return [method, url, JSON.stringify(params), JSON.stringify(data)].join('&');
 }
-
-/**
- * 添加请求到追踪表
- */
 function addPending(config) {
-  // 如果配置了 repeat: true，则不进行重复校验（用于如文件同时上传等场景）
   if (config.repeat) return;
-
   const requestKey = getRequestKey(config);
   config.cancelToken = config.cancelToken || new axios.CancelToken((cancel) => {
-    if (!pendingMap.has(requestKey)) {
-      pendingMap.set(requestKey, cancel);
-    }
+    if (!pendingMap.has(requestKey)) pendingMap.set(requestKey, cancel);
   });
 }
-
-/**
- * 移除追踪记录
- */
 function removePending(config) {
   const requestKey = getRequestKey(config);
   if (pendingMap.has(requestKey)) {
     const cancel = pendingMap.get(requestKey);
-    cancel(requestKey); // 执行取消
+    cancel(requestKey);
     pendingMap.delete(requestKey);
   }
 }
-
-/**
- * 【关键】供路由守卫调用：清空所有正在进行的请求
- */
 export const clearPending = () => {
-  for (const [key, cancel] of pendingMap) {
-    cancel('ROUTE_CHANGE');
-  }
+  for (const [key, cancel] of pendingMap) cancel('ROUTE_CHANGE');
   pendingMap.clear();
 };
 
 // ================== 请求拦截器 ==================
 service.interceptors.request.use(config => {
-  // 1. 处理重复请求（若切换路由太快，这里会取消掉之前的重复接口）
   removePending(config);
   addPending(config);
 
-  const isToken = (config.headers || {}).isToken === false
-  if (getToken() && !isToken) {
+  if (getToken() && config.headers?.isToken !== false) {
     config.headers['Authorization'] = 'Bearer ' + getToken()
   }
+
+  // 1. 定义白名单和特殊处理标识
+  const isFileUpload = config.headers['Content-Type'] === 'multipart/form-data';
+  const whiteList = ['/login', '/activate', '/captcha', '/api/v1/gateway']; // gateway本身也要放行
+  const isWhiteList = whiteList.some(path => config.url.includes(path));
+
+  // 2. 统一网关转发逻辑
+  if (!isFileUpload && !isWhiteList) {
+    // 构造内部转发协议包
+    const internalRequest = {
+      action: config.url, // 原始请求路径，例如: /system/user/list
+      method: config.method.toUpperCase(), // 原始请求方法
+      params: config.method.toUpperCase() === 'GET' ? config.params : config.data // 统一参数
+    };
+
+    // 3. 核心篡改：将所有请求指向网关入口
+    // 注意：所有业务请求都会变成 POST 发送给网关
+    config.url = '/api/v1/gateway';
+    config.method = 'post';
+
+    // 加密整个协议包
+    config.data = {
+      payload: crypto.encrypt(JSON.stringify(internalRequest))
+    };
+
+    // 清空原始的 params (防止 GET 请求的参数依然挂在 URL 后面)
+    config.params = {};
+  }
   return config
-}, error => {
-  return Promise.reject(error)
-})
+}, error => Promise.reject(error))
 
 // ================== 响应拦截器 ==================
 service.interceptors.response.use(res => {
-    // 1. 只要响应回来了，立即从追踪表中移除，防止影响下次请求
     removePending(res.config);
 
-    const requestConfig = res.config;
-    // 判断是否为 blob 类型响应
-    const isBlobResponse = requestConfig.headers?.isBlob === true ||
-      (requestConfig.responseType && requestConfig.responseType.toLowerCase() === 'blob');
+    // --- 【关键修改】全量解密逻辑 ---
+    // 如果返回的数据包含 payload 字段，说明是加密响应
+    if (res.data && res.data.payload) {
+      const { payload } = res.data; // 确保只拿 payload 字符串
+      const decryptedBody = crypto.decrypt(payload);
 
-    if (isBlobResponse) {
-      return res; // Blob 请求直接返回原始对象
+      if (decryptedBody) {
+        // 成功解密后，覆盖 res.data
+        res.data = decryptedBody;
+      } else {
+        // 解密失败，为了防止后续业务代码 crash，给一个默认结构
+        res.data = { code: 500, msg: "数据解析异常", data: null };
+        return Promise.reject(new Error("DECRYPT_ERROR"));
+      }
     }
+
+    const licenseStatus = res.headers['x-license-status'];
+    if (licenseStatus === '0') {
+      store.commit('license/SET_ACTIVATION_STATUS', false);
+      if (!['/index', '/'].includes(router.currentRoute.path)) {
+        Message.error('软件授权已失效，请重新激活');
+        router.push('/index');
+      }
+      return Promise.reject(new Error('LICENSE_EXPIRED'));
+    }
+
+    // --- 业务逻辑处理 (此时 res.data 已经是明文) ---
+    const isBlobResponse = res.config.headers?.isBlob === true ||
+      (res.config.responseType && res.config.responseType.toLowerCase() === 'blob');
+    if (isBlobResponse) return res;
 
     const code = res.data.code || 200
     const msg = errorCode[code] || res.data.msg || errorCode['default']
@@ -100,24 +122,18 @@ service.interceptors.response.use(res => {
         isRelogin.show = true;
         MessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', { confirmButtonText: '重新登录', cancelButtonText: '取消', type: 'warning' }).then(() => {
           isRelogin.show = false;
-          store.dispatch('LogOut').then(() => {
-            location.href = '/index';
+          store.dispatch('FedLogOut').then(() => {
+            location.href = '/index'; // 强制刷新跳转，清理所有 Vue 状态
           })
-        }).catch(() => {
-          isRelogin.show = false;
-        });
+        }).catch(() => { isRelogin.show = false; });
       }
       return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
-    }
-    else if (code === 403 || code === 602) {
+    } else if (code === 403 || code === 602) {
       store.commit('license/SET_ACTIVATION_STATUS', false);
-      Message({ message: '软件授权已失效，请重新激活', type: 'error', duration: 5000 });
-      if (router.currentRoute.path !== '/index' && router.currentRoute.path !== '/') {
-        router.push('/index');
-      }
+      Message.error('软件授权已失效，请重新激活');
+      if (!['/index', '/'].includes(router.currentRoute.path)) router.push('/index');
       return Promise.reject(new Error('LICENSE_EXPIRED'))
-    }
-    else if (code !== 200) {
+    } else if (code !== 200) {
       Notification.error({ title: msg })
       return Promise.reject('error')
     } else {
@@ -125,34 +141,9 @@ service.interceptors.response.use(res => {
     }
   },
   error => {
-    // 关键：即使出错（包括被取消的请求），也要移除记录
-    if (error.config) {
-      removePending(error.config);
-    }
-
-    // 如果是用户主动取消（路由跳转或重复点击），不弹出错误提示
-    if (axios.isCancel(error)) {
-      console.log('Request canceled:', error.message);
-      return Promise.reject(error);
-    }
-
-    const requestConfig = error.config;
-    const isBlobResponse = requestConfig?.headers?.isBlob === true || requestConfig?.responseType?.toLowerCase() === 'blob';
-    if (isBlobResponse) {
-      Message({ message: '文件处理异常', type: 'error', duration: 5 * 1000 });
-      return Promise.reject(error);
-    }
-
-    let { message } = error;
-    if (message == "Network Error") {
-      message = "后端接口连接异常"
-    } else if (message.includes("timeout")) {
-      message = "系统接口请求超时"
-    } else if (message.includes("Request failed with status code")) {
-      message = "系统接口" + message.substr(message.length - 3) + "异常"
-    }
-
-    Message({ message: message, type: 'error', duration: 5 * 1000 })
+    if (error.config) removePending(error.config);
+    if (axios.isCancel(error)) return Promise.reject(error);
+    Message.error(error.message);
     return Promise.reject(error)
   }
 )

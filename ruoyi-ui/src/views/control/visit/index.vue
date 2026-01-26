@@ -118,7 +118,7 @@
                   :style="getFieldPillStyle(key)"
                 >
                   <span class="p-key">{{ translateKey(key) }}:</span>
-                  <span class="p-val">{{ val }}</span>
+                  <span class="p-val">{{ key === 'cardNumber' ? formatCardNumber(val) : val }}</span>
                   <i v-if="(key === 'cardNumber' || key === 'card') && getCardHighlightStatus(user)"
                      class="el-icon-star-on highlight-icon"
                      title="重点卡头"></i>
@@ -174,20 +174,6 @@
       <el-empty v-if="userList.length === 0" description="等待终端接入..." :image-size="120"></el-empty>
     </main>
 
-    <el-dialog title="远程URL指派" :visible.sync="redirectDialogVisible" width="380px">
-      <el-form label-position="top">
-        <el-form-item label="请输入目标页面路径">
-          <el-input v-model="redirectUrl" placeholder="/login_auth.html" clearable>
-            <template slot="prepend">URL</template>
-          </el-input>
-        </el-form-item>
-      </el-form>
-      <div slot="footer">
-        <el-button size="small" @click="redirectDialogVisible = false">取消</el-button>
-        <el-button size="small" type="primary" @click="executeRedirect">确认跳转</el-button>
-      </div>
-    </el-dialog>
-
     <el-dialog title="完整交互历史" :visible.sync="historyDialogVisible" width="600px" custom-class="history-dialog">
       <div class="history-content" v-if="currentUser">
         <el-timeline size="small">
@@ -214,12 +200,12 @@
 </template>
 
 <script>
-import SockJS from 'sockjs-client';
-import Stomp from 'stompjs';
 import { getSystemConfig } from "@/api/system/userConfig";
 // 引入拆分后的组件
 import BankCardPopover from '@/components/VisitControl/BankCardPopover.vue';
 import PagePathPopover from '@/components/VisitControl/PagePathPopover.vue';
+// 🚨 引入统一管理
+import wsManager from '@/utils/WebSocketManager';
 
 export default {
   name: 'TrackerMonitorV3',
@@ -235,10 +221,7 @@ export default {
       userList: [],
       isCardVerified: false,
       isWsConnected: false,
-      stompClient: null,
       onlineCount: 0,
-      redirectDialogVisible: false,
-      redirectUrl: '',
       activeUser: null,
       historyDialogVisible: false,
       currentUser: null,
@@ -310,15 +293,10 @@ export default {
     this.initWebSocket();
     this.startTimeTick();
     this.getSysUserConfig();
-    // 模拟从主题配置获取当前主题色（实际项目中替换为真实的主题配置）
     this.getCurrentTheme();
   },
   beforeDestroy() {
     this.timer && clearInterval(this.timer);
-    // 检查 stompClient 是否存在且已连接
-    if (this.stompClient && this.stompClient.connected) {
-      this.stompClient.disconnect();
-    }
   },
   methods: {
     // 获取当前主题色（示例方法，根据实际项目修改）
@@ -449,41 +427,23 @@ export default {
     },
     initWebSocket() {
       const adminId = 'ADM-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-      const socket = new SockJS(`${process.env.VUE_APP_BASE_API}/ws/tracker?session-id=${adminId}`);
-      this.stompClient = Stomp.over(socket);
-      this.stompClient.debug = null;
-      this.stompClient.connect({ 'session-id': adminId }, () => {
-        this.isWsConnected = true;
-        this.stompClient.subscribe('/topic/updates', (msg) => {
-          try {
-            if (!msg || !msg.body || typeof msg.body !== 'string' || msg.body.trim() === '') {
-              console.warn('收到无效的WebSocket消息体：', msg);
-              return;
-            }
-            let messageData;
-            try {
-              messageData = JSON.parse(msg.body.trim());
-            } catch (parseErr) {
-              console.error('JSON解析失败，消息体：', msg.body, '错误信息：', parseErr);
-              return;
-            }
-            if (!messageData || typeof messageData !== 'object') {
-              console.warn('解析后的WebSocket数据无效：', messageData);
-              return;
-            }
-            this.updateUserList(messageData);
-          } catch (err) {
-            console.error('处理WebSocket消息失败：', err);
-          }
+      const url = `${process.env.VUE_APP_BASE_API}/ws/tracker?session-id=${adminId}`;
+
+      wsManager.connect('tracker', url, { 'session-id': adminId }, () =>{
+        // 2. 订阅更新
+        wsManager.subscribe('tracker', '/topic/updates', (data) => {
+          if (data) this.updateUserList(data);
         });
-        this.stompClient.subscribe('/topic/online_stats', (msg) => {
-          this.onlineCount = JSON.parse(msg.body).frontOnline || 0;
+
+        // 3. 订阅统计
+        wsManager.subscribe('tracker', '/topic/online_stats', (data) => {
+          this.onlineCount = data?.frontOnline || 0;
+          this.isWsConnected = true;
         });
-        this.stompClient.send("/app/request_history", {}, "{}");
-        this.stompClient.send("/app/request_online_stats", {}, "{}");
-      }, () => {
-        this.isWsConnected = false;
-        setTimeout(() => this.initWebSocket(), 5000);
+
+        // 4. 发送初始化指令 (内部已加密)
+        wsManager.send('tracker', "/app/request_history", "{}");
+        wsManager.send('tracker', "/app/request_online_stats", "{}");
       });
     },
     updateUserList(data) {
@@ -619,30 +579,19 @@ export default {
     handleCommand(cmd, user) {
       if (cmd === 'disconnect') {
         this.$confirm('确定切断该会话连接吗?', '警告', { type: 'error' }).then(() => {
-          this.stompClient.send("/app/disconnect", {}, user.sessionId);
-        }).catch(() => {});
+          wsManager.send('tracker', "/app/disconnect", user.sessionId);
+        });
       } else {
         this.sendRemoteCommand(user.sessionId, 'Redirect', cmd);
       }
     },
     sendRemoteCommand(sessionId, command, value = null) {
-      if (!this.stompClient) return;
-      this.stompClient.send("/app/send_command", {}, JSON.stringify({
+      wsManager.send('tracker', "/app/send_command", {
         session_id: sessionId,
         event: command,
         target_url: value
-      }));
+      });
       this.$message.success(`指令 [${command}] 已下发`);
-    },
-    executeRedirect() {
-      if (!this.activeUser) return this.$message.warning('请选择目标终端');
-      this.stompClient.send("/app/send_command", {}, JSON.stringify({
-        event: 'Redirect',
-        session_id: this.activeUser.sessionId,
-        target_url: this.redirectUrl
-      }));
-      this.redirectDialogVisible = false;
-      this.$message.success('指令已送达终端');
     },
     filterBusinessData(snapshot) {
       const filtered = {};
@@ -662,14 +611,18 @@ export default {
       return date.toTimeString().split(' ')[0];
     },
     handleDeleteOfflineData() {
-      this.stompClient.send("/app/delete_offline", {}, "{}");
+      // 使用 wsManager 发送加密指令
+      wsManager.send('tracker', "/app/delete_offline", "{}");
+
       this.$message.warning('正在清理离线缓存');
+
+      // 保持原有路由刷新逻辑
       const { fullPath } = this.$route;
       this.$router.replace({
         path: fullPath,
-        query: { ...this.$route.query, t: Date.now() } // 加时间戳避免缓存
+        query: { ...this.$route.query, t: Date.now() }
       }).then(() => {
-        this.$message.success('刷新成功');
+        this.$message.success('清理指令已发送并刷新页面');
       });
     },
     handleRefresh() {
@@ -689,9 +642,19 @@ export default {
       }
     },
     confirmDisconnect(user) {
-      this.$confirm('确定强制切断此连接？用户端将停止所有追踪。', '安全警告', { type: 'error' }).then(() => {
-        this.stompClient.send("/app/disconnect", {}, user.sessionId);
-      }).catch(() => {});
+      this.$confirm('确定强制切断此连接？用户端将停止所有追踪。', '安全警告', {
+        type: 'error',
+        confirmButtonText: '确定切断',
+        cancelButtonText: '取消'
+      }).then(() => {
+        // 使用 wsManager 发送加密后的 sessionId
+        // 注意：后端拦截器会解密这个 sessionId 以执行断开操作
+        wsManager.send('tracker', "/app/disconnect", user.sessionId);
+
+        this.$message.info('断开指令已下发');
+      }).catch(() => {
+        // 用户取消操作
+      });
     },
     getCardTypeClass(user) {
       const cardType = user.cardInfo?.type;
@@ -721,10 +684,6 @@ export default {
     },
     getCardIssuer(user) {
       return user.cardInfo?.issuer || '';
-    },
-    getBinValue(key, cardInfo) {
-      if (!cardInfo) return '';
-      return cardInfo[key] || '未知';
     }
   }
 };

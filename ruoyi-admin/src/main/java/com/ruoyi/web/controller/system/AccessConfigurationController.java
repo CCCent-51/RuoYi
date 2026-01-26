@@ -2,6 +2,7 @@ package com.ruoyi.web.controller.system;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.annotation.RequiresLicense;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.Result;
 import com.ruoyi.system.domain.dto.AccessConfigAddDTO;
@@ -21,6 +22,7 @@ public class AccessConfigurationController {
     @Autowired
     private AccessConfigurationService accessConfigurationService;
 
+    @RequiresLicense
     @Log(title = "添加域名配置", businessType = BusinessType.INSERT)
     @RequestMapping("/addConfig")
     public Result<?> addConfig(@RequestBody AccessConfigAddDTO accessConfigAddDTO) {
@@ -32,6 +34,7 @@ public class AccessConfigurationController {
      * @param queryDTO 查询条件+分页参数
      * @return 分页结果
      */
+    @RequiresLicense
     @GetMapping("/listConfig")
     public Result<IPage<AccessConfigVO>> listConfig(AccessConfigQueryDTO queryDTO) {
         IPage<AccessConfigVO> pageResult = accessConfigurationService.listConfig(queryDTO);
@@ -43,6 +46,7 @@ public class AccessConfigurationController {
      * @param id 配置ID
      * @return 配置详情（含子表数据）
      */
+    @RequiresLicense
     @GetMapping("/getConfig/{id}")
     public Result<?> getConfig(@PathVariable Long id) {
         AccessConfigVO configVO = accessConfigurationService.getConfigById(id);
@@ -58,6 +62,7 @@ public class AccessConfigurationController {
      * @param addDTO 编辑DTO（复用新增DTO，含ID）
      * @return 操作结果
      */
+    @RequiresLicense
     @Log(title = "编辑域名配置", businessType = BusinessType.UPDATE)
     @PostMapping("/editConfig")
     public Result<?> editConfig(@Validated @RequestBody AccessConfigAddDTO addDTO) {
@@ -74,6 +79,7 @@ public class AccessConfigurationController {
      * @param id 配置ID
      * @return 操作结果
      */
+    @RequiresLicense
     @Log(title = "删除域名配置", businessType = BusinessType.DELETE)
     @PostMapping("/deleteConfig/{id}")
     public Result<?> deleteConfig(@PathVariable Long id) {
@@ -90,6 +96,7 @@ public class AccessConfigurationController {
      * @param batchDeleteDTO 批量删除DTO（含ID列表）
      * @return 操作结果
      */
+    @RequiresLicense
     @Log(title = "批量删除域名配置", businessType = BusinessType.DELETE)
     @PostMapping("/batchDeleteConfig")
     public Result<?> batchDeleteConfig(@Validated @RequestBody AccessConfigBatchDeleteDTO batchDeleteDTO) {
@@ -106,6 +113,7 @@ public class AccessConfigurationController {
      * @param statusDTO 状态更新DTO
      * @return 操作结果
      */
+    @RequiresLicense
     @Log(title = "更新域名配置状态（启用/禁用）", businessType = BusinessType.UPDATE)
     @PostMapping("/updateStatus")
     public Result<?> updateStatus(@Validated @RequestBody AccessConfigStatusDTO statusDTO) {

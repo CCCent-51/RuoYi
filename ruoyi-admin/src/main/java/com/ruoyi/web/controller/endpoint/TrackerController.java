@@ -207,7 +207,7 @@ public class TrackerController {
             redisCache.setCacheSet(RedisConstants.ACTIVE_SESSIONS_KEY, hashSet);
             handleOnlineStatsRequest();
             // 6. 广播给监控台
-            messagingTemplate.convertAndSend("/topic/updates", currentState.toString());
+            messagingTemplate.convertAndSend("/topic/updates", currentState);
         } catch (Exception e) {
             if (e instanceof ServiceException) {
                 ServiceException se = (ServiceException) e;
@@ -540,7 +540,7 @@ public class TrackerController {
             for (String key : keys) {
                 Object state = redisCache.getCacheObject(key);
                 if (state != null) {
-                    messagingTemplate.convertAndSend("/topic/updates", state.toString());
+                    messagingTemplate.convertAndSend("/topic/updates", state);
                 }
             }
         }

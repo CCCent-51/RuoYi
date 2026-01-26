@@ -105,7 +105,9 @@ const user = {
           removeToken()
           resolve()
         }).catch(error => {
-          reject(error)
+          commit('SET_TOKEN', '')
+          removeToken()
+          resolve()
         })
       })
     },

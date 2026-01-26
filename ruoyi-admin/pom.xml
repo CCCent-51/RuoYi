@@ -11,66 +11,56 @@
     <packaging>jar</packaging>
     <artifactId>ruoyi-admin</artifactId>
 
-    <description>
-        web服务入口
-    </description>
+    <description>web服务入口</description>
 
     <dependencies>
-
-        <!-- spring-boot-devtools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
-            <optional>true</optional> <!-- 表示依赖不会传递 -->
+            <optional>true</optional>
         </dependency>
 
-        <!-- swagger3-->
         <dependency>
             <groupId>io.springfox</groupId>
             <artifactId>springfox-boot-starter</artifactId>
         </dependency>
 
-        <!-- 防止进入swagger页面报类型转换错误，排除3.0.0中的引用，手动增加1.6.2版本 -->
         <dependency>
             <groupId>io.swagger</groupId>
             <artifactId>swagger-models</artifactId>
             <version>1.6.2</version>
         </dependency>
 
-        <!-- Mysql驱动包 -->
         <dependency>
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
         </dependency>
 
-        <!-- 核心模块-->
         <dependency>
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-framework</artifactId>
         </dependency>
 
-        <!-- 定时任务-->
         <dependency>
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-quartz</artifactId>
         </dependency>
 
-        <!-- ** aop切面日志 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
-            <version>2.5.15</version>
         </dependency>
 
-        <!-- 代码生成-->
         <dependency>
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-generator</artifactId>
         </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -85,7 +75,6 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-
     </dependencies>
 
     <build>
@@ -103,38 +92,21 @@
                         </goals>
                     </execution>
                 </executions>
-                <dependencies>
-                    <dependency>
-                        <groupId>com.guardsquare</groupId>
-                        <artifactId>proguard-base</artifactId>
-                        <version>7.3.2</version>
-                        <scope>runtime</scope>
-                    </dependency>
-                    <dependency>
-                        <groupId>com.guardsquare</groupId>
-                        <artifactId>proguard-core</artifactId>
-                        <version>9.0.8</version>
-                        <scope>runtime</scope>
-                    </dependency>
-                </dependencies>
                 <configuration>
                     <proguardVersion>7.3.2</proguardVersion>
                     <injar>classes</injar>
                     <outjar>${project.build.finalName}.jar</outjar>
                     <obfuscate>true</obfuscate>
                     <options>
-                        <option>-target 17</option>
-                        <option>-dontshrink</option>
+                        <option>-target 17</option> <option>-dontshrink</option>
                         <option>-dontoptimize</option>
                         <option>-ignorewarnings</option>
-                        <option>-dontnote</option>
+                        <option>-keep class com.ruoyi.web.core.config.** { *; }</option>
+                        <option>-keep class com.ruoyi.framework.websocket.** { *; }</option>
 
                         <option>-keepattributes Exceptions,InnerClasses,Signature,Deprecated,SourceFile,LineNumberTable,*Annotation*,EnclosingMethod</option>
-
                         <option>-keep public class com.ruoyi.RuoYiApplication { public static void main(java.lang.String[]); }</option>
-
                         <option>-keep class com.ruoyi.** { *; }</option>
-
                         <option>-keep class org.apache.** { *; }</option>
                         <option>-keep class com.alibaba.** { *; }</option>
                         <option>-keep class javax.** { *; }</option>
@@ -160,7 +132,7 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-                <version>2.5.15</version>
+                <version>2.7.18</version>
                 <executions>
                     <execution>
                         <goals>
@@ -194,7 +166,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
-                <version>3.1.0</version>
+                <version>3.4.0</version>
                 <configuration>
                     <failOnMissingWebXml>false</failOnMissingWebXml>
                     <warName>${project.artifactId}</warName>
@@ -202,5 +174,4 @@
             </plugin>
         </plugins>
     </build>
-
 </project>

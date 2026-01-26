@@ -3,6 +3,7 @@ package com.ruoyi.web.controller.license;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.pagehelper.PageHelper;
+import com.ruoyi.common.annotation.RequiresLicense;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.response.ActivationResponse;
@@ -34,6 +35,7 @@ public class LicenseController extends BaseController {
     @Autowired
     private EnvironmentFingerprintUtil environmentFingerprintUtil;
 
+    @RequiresLicense
     @PreAuthorize("@ss.hasPermi('system:license:list')")
     @GetMapping("/list")
     public TableDataInfo list(SysLicenseDTO sysLicenseDTO) {
@@ -52,6 +54,7 @@ public class LicenseController extends BaseController {
     /**
      * 后台手动生成激活码 (管理端调用)
      */
+    @RequiresLicense
     @PreAuthorize("@ss.hasPermi('system:license:generate')")
     @PostMapping("/generate")
     public R<String> generate(@RequestBody SysLicense sysLicense) {
@@ -69,8 +72,6 @@ public class LicenseController extends BaseController {
             return R.fail("生成失败：" + e.getMessage());
         }
     }
-
-    // File: com.ruoyi.web.controller.license.LicenseController.java
 
     @PostMapping("/activate")
     public R<String> activate(@RequestBody ActivationRequest request) {
@@ -220,6 +221,7 @@ public class LicenseController extends BaseController {
     /**
      * 删除激活码
      */
+    @RequiresLicense
     @PreAuthorize("@ss.hasPermi('system:license:remove')") // 建议增加 RuoYi 权限控制
     @DeleteMapping("/remove/{id}")
     public R<Void> remove(@PathVariable Long id) {
@@ -234,6 +236,7 @@ public class LicenseController extends BaseController {
     /**
      * 吊销激活码
      */
+    @RequiresLicense
     @PreAuthorize("@ss.hasPermi('system:license:revoke')") // 建议增加 RuoYi 权限控制
     @PutMapping("/revoke/{id}")
     public R<Void> revoke(@PathVariable Long id) {
@@ -245,6 +248,7 @@ public class LicenseController extends BaseController {
         }
     }
 
+    @RequiresLicense
     @PutMapping("/updateRemark")
     public R<Void> updateRemark(@RequestBody SysLicense sysLicense) {
         if (sysLicense.getId() == null) return R.fail("ID不能为空");
