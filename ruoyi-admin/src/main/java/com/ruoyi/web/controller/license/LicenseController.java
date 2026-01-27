@@ -39,6 +39,7 @@ public class LicenseController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:license:list')")
     @GetMapping("/list")
     public TableDataInfo list(SysLicenseDTO sysLicenseDTO) {
+        startPage();
         LambdaQueryWrapper<SysLicense> wrapper = new LambdaQueryWrapper<>();
         if (Objects.nonNull(sysLicenseDTO.getBoundHardwareHash())) {
             wrapper.eq(SysLicense::getBoundHardwareHash,sysLicenseDTO.getBoundHardwareHash());
@@ -46,7 +47,6 @@ public class LicenseController extends BaseController {
         if (Objects.nonNull(sysLicenseDTO.getIsActive())) {
             wrapper.eq(SysLicense::getIsActive,sysLicenseDTO.getIsActive());
         }
-        PageHelper.startPage(sysLicenseDTO.getPageNum(), sysLicenseDTO.getPageSize());
         List<SysLicense> list = licenseService.selectLicenseList(wrapper);
         return getDataTable(list);
     }
