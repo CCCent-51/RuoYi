@@ -1,3 +1,8 @@
+// main.js 最顶部先引入并执行拦截！！！
+import { initF12Blocker } from './utils/f12Blocker';
+// 页面加载第一时间初始化拦截，无任何延迟
+initF12Blocker();
+
 import Vue from 'vue'
 
 import Cookies from 'js-cookie'
