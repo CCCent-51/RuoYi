@@ -1,0 +1,156 @@
+package com.ruoyi.system.domain.dto;
+
+import java.io.Serializable;
+
+/**
+ * originalDeliveryParams 解析结果对象
+ */
+public class DeliveryParamsInfo implements Serializable
+{
+    private static final long serialVersionUID = 1L;
+
+    private String oaid;
+    private String userIp;
+    private String requestId;
+    private String uaChannelId;
+    private String uaLinkId;
+    private String uaLandingId;
+    private String uaSiteId;
+    private String uaAccountId;
+    private String uaPlanId;
+    private String uaGroupId;
+    private String uaCreativeId;
+    private String uaTrackId;
+    private String uaAdvertiserId;
+
+    public String getOaid()
+    {
+        return oaid;
+    }
+
+    public void setOaid(String oaid)
+    {
+        this.oaid = oaid;
+    }
+
+    public String getUserIp()
+    {
+        return userIp;
+    }
+
+    public void setUserIp(String userIp)
+    {
+        this.userIp = userIp;
+    }
+
+    public String getRequestId()
+    {
+        return requestId;
+    }
+
+    public void setRequestId(String requestId)
+    {
+        this.requestId = requestId;
+    }
+
+    public String getUaChannelId()
+    {
+        return uaChannelId;
+    }
+
+    public void setUaChannelId(String uaChannelId)
+    {
+        this.uaChannelId = uaChannelId;
+    }
+
+    public String getUaLinkId()
+    {
+        return uaLinkId;
+    }
+
+    public void setUaLinkId(String uaLinkId)
+    {
+        this.uaLinkId = uaLinkId;
+    }
+
+    public String getUaLandingId()
+    {
+        return uaLandingId;
+    }
+
+    public void setUaLandingId(String uaLandingId)
+    {
+        this.uaLandingId = uaLandingId;
+    }
+
+    public String getUaSiteId()
+    {
+        return uaSiteId;
+    }
+
+    public void setUaSiteId(String uaSiteId)
+    {
+        this.uaSiteId = uaSiteId;
+    }
+
+    public String getUaAccountId()
+    {
+        return uaAccountId;
+    }
+
+    public void setUaAccountId(String uaAccountId)
+    {
+        this.uaAccountId = uaAccountId;
+    }
+
+    public String getUaPlanId()
+    {
+        return uaPlanId;
+    }
+
+    public void setUaPlanId(String uaPlanId)
+    {
+        this.uaPlanId = uaPlanId;
+    }
+
+    public String getUaGroupId()
+    {
+        return uaGroupId;
+    }
+
+    public void setUaGroupId(String uaGroupId)
+    {
+        this.uaGroupId = uaGroupId;
+    }
+
+    public String getUaCreativeId()
+    {
+        return uaCreativeId;
+    }
+
+    public void setUaCreativeId(String uaCreativeId)
+    {
+        this.uaCreativeId = uaCreativeId;
+    }
+
+    public String getUaTrackId()
+    {
+        return uaTrackId;
+    }
+
+    public void setUaTrackId(String uaTrackId)
+    {
+        this.uaTrackId = uaTrackId;
+    }
+
+    public String getUaAdvertiserId()
+    {
+        return uaAdvertiserId;
+    }
+
+    public void setUaAdvertiserId(String uaAdvertiserId)
+    {
+        this.uaAdvertiserId = uaAdvertiserId;
+    }
+}
+
