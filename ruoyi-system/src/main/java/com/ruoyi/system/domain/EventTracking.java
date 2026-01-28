@@ -147,8 +147,8 @@ public class EventTracking extends BaseEntity
     @Excel(name = "广告主名称")
     private String adBrand;
 
-    /** 投放侧traceId：三方监测接口里的__TRACK_ID__值，字符串类型，最大长度4096字节 */
-    @Excel(name = "投放侧traceId")
+    /** 投放侧trackId：三方监测接口里的__TRACK_ID__值，字符串类型，最大长度4096字节 */
+    @Excel(name = "投放侧trackId")
     private String uaTrackId;
 
     /** 广告主id：三方监测接口里的__ADVERTISER_ID__值，字符串类型，最大长度255个字符 */
