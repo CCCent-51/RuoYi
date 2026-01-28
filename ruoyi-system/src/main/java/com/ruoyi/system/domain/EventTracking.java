@@ -191,10 +191,6 @@ public class EventTracking extends BaseEntity
     @Excel(name = "推广创意ID")
     private String uaCreativeId;
 
-    /** 创建时间戳，毫秒级Unix时间戳（由接口传入） */
-    @Excel(name = "创建时间戳(毫秒)")
-    private Long createTimeMilliUnix;
-    
     /** 写入DB的创建时间戳，毫秒级Unix时间戳（由服务写入） */
     @Excel(name = "写入DB时间戳(毫秒)")
     private Long dbCreateTimeMilliUnix;
@@ -639,16 +635,6 @@ public class EventTracking extends BaseEntity
         return uaCreativeId;
     }
 
-    public void setCreateTimeMilliUnix(Long createTimeMilliUnix)
-    {
-        this.createTimeMilliUnix = createTimeMilliUnix;
-    }
-
-    public Long getCreateTimeMilliUnix()
-    {
-        return createTimeMilliUnix;
-    }
-
     public void setDbCreateTimeMilliUnix(Long dbCreateTimeMilliUnix)
     {
         this.dbCreateTimeMilliUnix = dbCreateTimeMilliUnix;
@@ -706,7 +692,6 @@ public class EventTracking extends BaseEntity
             .append("uaPlanId", getUaPlanId())
             .append("uaGroupId", getUaGroupId())
             .append("uaCreativeId", getUaCreativeId())
-            .append("createTimeMilliUnix", getCreateTimeMilliUnix())
             .append("dbCreateTimeMilliUnix", getDbCreateTimeMilliUnix())
             .toString();
     }

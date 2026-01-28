@@ -146,7 +146,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
         }
 
         // 2. 查询该用户在埋点表中的事件列表
-        // 以毫秒为单位查询（event_tracking.create_time_milli_unix）
+        // 以毫秒为单位查询（event_tracking.event_time）
         Long startTimeMillis = (long) user.getLaunchSuccessTime() * 1000L - 5 * 1000L; // 启动成功时间 - 5秒
         Long endTimeMillis = (long) user.getLaunchSuccessTime() * 1000L + (long) config.getCalculateRangeSeconds() * 1000L;
 

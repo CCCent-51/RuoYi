@@ -49,7 +49,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="uaPlanId"              column="ua_plan_id"                />
         <result property="uaGroupId"             column="ua_group_id"               />
         <result property="uaCreativeId"          column="ua_creative_id"            />
-        <result property="createTimeMilliUnix"        column="create_time_milli_unix"          />
         <result property="dbCreateTimeMilliUnix"      column="db_create_time_milli_unix"       />
     </resultMap>
 
@@ -59,7 +58,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                city_id, country_id, user_type, request_id, event_type, event_time, ad_config_id, ad_type,
                adn_id, adn_app_id, adn_ad_slot_id, error_code, msg, ecpm_fen, convert_type, ad_button,
                ad_brand, ua_track_id, ua_advertiser_id, source_bundle, ua_channel_id, ua_link_id, ua_landing_id, ua_site_id,
-               ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, create_time_milli_unix, db_create_time_milli_unix
+               ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, db_create_time_milli_unix
         from event_tracking
     </sql>
 
@@ -88,9 +87,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             </if>
             <if test="uaLinkId != null and uaLinkId != ''">
                 AND ua_link_id = #{uaLinkId}
-            </if>
-            <if test="createTimeMilliUnix != null">
-                AND create_time_milli_unix = #{createTimeMilliUnix}
             </if>
         </where>
     </select>
@@ -141,7 +137,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="uaPlanId != null and uaPlanId != ''">ua_plan_id,</if>
             <if test="uaGroupId != null and uaGroupId != ''">ua_group_id,</if>
             <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id,</if>
-            <if test="createTimeMilliUnix != null">create_time_milli_unix,</if>
             <if test="dbCreateTimeMilliUnix != null">db_create_time_milli_unix,</if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
@@ -188,7 +183,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="uaPlanId != null and uaPlanId != ''">#{uaPlanId},</if>
             <if test="uaGroupId != null and uaGroupId != ''">#{uaGroupId},</if>
             <if test="uaCreativeId != null and uaCreativeId != ''">#{uaCreativeId},</if>
-            <if test="createTimeMilliUnix != null">#{createTimeMilliUnix},</if>
             <if test="dbCreateTimeMilliUnix != null">#{dbCreateTimeMilliUnix},</if>
         </trim>
     </insert>
@@ -200,7 +194,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         city_id, country_id, user_type, request_id, event_type, event_time, ad_config_id, ad_type,
         adn_id, adn_app_id, adn_ad_slot_id, error_code, msg, ecpm_fen, convert_type, ad_button,
         ad_brand, ua_track_id, ua_advertiser_id, source_bundle, ua_channel_id, ua_link_id, ua_landing_id,
-        ua_site_id, ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, create_time_milli_unix, db_create_time_milli_unix)
+        ua_site_id, ua_account_id, ua_plan_id, ua_group_id, ua_creative_id, db_create_time_milli_unix)
         values
         <foreach collection="list" item="item" separator=",">
             (
@@ -247,7 +241,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 #{item.uaPlanId,jdbcType=VARCHAR},
                 #{item.uaGroupId,jdbcType=VARCHAR},
                 #{item.uaCreativeId,jdbcType=VARCHAR},
-                #{item.createTimeMilliUnix,jdbcType=BIGINT},
                 #{item.dbCreateTimeMilliUnix,jdbcType=BIGINT}
             )
         </foreach>
@@ -299,7 +292,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="uaPlanId != null and uaPlanId != ''">ua_plan_id = #{uaPlanId},</if>
             <if test="uaGroupId != null and uaGroupId != ''">ua_group_id = #{uaGroupId},</if>
             <if test="uaCreativeId != null and uaCreativeId != ''">ua_creative_id = #{uaCreativeId},</if>
-            <if test="createTimeMilliUnix != null">create_time_milli_unix = #{createTimeMilliUnix},</if>
             <if test="dbCreateTimeMilliUnix != null">db_create_time_milli_unix = #{dbCreateTimeMilliUnix},</if>
         </trim>
         where id = #{id}
@@ -321,8 +313,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectEventTrackingVo"/>
         where device_id = #{deviceId}
           and ua_link_id = #{uaLinkId}
-          and create_time_milli_unix >= #{startTimeMillis}
-          and create_time_milli_unix &lt;= #{endTimeMillis}
+          and event_time >= #{startTimeMillis}
+          and event_time &lt;= #{endTimeMillis}
           <if test="eventTypes != null and eventTypes.size() &gt; 0">
             and event_type in
             <foreach item="type" collection="eventTypes" open="(" separator="," close=")">

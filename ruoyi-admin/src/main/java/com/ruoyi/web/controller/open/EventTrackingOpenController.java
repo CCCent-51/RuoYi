@@ -273,13 +273,13 @@ public class EventTrackingOpenController extends BaseController
         et.setConvertType(parseInteger(m.get("convertType"), "convertType", idx));
         et.setAdButton(parseInteger(m.get("adButton"), "adButton", idx));
 
-        // createTimeMilliUnix: 前端传入（毫秒），如果不存在则使用当前时间
-        Long createTime = parseLong(m.get("createTimeMilliUnix"), "createTimeMilliUnix", idx);
-        if (createTime == null)
+        // eventTime: 前端传入（毫秒），如果不存在则使用当前时间
+        Long eventTime = parseLong(m.get("eventTime"), "eventTime", idx);
+        if (eventTime == null)
         {
-            createTime = System.currentTimeMillis();
+            eventTime = System.currentTimeMillis();
         }
-        et.setCreateTimeMilliUnix(createTime);
+        et.setEventTime(eventTime);
 
         return et;
     }
@@ -293,11 +293,6 @@ public class EventTrackingOpenController extends BaseController
 
     
 
-    private Integer parseInteger(String s)
-    {
-        // kept for compatibility; prefer overload with field/idx
-        return parseInteger(s, "unknown", -1);
-    }
 
     private Integer parseInteger(String s, String field, int idx)
     {
@@ -332,11 +327,7 @@ public class EventTrackingOpenController extends BaseController
         }
     }
 
-    private Long parseLong(String s)
-    {
-        // kept for compatibility; prefer overload with field/idx
-        return parseLong(s, "unknown", -1);
-    }
+    // 注意：仅保留带 field/idx 的 parse 方法，避免出现“未使用方法”的告警，且便于定位具体字段/记录索引的异常日志。
 }
 
 
