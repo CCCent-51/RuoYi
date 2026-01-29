@@ -102,19 +102,18 @@ public class SysConfigServiceImpl implements ISysConfigService
             return result;
         }
 
-        // 打印入口日志
-        log.info("批量查询参数配置，参数数量: {}, keys: {}", configKeys.size(), configKeys);
+        // 打印入口日志（只打数量，避免日志过大）
+        log.info("批量查询参数配置，参数数量: {}", configKeys.size());
 
-        // 校验参数数量
-        if (configKeys.size() > 100)
+        // 入参限制：最多支持 20 个 key，防止一次请求过大拖垮系统
+        if (configKeys.size() > 20)
         {
-            log.error("批量查询参数配置失败，参数数量超过100个，实际数量: {}", configKeys.size());
+            log.error("批量查询参数配置失败，参数数量超过20个，实际数量: {}", configKeys.size());
             return result;
         }
 
-        // 批量分页查询，每次20条
-        final int BATCH_SIZE = 20;
-        List<String> filteredKeys = new ArrayList<>();
+        // 过滤空 key
+        List<String> filteredKeys = new ArrayList<>(configKeys.size());
         for (String key : configKeys)
         {
             if (StringUtils.isNotEmpty(key))
@@ -123,23 +122,79 @@ public class SysConfigServiceImpl implements ISysConfigService
             }
         }
 
-        for (int i = 0; i < filteredKeys.size(); i += BATCH_SIZE)
+        if (filteredKeys.isEmpty())
         {
-            int endIndex = Math.min(i + BATCH_SIZE, filteredKeys.size());
-            List<String> batchKeys = filteredKeys.subList(i, endIndex);
+            return result;
+        }
 
+        // 构造 Redis 缓存 key 列表，并一次性批量查询缓存（减少网络 IO）
+        List<String> cacheKeyList = new ArrayList<>(filteredKeys.size());
+        for (String key : filteredKeys)
+        {
+            cacheKeyList.add(getCacheKey(key));
+        }
+
+        List<String> cacheValues = redisCache.getCacheObjects(cacheKeyList);
+
+        // 一次性先从缓存结果中判断命中与否，收集未命中的 key
+        List<String> missKeys = new ArrayList<>(filteredKeys.size());
+        for (int i = 0; i < filteredKeys.size(); i++)
+        {
+            String configKey = filteredKeys.get(i);
+            String cacheValue = cacheValues != null && i < cacheValues.size() ? Convert.toStr(cacheValues.get(i)) : null;
+
+            if (StringUtils.isNotEmpty(cacheValue))
+            {
+                // 缓存命中
+                result.put(configKey, cacheValue);
+            }
+            else
+            {
+                // 缓存未命中，记录下来后续统一查 DB
+                missKeys.add(configKey);
+            }
+        }
+
+        // 如果全部命中缓存，则无需访问数据库
+        if (missKeys.isEmpty())
+        {
+            return result;
+        }
+
+        try
+        {
+            // 对未命中的 key 进行一次性数据库批量查询
+            List<SysConfig> configs = configMapper.selectConfigByKeys(missKeys);
+
+            // 批量构造需要写入缓存的 key-value 映射
+            Map<String, String> cacheToUpdate = new HashMap<>(configs.size());
+
+            for (SysConfig config : configs)
+            {
+                String key = config.getConfigKey();
+                String value = config.getConfigValue();
+
+                // 回写返回结果
+                result.put(key, value);
+
+                // 收集需要回填缓存的数据
+                cacheToUpdate.put(getCacheKey(key), value);
+            }
+
+            // 批量回填缓存，后续请求可直接走缓存
             try
             {
-                List<SysConfig> configs = configMapper.selectConfigByKeys(batchKeys);
-                for (SysConfig config : configs)
-                {
-                    result.put(config.getConfigKey(), config.getConfigValue());
-                }
+                redisCache.setCacheObjects(cacheToUpdate);
             }
             catch (Exception e)
             {
-                log.error("批量查询参数配置异常，批次: {}-{}, keys: {}", i, endIndex, batchKeys, e);
+                // 更新缓存失败不影响主流程，打日志即可
+                log.warn("批量查询参数配置时批量更新缓存失败", e);
             }
+        }
+        catch (Exception e)
+        {
+            log.error("批量查询参数配置异常", e);
         }
 
         return result;

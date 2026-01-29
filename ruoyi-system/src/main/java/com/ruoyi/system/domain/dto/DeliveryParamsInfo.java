@@ -22,6 +22,9 @@ public class DeliveryParamsInfo implements Serializable
     private String uaCreativeId;
     private String uaTrackId;
     private String uaAdvertiserId;
+    // 是否白名单用户，true表示白名单，null和false表示非白名单用户
+    private Boolean isW;
+    
 
     public String getOaid()
     {
@@ -151,6 +154,16 @@ public class DeliveryParamsInfo implements Serializable
     public void setUaAdvertiserId(String uaAdvertiserId)
     {
         this.uaAdvertiserId = uaAdvertiserId;
+    }
+
+    // 生成isW的get和set方法
+
+    public Boolean getIsW() {
+        return isW;
+    }
+
+    public void setIsW(Boolean isW) {
+        this.isW = isW;
     }
 }
 

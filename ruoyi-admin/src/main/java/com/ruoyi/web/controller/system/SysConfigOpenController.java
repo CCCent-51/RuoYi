@@ -43,6 +43,12 @@ public class SysConfigOpenController extends BaseController
     @GetMapping("/batchQuery")
     public R<Map<String, String>> batchQuery(@RequestParam List<String> configKeys)
     {
+        // 入参兜底校验：最多支持 20 个 key，避免恶意或误用导致压力过大
+        if (configKeys != null && configKeys.size() > 20)
+        {
+            return R.fail(OpenWebStatus.ERROR.getCode(), "参数数量最多支持20个");
+        }
+
         Map<String, String> result = configService.selectConfigByKeys(configKeys);
         return OpenWebStatus.SUCCESS.buildSuccess(result);
     }

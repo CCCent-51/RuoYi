@@ -109,6 +109,36 @@ public class RedisCache
     }
 
     /**
+     * 批量缓存基本的对象，使用 Redis MSET 减少网络开销
+     *
+     * @param dataMap key-value 映射
+     */
+    public <T> void setCacheObjects(final Map<String, T> dataMap)
+    {
+        if (dataMap == null || dataMap.isEmpty())
+        {
+            return;
+        }
+        redisTemplate.opsForValue().multiSet(dataMap);
+    }
+
+    /**
+     * 批量获取缓存的基本对象。
+     *
+     * @param keys 缓存键值集合
+     * @return 按顺序对应的缓存数据列表
+     */
+    public <T> List<T> getCacheObjects(final Collection<String> keys)
+    {
+        if (keys == null || keys.isEmpty())
+        {
+            return null;
+        }
+        ValueOperations<String, T> operation = redisTemplate.opsForValue();
+        return operation.multiGet(keys);
+    }
+
+    /**
      * 删除单个对象
      *
      * @param key
