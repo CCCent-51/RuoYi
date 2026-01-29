@@ -1,12 +1,11 @@
 package com.ruoyi.system.util;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.system.domain.dto.DeliveryParamsInfo;
 
 /**
@@ -20,18 +19,40 @@ public final class DeliveryParamsParseUtils
     {
     }
 
+
     /**
-     * 解析 originalDeliveryParams 字符串，未 URL 解码，遇到异常返回字段均为 null 的对象
+     * 将Json字符串格式的params反序列化为DeliveryParamsInfo对象
+     * @param params
+     * @return
      */
     public static DeliveryParamsInfo parse(String params)
     {
-        DeliveryParamsInfo info = new DeliveryParamsInfo();
         if (StringUtils.isBlank(params))
         {
-            return info;
+            return null;
+        }
+        try
+        {
+            return JSONObject.parseObject(params, DeliveryParamsInfo.class);
+        }
+        catch (Exception ex)
+        {
+            log.error("DeliveryParamsParseUtils.parse# Json解析异常 raw={} msg={}", abbreviate(params), ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 解析 originalDeliveryParams 字符串，未 URL 解码，遇到异常返回字段均为 null 的对象
+     */
+    public static DeliveryParamsInfo parseByOld(String params)
+    {
+        if (StringUtils.isBlank(params))
+        {
+            return null;
         }
 
-        Map<String, String> kvMap = new HashMap<>();
+        java.util.Map<String, String> kvMap = new java.util.HashMap<>();
         try
         {
             String[] pairs = params.split("&");
@@ -59,9 +80,10 @@ public final class DeliveryParamsParseUtils
         catch (Exception ex)
         {
             log.error("DeliveryParamsParseUtils.parse# 解析异常 raw={} msg={}", abbreviate(params), ex.getMessage());
-            return info;
+            return null;
         }
 
+        DeliveryParamsInfo info = new DeliveryParamsInfo();
         info.setOaid(kvMap.get("oaid"));
         info.setUserIp(kvMap.get("ip"));
         info.setRequestId(kvMap.get("request_id"));

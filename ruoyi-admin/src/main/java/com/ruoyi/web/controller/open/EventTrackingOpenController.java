@@ -82,6 +82,7 @@ public class EventTrackingOpenController extends BaseController
 
         // 2. 解析投放参数（不解码）；解析不到时字段均为 null
         DeliveryParamsInfo deliveryParams = DeliveryParamsParseUtils.parse(request.getOriginalDeliveryParams());
+        deliveryParams = deliveryParams == null ? new DeliveryParamsInfo() : deliveryParams;
         String parsedUaLinkId = trimToNull(deliveryParams.getUaLinkId());
         String parsedUaGroupId = trimToNull(deliveryParams.getUaGroupId());
         boolean enableStatistics = parsedUaLinkId != null && parsedUaGroupId != null;
