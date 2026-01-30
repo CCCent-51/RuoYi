@@ -115,7 +115,7 @@ public class QuickAppUserConfigOpenController extends BaseController
             nativeSlotConfig.setSlotOrderList(slotOrderList);
 
             SlotConfig slotConfig = new SlotConfig();
-            slotConfig.setNative(nativeSlotConfig);
+            slotConfig.setNativeConfig(nativeSlotConfig);
 
             // 6. 构建processedConfig
             ProcessedConfig processedConfig = new ProcessedConfig();

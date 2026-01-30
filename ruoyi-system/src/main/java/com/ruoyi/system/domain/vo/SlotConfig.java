@@ -18,15 +18,14 @@ public class SlotConfig implements Serializable
 
     /** 原生广告配置 */
     @ApiModelProperty("原生广告配置")
-    @JSONField(name = "native")
     private NativeSlotConfig nativeConfig;
 
-    public NativeSlotConfig getNative()
+    public NativeSlotConfig getNativeConfig()
     {
         return nativeConfig;
     }
 
-    public void setNative(NativeSlotConfig nativeConfig)
+    public void setNativeConfig(NativeSlotConfig nativeConfig)
     {
         this.nativeConfig = nativeConfig;
     }
