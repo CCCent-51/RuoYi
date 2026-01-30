@@ -2,6 +2,7 @@ package com.ruoyi.system.service;
 
 import java.util.List;
 import com.ruoyi.system.domain.AdOrderConfig;
+import com.ruoyi.system.domain.vo.AdSlotOrderVO;
 
 /**
  * 广告顺序配置Service接口
@@ -72,5 +73,18 @@ public interface IAdOrderConfigService
      * @return 结果
      */
     int deleteAdOrderConfigById(Long id);
+
+    /**
+     * C端查询广告顺序集成信息
+     *
+     * 说明：
+     *  - 内部会自动选择ID最小的有效配置，并基于该配置下的层级与广告位信息
+     *    生成已排好序的广告位列表。
+     *  - 为保证性能，结果会缓存在本地（Caffeine），TTL约3分钟自动刷新。
+     *  - 遵循“尽力返回”的原则，个别异常数据会被跳过，不影响整体返回。
+     *
+     * @return 已排好序的广告位配置顺序列表（可能为空列表，但不为null）
+     */
+    List<AdSlotOrderVO> getClientAdSlotOrderList();
 }
 

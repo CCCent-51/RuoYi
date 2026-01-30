@@ -3,7 +3,9 @@ package com.ruoyi.system.service.impl;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.ruoyi.system.cache.AdSlotOrderCache;
 import com.ruoyi.system.domain.AdOrderConfig;
+import com.ruoyi.system.domain.vo.AdSlotOrderVO;
 import com.ruoyi.system.mapper.AdOrderConfigMapper;
 import com.ruoyi.system.mapper.AdLevelMapper;
 import com.ruoyi.system.service.IAdOrderConfigService;
@@ -22,6 +24,9 @@ public class AdOrderConfigServiceImpl implements IAdOrderConfigService
 
     @Autowired
     private AdLevelMapper adLevelMapper;
+
+    @Autowired
+    private AdSlotOrderCache adSlotOrderCache;
 
     /**
      * 查询广告顺序配置
@@ -126,6 +131,18 @@ public class AdOrderConfigServiceImpl implements IAdOrderConfigService
         adLevelMapper.deleteAdLevelByConfigId(id);
         // 再删除配置
         return adOrderConfigMapper.deleteAdOrderConfigById(id);
+    }
+
+    /**
+     * C端查询广告顺序集成信息（带本地缓存）
+     *
+     * @return 已排好序的广告位配置顺序列表（可能为空列表，但不为null）
+     */
+    @Override
+    public List<AdSlotOrderVO> getClientAdSlotOrderList()
+    {
+        // 业务逻辑封装在 AdSlotOrderCache 中，服务层只负责调度
+        return adSlotOrderCache.getDefault();
     }
 }
 
