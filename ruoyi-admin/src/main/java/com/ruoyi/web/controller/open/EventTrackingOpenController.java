@@ -65,7 +65,7 @@ public class EventTrackingOpenController extends BaseController
     @Autowired
     private ILinkConfigService linkConfigService;
 
-    @ApiOperation("批量写入埋点数据（最多10条）")
+    @ApiOperation(value = "批量写入埋点数据（最多10条）", notes = "提供批量写入埋点数据的接口，单次最多支持10条记录。前端入参字段与数据库字段保持一致，使用驼峰命名，所有入参类型为字符串，服务端做类型转换。不允许前端传入 id 和 dbCreateTimeMilliUnix，其中 dbCreateTimeMilliUnix 由服务端实时生成。")
     @PostMapping("/tracking/batch")
     public R<?> batchInsert(@RequestBody EventTrackingBatchRequest request)
     {
