@@ -22,6 +22,9 @@ public class AdSlotOrderVO implements Serializable
 {
     private static final long serialVersionUID = 1L;
 
+    /** 广告位主键ID（ad_slot.ad_slot_id） */
+    private Long id;
+
     /** 广告位ID（ad_slot.adn_slot_id） */
     private String slotId;
 
@@ -33,6 +36,16 @@ public class AdSlotOrderVO implements Serializable
 
     /** 底价（单位分），托管类型有值，bidding 类型为0 */
     private Long priceFen;
+
+    public Long getId()
+    {
+        return id;
+    }
+
+    public void setId(Long id)
+    {
+        this.id = id;
+    }
 
     public String getSlotId()
     {

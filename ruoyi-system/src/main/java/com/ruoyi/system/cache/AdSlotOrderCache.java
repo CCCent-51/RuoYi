@@ -383,6 +383,7 @@ public class AdSlotOrderCache
         }
 
         AdSlotOrderVO vo = new AdSlotOrderVO();
+        vo.setId(slot.getAdSlotId());
         vo.setSlotId(slot.getAdnSlotId());
 
         // showType：当前业务为随机 50/50
