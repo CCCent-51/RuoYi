@@ -33,7 +33,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 AND config_name like concat('%', #{configName}, '%')
             </if>
         </where>
-        order by create_time desc
+        order by id desc
     </select>
 
     <select id="selectMinIdConfig" resultMap="AdOrderConfigResult">

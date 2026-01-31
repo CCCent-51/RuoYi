@@ -39,7 +39,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 AND link_config_id = #{linkConfigId}
             </if>
         </where>
-        order by update_time_unix desc
+        order by link_config_id desc
     </select>
 
     <select id="selectMinIdConfig" resultMap="LinkConfigResult">

@@ -36,7 +36,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 AND link_id = #{linkId}
             </if>
         </where>
-        order by update_time_unix desc
+        order by id desc
     </select>
 
     <select id="selectLaunchLinkByLinkId" parameterType="String" resultMap="LaunchLinkResult">

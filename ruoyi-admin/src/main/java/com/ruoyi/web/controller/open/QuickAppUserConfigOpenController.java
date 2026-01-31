@@ -377,7 +377,7 @@ public class QuickAppUserConfigOpenController extends BaseController
     {
         if (StringUtils.isEmpty(sourceBundle))
         {
-            return false; // 包名为空，不在屏蔽列表中
+            return true; // 包名为空，则认为在屏蔽列表中，需要屏蔽
         }
 
         // 获取屏蔽包名列表配置
