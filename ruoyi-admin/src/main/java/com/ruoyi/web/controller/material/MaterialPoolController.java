@@ -122,12 +122,12 @@ public class MaterialPoolController extends BaseController
     {
         try
         {
-            // 验证文件类型：只支持jpg、png、gif
-            String[] allowedExtensions = { "jpg", "jpeg", "png", "gif" };
+            // 验证文件类型：只支持jpg、png、gif、webp
+            String[] allowedExtensions = { "jpg", "jpeg", "png", "gif", "webp" };
             String extension = FileUploadUtils.getExtension(file);
             if (!Arrays.asList(allowedExtensions).contains(extension.toLowerCase()))
             {
-                return AjaxResult.error("只支持上传jpg/png/gif文件");
+                return AjaxResult.error("只支持上传jpg/png/gif/webp文件");
             }
 
             // 验证文件大小（2MB = 2097152字节）

@@ -162,9 +162,9 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
             customRequest={handleUpload}
             beforeUpload={(file) => {
               // 验证文件类型
-              const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'].includes(file.type);
+              const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
               if (!isValidType) {
-                message.error('只能上传jpg/png/gif文件');
+                message.error('只能上传jpg/png/gif/webp文件');
                 return false;
               }
               // 验证文件大小（2MB）
@@ -188,7 +188,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
             {fileList.length < 1 && <PlusOutlined />}
           </Upload>
           <div style={{ color: '#999', fontSize: '12px', marginTop: '8px' }}>
-            只能上传jpg/png/gif文件,且不超过2MB
+            只能上传jpg/png/gif/webp文件,且不超过2MB
           </div>
         </Form.Item>
         <ProFormTextArea
