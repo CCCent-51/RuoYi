@@ -33,7 +33,7 @@ import com.ruoyi.system.mapper.AdSlotMapper;
  * 本地缓存：C端广告位顺序列表
  *
  * key：目前约定为 "default"
- * value：已排好序的广告位顺序列表
+ * value：广告位顺序快照（不包含随机与排序结果）
  *
  * 缓存策略：
  *  - refreshAfterWrite：3分钟（访问到期后异步刷新）
@@ -53,7 +53,9 @@ public class AdSlotOrderCache
 
     private static final String DEFAULT_KEY = "default";
 
-    private final LoadingCache<String, List<AdSlotOrderVO>> cache;
+    private static final int FORCE_FULL_SCREEN_TOP_N = 5;
+
+    private final LoadingCache<String, DefaultSnapshot> cache;
 
     @Autowired
     private AdOrderConfigMapper adOrderConfigMapper;
@@ -82,7 +84,8 @@ public class AdSlotOrderCache
     {
         try
         {
-            return cache.get(DEFAULT_KEY);
+            DefaultSnapshot snapshot = cache.get(DEFAULT_KEY);
+            return buildVoListFromSnapshot(snapshot);
         }
         catch (Exception e)
         {
@@ -110,45 +113,42 @@ public class AdSlotOrderCache
     /**
      * 加载指定 key 的数据（给 Caffeine 使用）
      */
-    private List<AdSlotOrderVO> loadByKey(String key)
+    private DefaultSnapshot loadByKey(String key)
     {
         // 目前只有 default 一种 key，如后续扩展可按 key 进行分支
         if (!DEFAULT_KEY.equals(key))
         {
-            log.warn("AdSlotOrderCache.loadByKey# 收到未知的缓存key={}，返回空列表", key);
-            return Collections.emptyList();
+            log.warn("AdSlotOrderCache.loadByKey# 收到未知的缓存key={}，返回空快照", key);
+            return DefaultSnapshot.empty();
         }
         return buildDefaultAdSlotOrderSafely();
     }
 
     /**
-     * 构建默认广告位顺序（带总异常保护）
+     * 构建默认广告位顺序快照（带总异常保护）
      */
-    private List<AdSlotOrderVO> buildDefaultAdSlotOrderSafely()
+    private DefaultSnapshot buildDefaultAdSlotOrderSafely()
     {
         try
         {
-            return buildDefaultAdSlotOrderInternal();
+            return buildDefaultSnapshotInternal();
         }
         catch (Exception e)
         {
-            log.error("AdSlotOrderCache.buildDefaultAdSlotOrderSafely# 构建默认广告位顺序异常 msg={}", e.getMessage(), e);
-            return Collections.emptyList();
+            log.error("AdSlotOrderCache.buildDefaultAdSlotOrderSafely# 构建默认广告位顺序快照异常 msg={}", e.getMessage(), e);
+            return DefaultSnapshot.empty();
         }
     }
 
     /**
-     * 核心构建逻辑：
+     * 构建默认快照（不含随机逻辑）
      * 1. 选择 id 最小的有效配置
      * 2. 查询该配置下所有有效 level（按 level_order 升序）
-     * 3. 解析每个 level 的广告位ID并随机打乱
-     * 4. 按层级轮询组合得到广告位ID有序列表
-     * 5. 批量查询 ad_slot 详情并组装返回 VO 列表
+     * 3. 解析每个 level 的广告位ID（不 shuffle）
+     * 4. 批量查询 ad_slot 详情并构建 slotMap
      */
-    private List<AdSlotOrderVO> buildDefaultAdSlotOrderInternal()
+    private DefaultSnapshot buildDefaultSnapshotInternal()
     {
-        List<AdSlotOrderVO> result = new ArrayList<>();
-
         // 1. 选择 ID 最小的有效配置
         AdOrderConfig config = null;
         try
@@ -157,13 +157,13 @@ public class AdSlotOrderCache
         }
         catch (Exception e)
         {
-            log.error("AdSlotOrderCache.buildDefaultAdSlotOrderInternal# 查询最小ID有效配置异常 msg={}", e.getMessage(), e);
+            log.error("AdSlotOrderCache.buildDefaultSnapshotInternal# 查询最小ID有效配置异常 msg={}", e.getMessage(), e);
         }
 
         if (config == null || config.getId() == null)
         {
-            log.warn("AdSlotOrderCache.buildDefaultAdSlotOrderInternal# 未找到有效的广告顺序配置");
-            return result;
+            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 未找到有效的广告顺序配置");
+            return DefaultSnapshot.empty();
         }
 
         Long configId = config.getId();
@@ -176,19 +176,21 @@ public class AdSlotOrderCache
         }
         catch (Exception e)
         {
-            log.error("AdSlotOrderCache.buildDefaultAdSlotOrderInternal# 查询配置下广告层级异常 configId={} msg={}", configId, e.getMessage(), e);
-            return result;
+            log.error("AdSlotOrderCache.buildDefaultSnapshotInternal# 查询配置下广告层级异常 configId={} msg={}", configId, e.getMessage(), e);
+            return DefaultSnapshot.empty();
         }
 
         if (levelList == null || levelList.isEmpty())
         {
-            log.warn("AdSlotOrderCache.buildDefaultAdSlotOrderInternal# 配置id={} 未找到有效的广告层级", configId);
-            return result;
+            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 配置id={} 未找到有效的广告层级", configId);
+            return DefaultSnapshot.empty();
         }
 
-        // 3. 按层级解析广告位ID并随机打乱
+        // 3. 按层级解析广告位ID（不 shuffle）
         List<List<Long>> levelSlotIdList = new ArrayList<>();
+        Set<Long> uniqueSlotIds = new HashSet<>();
         int validLevelCount = 0;
+
         for (AdLevel level : levelList)
         {
             if (level == null)
@@ -198,31 +200,148 @@ public class AdSlotOrderCache
             List<Long> parsedIds = parseAdSlotIds(level, configId);
             if (parsedIds.isEmpty())
             {
-                // 该层级没有有效广告位，跳过
                 continue;
             }
-            // 随机打乱本层级顺序
-            Collections.shuffle(parsedIds);
+
             levelSlotIdList.add(parsedIds);
             validLevelCount++;
+            uniqueSlotIds.addAll(parsedIds);
         }
 
-        if (validLevelCount == 0 || levelSlotIdList.isEmpty())
+        if (validLevelCount == 0 || levelSlotIdList.isEmpty() || uniqueSlotIds.isEmpty())
         {
-            log.warn("AdSlotOrderCache.buildDefaultAdSlotOrderInternal# 配置id={} 的所有层级广告位ID均不可用", configId);
-            return result;
+            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 配置id={} 的所有层级广告位ID均不可用", configId);
+            return DefaultSnapshot.empty();
         }
 
-        // 4. 按层级轮询组合广告位ID有序列表
-        List<Long> orderedSlotIds = buildOrderedSlotIdList(levelSlotIdList);
+        // 4. 批量查询广告位详情并构建 slotMap
+        Map<Long, AdSlot> slotMap = querySlotMapBySlotIds(uniqueSlotIds);
+        if (slotMap.isEmpty())
+        {
+            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 批量查询广告位详情结果为空 configId={}", configId);
+            return DefaultSnapshot.empty();
+        }
+
+        return new DefaultSnapshot(configId, levelSlotIdList, slotMap);
+    }
+
+    private Map<Long, AdSlot> querySlotMapBySlotIds(Set<Long> uniqueIds)
+    {
+        if (uniqueIds == null || uniqueIds.isEmpty())
+        {
+            return Collections.emptyMap();
+        }
+
+        String joinedIds = uniqueIds.stream()
+            .map(String::valueOf)
+            .collect(Collectors.joining(","));
+
+        List<AdSlot> slots;
+        try
+        {
+            AdSlot param = new AdSlot();
+            param.setAdSlotIds(joinedIds);
+            slots = adSlotMapper.selectAdSlotList(param);
+        }
+        catch (Exception e)
+        {
+            log.error("AdSlotOrderCache.querySlotMapBySlotIds# 批量查询广告位详情异常 msg={}", e.getMessage(), e);
+            return Collections.emptyMap();
+        }
+
+        if (slots == null || slots.isEmpty())
+        {
+            return Collections.emptyMap();
+        }
+
+        Map<Long, AdSlot> slotMap = new HashMap<>(slots.size());
+        for (AdSlot slot : slots)
+        {
+            if (slot != null && slot.getAdSlotId() != null)
+            {
+                slotMap.put(slot.getAdSlotId(), slot);
+            }
+        }
+
+        return slotMap;
+    }
+
+    private List<AdSlotOrderVO> buildVoListFromSnapshot(DefaultSnapshot snapshot)
+    {
+        if (snapshot == null || snapshot.isEmpty())
+        {
+            return Collections.emptyList();
+        }
+
+        // 1) 每层复制并 shuffle，避免污染缓存
+        List<List<Long>> shuffledLevelSlotIdList = new ArrayList<>();
+        for (List<Long> lvl : snapshot.getLevelSlotIdList())
+        {
+            if (lvl == null || lvl.isEmpty())
+            {
+                continue;
+            }
+            List<Long> copied = new ArrayList<>(lvl);
+            Collections.shuffle(copied);
+            shuffledLevelSlotIdList.add(copied);
+        }
+
+        if (shuffledLevelSlotIdList.isEmpty())
+        {
+            log.warn("AdSlotOrderCache.buildVoListFromSnapshot# 快照configId={} 层级广告位列表为空", snapshot.getConfigId());
+            return Collections.emptyList();
+        }
+
+        // 2) 轮询生成顺序
+        List<Long> orderedSlotIds = buildOrderedSlotIdList(shuffledLevelSlotIdList);
         if (orderedSlotIds.isEmpty())
         {
-            log.warn("AdSlotOrderCache.buildDefaultAdSlotOrderInternal# 配置id={} 轮询后广告位ID列表为空", configId);
-            return result;
+            log.warn("AdSlotOrderCache.buildVoListFromSnapshot# 快照configId={} 轮询后广告位ID列表为空", snapshot.getConfigId());
+            return Collections.emptyList();
         }
 
-        // 5. 批量查询广告位详情并组装 VO
-        return buildVoListBySlotIds(orderedSlotIds);
+        // 3) 组装 VO（showType 每次随机）
+        List<AdSlotOrderVO> result = new ArrayList<>();
+        Map<Long, AdSlot> slotMap = snapshot.getSlotMap();
+
+        for (Long slotId : orderedSlotIds)
+        {
+            AdSlot slot = slotMap.get(slotId);
+            if (slot == null)
+            {
+                log.warn("AdSlotOrderCache.buildVoListFromSnapshot# 查询不到广告位详情，adSlotId={} configId={}", slotId, snapshot.getConfigId());
+                continue;
+            }
+            AdSlotOrderVO vo = convertToVo(slot);
+            if (vo != null)
+            {
+                result.add(vo);
+            }
+        }
+
+        // 4) 强制前5个全屏
+        forceTopNFullScreen(result, FORCE_FULL_SCREEN_TOP_N);
+
+        return result;
+    }
+
+    private void forceTopNFullScreen(List<AdSlotOrderVO> list, int topN)
+    {
+        if (list == null || list.isEmpty() || topN <= 0)
+        {
+            return;
+        }
+
+        int limit = Math.min(topN, list.size());
+        Integer fullScreenCode = AdShowTypeEnum.FULL_SCREEN.getCode();
+        for (int i = 0; i < limit; i++)
+        {
+            AdSlotOrderVO vo = list.get(i);
+            if (vo != null)
+            {
+                vo.setShowType(fullScreenCode);
+            }
+        }
     }
 
     /**
@@ -310,69 +429,6 @@ public class AdSlotOrderCache
     }
 
     /**
-     * 根据广告位ID列表批量查询详情并组装 VO 列表
-     */
-    private List<AdSlotOrderVO> buildVoListBySlotIds(List<Long> orderedSlotIds)
-    {
-        List<AdSlotOrderVO> result = new ArrayList<>();
-        if (orderedSlotIds == null || orderedSlotIds.isEmpty())
-        {
-            return result;
-        }
-
-        // 去重后批量查询
-        Set<Long> uniqueIds = new HashSet<>(orderedSlotIds);
-        String joinedIds = uniqueIds.stream()
-            .map(String::valueOf)
-            .collect(Collectors.joining(","));
-
-        List<AdSlot> slots;
-        try
-        {
-            AdSlot param = new AdSlot();
-            param.setAdSlotIds(joinedIds);
-            slots = adSlotMapper.selectAdSlotList(param);
-        }
-        catch (Exception e)
-        {
-            log.error("AdSlotOrderCache.buildVoListBySlotIds# 批量查询广告位详情异常 msg={}", e.getMessage(), e);
-            return result;
-        }
-
-        if (slots == null || slots.isEmpty())
-        {
-            log.warn("AdSlotOrderCache.buildVoListBySlotIds# 批量查询广告位详情结果为空，slotIds={}", joinedIds);
-            return result;
-        }
-
-        Map<Long, AdSlot> slotMap = new HashMap<>(slots.size());
-        for (AdSlot slot : slots)
-        {
-            if (slot != null && slot.getAdSlotId() != null)
-            {
-                slotMap.put(slot.getAdSlotId(), slot);
-            }
-        }
-
-        for (Long slotId : orderedSlotIds)
-        {
-            AdSlot slot = slotMap.get(slotId);
-            if (slot == null)
-            {
-                log.warn("AdSlotOrderCache.buildVoListBySlotIds# 查询不到广告位详情，adSlotId={}", slotId);
-                continue;
-            }
-            AdSlotOrderVO vo = convertToVo(slot);
-            if (vo != null)
-            {
-                result.add(vo);
-            }
-        }
-
-        return result;
-    }
-
-    /**
      * AdSlot -> AdSlotOrderVO 映射
      */
     private AdSlotOrderVO convertToVo(AdSlot slot)
@@ -423,6 +479,43 @@ public class AdSlotOrderCache
 
         return vo;
     }
+
+    private static final class DefaultSnapshot
+    {
+        private final Long configId;
+        private final List<List<Long>> levelSlotIdList;
+        private final Map<Long, AdSlot> slotMap;
+
+        private DefaultSnapshot(Long configId, List<List<Long>> levelSlotIdList, Map<Long, AdSlot> slotMap)
+        {
+            this.configId = configId;
+            this.levelSlotIdList = levelSlotIdList != null ? levelSlotIdList : Collections.emptyList();
+            this.slotMap = slotMap != null ? slotMap : Collections.emptyMap();
+        }
+
+        public static DefaultSnapshot empty()
+        {
+            return new DefaultSnapshot(null, Collections.emptyList(), Collections.emptyMap());
+        }
+
+        public boolean isEmpty()
+        {
+            return configId == null || levelSlotIdList == null || levelSlotIdList.isEmpty() || slotMap == null || slotMap.isEmpty();
+        }
+
+        public Long getConfigId()
+        {
+            return configId;
+        }
+
+        public List<List<Long>> getLevelSlotIdList()
+        {
+            return levelSlotIdList;
+        }
+
+        public Map<Long, AdSlot> getSlotMap()
+        {
+            return slotMap;
+        }
+    }
 }
-
-

@@ -112,6 +112,13 @@ public class AdSlotOrderCacheTest
         // 第三轮：1003, 3003
         // 注意：由于有随机打乱，顺序可能不同，但总数和内容应该正确
 
+        // 验证新增规则：前5个强制全屏
+        int fullScreenCode = 1; // AdShowTypeEnum.FULL_SCREEN.getCode()
+        int limit = Math.min(5, result.size());
+        for (int i = 0; i < limit; i++) {
+            assertEquals(fullScreenCode, result.get(i).getShowType(), "前" + limit + "个广告位应强制为全屏");
+        }
+
         // 验证每个VO的字段
         for (AdSlotOrderVO vo : result)
         {
@@ -388,27 +395,23 @@ public class AdSlotOrderCacheTest
         );
         mockSlotMapper.setSlots(slots);
 
-        // 多次调用，验证showType的随机性（至少有一次不同）
-        List<Integer> showTypes = new ArrayList<>();
+        // 多次调用，验证前5个showType强制全屏
+        List<Integer> firstShowTypes = new ArrayList<>();
         for (int i = 0; i < 10; i++)
         {
             cache.invalidateDefault(); // 清除缓存，强制重新加载
             List<AdSlotOrderVO> result = cache.getDefault();
             if (!result.isEmpty())
             {
-                showTypes.add(result.get(0).getShowType());
+                firstShowTypes.add(result.get(0).getShowType());
             }
         }
 
-        // 验证showType值在有效范围内
-        for (Integer showType : showTypes)
+        // 前5个强制全屏，因此第一个元素应始终为全屏
+        for (Integer showType : firstShowTypes)
         {
-            assertTrue(showType == 0 || showType == 1, "showType应该是0或1");
+            assertEquals(1, showType, "第一个广告位showType应强制为全屏(1)");
         }
-
-        // 验证至少有两种不同的值（随机性）
-        long distinctCount = showTypes.stream().distinct().count();
-        assertTrue(distinctCount >= 1, "showType应该有随机性");
     }
 
     // ========== 辅助方法 ==========
