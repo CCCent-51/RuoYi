@@ -338,9 +338,10 @@ step_health_check() {
         print_info "第 ${attempt}/${HEALTH_CHECK_MAX_ATTEMPTS} 次检查..."
         
         # 调用健康检查接口
+        # 使用sed代替head -n-1，因为macOS的head不支持负数参数
         response=$(curl -s -w "\n%{http_code}" "${HEALTH_CHECK_URL}" 2>/dev/null || echo -e "\n000")
         http_code=$(echo "$response" | tail -n1)
-        body=$(echo "$response" | head -n-1)
+        body=$(echo "$response" | sed '$d' | tr -d '\n' | tr -d '\r')
         
         # 检查HTTP状态码和响应内容
         if [ "$http_code" = "200" ] && [ "$body" = "0" ]; then
