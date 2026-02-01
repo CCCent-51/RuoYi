@@ -5,6 +5,20 @@ import { ActionType, PageContainer, ProColumns, ProTable } from '@ant-design/pro
 import { PlusOutlined, DeleteOutlined, EditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { getLinkConfigList, getLinkConfig, addLinkConfig, updateLinkConfig, removeLinkConfig } from '@/services/launch';
 
+const yuanToFen = (yuan: any): number => {
+  if (yuan === undefined || yuan === null || yuan === '') return 0;
+  const n = Number(yuan);
+  if (Number.isNaN(n)) return 0;
+  return Math.round(n * 100);
+};
+
+const fenToYuan = (fen: any): number => {
+  if (fen === undefined || fen === null || fen === '') return 0;
+  const n = Number(fen);
+  if (Number.isNaN(n)) return 0;
+  return Number((n / 100).toFixed(2));
+};
+
 const handleAdd = async (values: any) => {
   const hide = message.loading('正在添加');
   try {
@@ -12,7 +26,13 @@ const handleAdd = async (values: any) => {
     const payload = { ...values };
     if (payload.ratio) payload.ratio = parseInt(payload.ratio, 10);
     if (Array.isArray(payload.conditionContent)) {
-      payload.conditionContent = JSON.stringify(payload.conditionContent);
+      payload.conditionContent = JSON.stringify(
+        payload.conditionContent.map((item: any) => ({
+          ...item,
+          maxEcpm: yuanToFen(item?.maxEcpm),
+          avgEcpm: yuanToFen(item?.avgEcpm),
+        })),
+      );
     }
     const resp = await addLinkConfig({ linkConfig: payload });
     hide();
@@ -35,7 +55,13 @@ const handleUpdate = async (values: any) => {
     const payload = { ...values };
     if (payload.ratio) payload.ratio = parseInt(payload.ratio, 10);
     if (Array.isArray(payload.conditionContent)) {
-      payload.conditionContent = JSON.stringify(payload.conditionContent);
+      payload.conditionContent = JSON.stringify(
+        payload.conditionContent.map((item: any) => ({
+          ...item,
+          maxEcpm: yuanToFen(item?.maxEcpm),
+          avgEcpm: yuanToFen(item?.avgEcpm),
+        })),
+      );
     }
     const resp = await updateLinkConfig({ linkConfig: payload });
     hide();
@@ -115,7 +141,14 @@ const LinkConfigList: React.FC = () => {
               const data = resp.data || {};
               if (data.conditionContent && typeof data.conditionContent === 'string') {
                 try {
-                  data.conditionContent = JSON.parse(data.conditionContent);
+                  const arr = JSON.parse(data.conditionContent);
+                  data.conditionContent = Array.isArray(arr)
+                    ? arr.map((item: any) => ({
+                        ...item,
+                        maxEcpm: fenToYuan(item?.maxEcpm),
+                        avgEcpm: fenToYuan(item?.avgEcpm),
+                      }))
+                    : [];
                 } catch (e) {
                   data.conditionContent = [];
                 }
@@ -177,9 +210,9 @@ const LinkConfigList: React.FC = () => {
               // 默认初始化3组配置
               form.setFieldsValue({
                 conditionContent: [
-                  { exposure: 0, click: 0, maxEcpm: 0, avgEcpm: 0, arpu: 0 },
-                  { exposure: 0, click: 0, maxEcpm: 0, avgEcpm: 0, arpu: 0 },
-                  { exposure: 0, click: 0, maxEcpm: 0, avgEcpm: 0, arpu: 0 },
+                  { exposure: 0, click: 0, maxEcpm: 0.0, avgEcpm: 0.0, arpu: 0 },
+                  { exposure: 0, click: 0, maxEcpm: 0.0, avgEcpm: 0.0, arpu: 0 },
+                  { exposure: 0, click: 0, maxEcpm: 0.0, avgEcpm: 0.0, arpu: 0 },
                 ],
               });
               setEditingId(undefined);
@@ -251,9 +284,9 @@ const LinkConfigList: React.FC = () => {
             <div style={{ display: 'flex', gap: 8, marginBottom: 8, paddingLeft: 8 }}>
               <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>曝光数</div>
               <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>点击数</div>
-              <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>最高eCPM</div>
-              <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>平均eCPM</div>
-              <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>ARPU</div>
+              <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>最高eCPM(元)</div>
+              <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>平均eCPM(元)</div>
+              <div style={{ width: 120, textAlign: 'center', fontWeight: 600 }}>ARPU(分)</div>
               <div style={{ flex: 1 }} />
             </div>
             <Form.List
@@ -333,14 +366,23 @@ const LinkConfigList: React.FC = () => {
                         name={[field.name, 'maxEcpm']}
                         fieldKey={[field.fieldKey as any, 'maxEcpm']}
                         rules={[
-                          { required: true, message: '请输入最高eCPM' },
+                          { required: true, message: '请输入最高eCPM(元)' },
                           {
                             validator: async (_, value) => {
                               if (value === undefined || value === null) {
                                 return Promise.resolve();
                               }
-                              if (!Number.isInteger(value)) {
-                                return Promise.reject(new Error('只能输入整数'));
+                              const n = Number(value);
+                              if (Number.isNaN(n)) {
+                                return Promise.reject(new Error('请输入数字'));
+                              }
+                              if (n < 0) {
+                                return Promise.reject(new Error('不能小于0'));
+                              }
+                              // 避免浮点误差导致误判：把输入换算到“分”后看是否为整数
+                              const fen = n * 100;
+                              if (Math.abs(fen - Math.round(fen)) > 1e-6) {
+                                return Promise.reject(new Error('最多支持2位小数'));
                               }
                               return Promise.resolve();
                             },
@@ -348,21 +390,30 @@ const LinkConfigList: React.FC = () => {
                         ]}
                         style={{ width: 120 }}
                       >
-                        <InputNumber style={{ width: '100%' }} step={1} />
+                        <InputNumber style={{ width: '100%' }} step={0.01} precision={2} />
                       </Form.Item>
                       <Form.Item
                         {...field}
                         name={[field.name, 'avgEcpm']}
                         fieldKey={[field.fieldKey as any, 'avgEcpm']}
                         rules={[
-                          { required: true, message: '请输入平均eCPM' },
+                          { required: true, message: '请输入平均eCPM(元)' },
                           {
                             validator: async (_, value) => {
                               if (value === undefined || value === null) {
                                 return Promise.resolve();
                               }
-                              if (!Number.isInteger(value)) {
-                                return Promise.reject(new Error('只能输入整数'));
+                              const n = Number(value);
+                              if (Number.isNaN(n)) {
+                                return Promise.reject(new Error('请输入数字'));
+                              }
+                              if (n < 0) {
+                                return Promise.reject(new Error('不能小于0'));
+                              }
+                              // 避免浮点误差导致误判：把输入换算到“分”后看是否为整数
+                              const fen = n * 100;
+                              if (Math.abs(fen - Math.round(fen)) > 1e-6) {
+                                return Promise.reject(new Error('最多支持2位小数'));
                               }
                               return Promise.resolve();
                             },
@@ -370,14 +421,14 @@ const LinkConfigList: React.FC = () => {
                         ]}
                         style={{ width: 120 }}
                       >
-                        <InputNumber style={{ width: '100%' }} step={1} />
+                        <InputNumber style={{ width: '100%' }} step={0.01} precision={2} />
                       </Form.Item>
                       <Form.Item
                         {...field}
                         name={[field.name, 'arpu']}
                         fieldKey={[field.fieldKey as any, 'arpu']}
                         rules={[
-                          { required: true, message: '请输入ARPU' },
+                          { required: true, message: '请输入ARPU(分)' },
                           {
                             validator: async (_, value) => {
                               if (value === undefined || value === null) {

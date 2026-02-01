@@ -10,8 +10,17 @@ public class ConditionItem implements Serializable {
 
     private Integer exposure;
     private Integer click;
+    /**
+     * 最大Ecpm，单位为：分
+     */
     private Integer maxEcpm;
+    /**
+     * 平均Ecpm，单位为：分
+     */
     private Integer avgEcpm;
+    /**
+     * ARPU，单位为：分
+     */
     private Integer arpu;
 
     public Integer getExposure() {
