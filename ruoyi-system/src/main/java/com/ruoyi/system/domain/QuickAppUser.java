@@ -102,6 +102,10 @@ public class QuickAppUser extends BaseEntity
     @Excel(name = "回传时间")
     private Integer callbackTime;
 
+    /** 回传方式：1-自动回传，2-手动回传，null-尚未回传 */
+    @Excel(name = "回传方式")
+    private Integer callbackType;
+
     /** 用户表索引字段：由ua_link_id、ua_group_id、calc_completed、callbacked 4个字段的值中间下划线组成的字符串，字段为null则用-1代替 */
     @Excel(name = "用户表索引字段")
     private String userKey;
@@ -338,6 +342,16 @@ public class QuickAppUser extends BaseEntity
         return callbackTime;
     }
 
+    public void setCallbackType(Integer callbackType)
+    {
+        this.callbackType = callbackType;
+    }
+
+    public Integer getCallbackType()
+    {
+        return callbackType;
+    }
+
     public void setUserKey(String userKey)
     {
         this.userKey = userKey;
@@ -403,6 +417,7 @@ public class QuickAppUser extends BaseEntity
             .append("calcCompleted", getCalcCompleted())
             .append("callbacked", getCallbacked())
             .append("callbackTime", getCallbackTime())
+            .append("callbackType", getCallbackType())
             .append("createTimeUnix", getCreateTimeUnix())
             .toString();
     }

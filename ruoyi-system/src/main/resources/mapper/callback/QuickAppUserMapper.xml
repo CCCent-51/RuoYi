@@ -27,6 +27,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="calcCompleted"         column="calc_completed"           />
         <result property="callbacked"            column="callbacked"               />
         <result property="callbackTime"          column="callback_time"            />
+        <result property="callbackType"          column="callback_type"            />
         <result property="userKey"               column="user_key"                 />
         <result property="userLevel"             column="user_level"               />
         <result property="calcFinishTime"        column="calc_finish_time"         />
@@ -37,7 +38,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select id, device_id, source_bundle, ua_channel_id, ua_account_id, ua_plan_id, ua_group_id,
                ua_creative_id, ua_track_id, ua_advertiser_id, ua_link_id, ua_site_id, ua_landing_id, launch_success_time,
                exposure_count, click_count, max_ecpm_fen, avg_ecpm_fen, arpu_fen, calc_completed,
-               callbacked, callback_time, user_key, user_level, calc_finish_time, create_time_unix
+               callbacked, callback_time, callback_type, user_key, user_level, calc_finish_time, create_time_unix
         from quick_app_user
     </sql>
 
@@ -91,6 +92,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="calcCompleted != null and calcCompleted != ''">calc_completed,</if>
             <if test="callbacked != null and callbacked != ''">callbacked,</if>
             <if test="callbackTime != null">callback_time,</if>
+            <if test="callbackType != null">callback_type,</if>
             <if test="userKey != null and userKey != ''">user_key,</if>
             <if test="userLevel != null">user_level,</if>
             <if test="calcFinishTime != null">calc_finish_time,</if>
@@ -118,6 +120,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="calcCompleted != null and calcCompleted != ''">#{calcCompleted},</if>
             <if test="callbacked != null and callbacked != ''">#{callbacked},</if>
             <if test="callbackTime != null">#{callbackTime},</if>
+            <if test="callbackType != null">#{callbackType},</if>
             <if test="userKey != null and userKey != ''">#{userKey},</if>
             <if test="userLevel != null">#{userLevel},</if>
             <if test="calcFinishTime != null">#{calcFinishTime},</if>
@@ -149,6 +152,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="calcCompleted != null and calcCompleted != ''">calc_completed = #{calcCompleted},</if>
             <if test="callbacked != null and callbacked != ''">callbacked = #{callbacked},</if>
             <if test="callbackTime != null">callback_time = #{callbackTime},</if>
+            <if test="callbackType != null">callback_type = #{callbackType},</if>
             <if test="userKey != null and userKey != ''">user_key = #{userKey},</if>
             <if test="userLevel != null">user_level = #{userLevel},</if>
             <if test="calcFinishTime != null">calc_finish_time = #{calcFinishTime},</if>
@@ -246,5 +250,55 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             user_key = #{userKey}
         where id = #{userId}
     </update>
+
+    <!-- 回传列表分页查询 -->
+    <select id="selectCallbackList" parameterType="com.ruoyi.system.domain.dto.CallbackListQueryDTO" resultMap="QuickAppUserResult">
+        <include refid="selectQuickAppUserVo"/>
+        <where>
+            <if test="uaLinkId != null and uaLinkId != ''">
+                and ua_link_id = #{uaLinkId}
+            </if>
+            <if test="uaGroupId != null and uaGroupId != ''">
+                and ua_group_id = #{uaGroupId}
+            </if>
+            <if test="sourceBundle != null and sourceBundle != ''">
+                and source_bundle = #{sourceBundle}
+            </if>
+            <if test="excludeSourceBundle != null and excludeSourceBundle != ''">
+                and source_bundle <![CDATA[ <> ]]> #{excludeSourceBundle}
+            </if>
+            <if test="minMaxEcpmFen != null">
+                and max_ecpm_fen >= #{minMaxEcpmFen}
+            </if>
+            <if test="minAvgEcpmFen != null">
+                and avg_ecpm_fen >= #{minAvgEcpmFen}
+            </if>
+            <if test="minArpuFen != null">
+                and arpu_fen >= #{minArpuFen}
+            </if>
+            <if test="minExposureCount != null">
+                and exposure_count >= #{minExposureCount}
+            </if>
+            <if test="minClickCount != null">
+                and click_count >= #{minClickCount}
+            </if>
+            <if test="launchSuccessTimeStart != null">
+                and launch_success_time >= #{launchSuccessTimeStart}
+            </if>
+            <if test="launchSuccessTimeEnd != null">
+                and launch_success_time &lt;= #{launchSuccessTimeEnd}
+            </if>
+            <if test="calcCompleted != null and calcCompleted != ''">
+                and calc_completed = #{calcCompleted}
+            </if>
+            <if test="callbacked != null and callbacked != ''">
+                and callbacked = #{callbacked}
+            </if>
+            <if test="callbackType != null">
+                and callback_type = #{callbackType}
+            </if>
+        </where>
+        order by id desc
+    </select>
 
 </mapper>

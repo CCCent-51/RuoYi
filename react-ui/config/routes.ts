@@ -160,6 +160,11 @@ export default [
         path: '/launch/launch-link',
         component: './Launch/LaunchLink',
       },
+      {
+        name: '回传列表',
+        path: '/launch/callback-list',
+        component: './Launch/CallbackList',
+      },
     ]
   },
 ];

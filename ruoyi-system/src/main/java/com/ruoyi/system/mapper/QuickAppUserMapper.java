@@ -109,4 +109,12 @@ public interface QuickAppUserMapper
      * @return 结果
      */
     public int updateUserCallbackStatusWithKey(Long userId, String callbacked, Integer callbackTime, String userKey);
+
+    /**
+     * 回传列表分页查询
+     *
+     * @param query 查询参数
+     * @return 用户列表
+     */
+    public List<QuickAppUser> selectCallbackList(com.ruoyi.system.domain.dto.CallbackListQueryDTO query);
 }

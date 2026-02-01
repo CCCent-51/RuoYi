@@ -196,6 +196,7 @@ insert into sys_menu values(2004, '广告顺序配置', 2000, 4, 'orderconfig', 
 -- 插入位置：父菜单 menu_id = 3000 （投放管理）
 insert into sys_menu values(3001, '链接配置', 3000, 1, 'link-config', 'launch/LinkConfig/index', '', '', 1, 0, 'C', '0', '0', 'launch:linkConfig:list', 'LinkOutlined', 'admin', sysdate(), '', null, '链接配置菜单');
 insert into sys_menu values(3002, '投放链接', 3000, 2, 'launch-link', 'launch/LaunchLink/index', '', '', 1, 0, 'C', '0', '0', 'launch:launchLink:list', 'LinkOutlined', 'admin', sysdate(), '', null, '投放链接菜单');
+insert into sys_menu values(3003, '回传列表', 3000, 3, 'callback-list', 'launch/CallbackList/index', '', '', 1, 0, 'C', '0', '0', 'launch:callback:list', 'LinkOutlined', 'admin', sysdate(), '', null, '回传列表菜单');
 
 -- 三级菜单
 insert into sys_menu values('500',  '操作日志', '108', '1', 'operlog',    'monitor/operlog/index',    '', '', 1, 0, 'C', '0', '0', 'monitor:operlog:list',    'form',          'admin', sysdate(), '', null, '操作日志菜单');
