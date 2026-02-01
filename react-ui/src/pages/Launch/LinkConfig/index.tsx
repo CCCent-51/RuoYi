@@ -226,6 +226,7 @@ const LinkConfigList: React.FC = () => {
 
       <Modal
         title={editingId ? '编辑链接配置' : '新增链接配置'}
+        width={1000}
         open={modalVisible}
         onCancel={() => setModalVisible(false)}
         onOk={async () => {
@@ -309,8 +310,8 @@ const LinkConfigList: React.FC = () => {
                       style={{
                         display: 'flex',
                         gap: 8,
-                        marginBottom: 12,
-                        padding: 12,
+                        marginBottom: 0,
+                        padding: 6,
                         border: '1px dashed #e8e8e8',
                         borderRadius: 4,
                         alignItems: 'center',
@@ -335,7 +336,7 @@ const LinkConfigList: React.FC = () => {
                             },
                           },
                         ]}
-                        style={{ width: 120 }}
+                        style={{ width: 120, marginBottom: 0 }}
                       >
                         <InputNumber style={{ width: '100%' }} step={1} />
                       </Form.Item>
@@ -357,7 +358,7 @@ const LinkConfigList: React.FC = () => {
                             },
                           },
                         ]}
-                        style={{ width: 120 }}
+                        style={{ width: 120, marginBottom: 0 }}
                       >
                         <InputNumber style={{ width: '100%' }} step={1} />
                       </Form.Item>
@@ -388,7 +389,7 @@ const LinkConfigList: React.FC = () => {
                             },
                           },
                         ]}
-                        style={{ width: 120 }}
+                        style={{ width: 120, marginBottom: 0 }}
                       >
                         <InputNumber style={{ width: '100%' }} step={0.01} precision={2} />
                       </Form.Item>
@@ -419,7 +420,7 @@ const LinkConfigList: React.FC = () => {
                             },
                           },
                         ]}
-                        style={{ width: 120 }}
+                        style={{ width: 120, marginBottom: 0 }}
                       >
                         <InputNumber style={{ width: '100%' }} step={0.01} precision={2} />
                       </Form.Item>
@@ -441,11 +442,11 @@ const LinkConfigList: React.FC = () => {
                             },
                           },
                         ]}
-                        style={{ width: 120 }}
+                        style={{ width: 120, marginBottom: 0 }}
                       >
                         <InputNumber style={{ width: '100%' }} step={1} />
                       </Form.Item>
-                      <Button danger onClick={() => remove(field.name)}>
+                      <Button danger style={{ alignSelf: 'center' }} onClick={() => remove(field.name)}>
                         -
                       </Button>
                     </div>
