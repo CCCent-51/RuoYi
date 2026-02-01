@@ -1,5 +1,7 @@
 package com.ruoyi.system.domain.dto;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+
 import java.io.Serializable;
 
 /**
@@ -9,20 +11,31 @@ public class DeliveryParamsInfo implements Serializable
 {
     private static final long serialVersionUID = 1L;
 
+    @JSONField(name = "oaid")
     private String oaid;
+    @JSONField(name = "ip")
     private String userIp;
+    @JSONField(name = "request_id")
     private String requestId;
+    @JSONField(name = "channel_id")
     private String uaChannelId;
+    @JSONField(name = "link_id")
     private String uaLinkId;
     private String uaLandingId;
     private String uaSiteId;
     private String uaAccountId;
+    @JSONField(name = "campaign_id")
     private String uaPlanId;
+    @JSONField(name = "group_id")
     private String uaGroupId;
+    @JSONField(name = "creative_id")
     private String uaCreativeId;
+    @JSONField(name = "track_id")
     private String uaTrackId;
+    @JSONField(name = "advertiser_id")
     private String uaAdvertiserId;
     // 是否白名单用户，true表示白名单，null和false表示非白名单用户
+    @JSONField(name = "is_w")
     private Boolean isW;
     
 

@@ -1,0 +1,7 @@
+FROM oraclejdk:1.8
+LABEL maintainer="developUser"
+WORKDIR /app
+# 补充暴露debug端口5005，与应用端口8080一起声明
+EXPOSE 8080 5005
+# 修复反引号错误，规范数组参数格式
+CMD CMD ["java","-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=0.0.0.0:5005","-jar","/app/jars/ruoyi-admin.jar","--spring.config.location=/app/conf/application.yml"]
