@@ -4,6 +4,8 @@ package com.ruoyi.web.controller.business;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.system.business.domain.BizCustomer;
+import com.ruoyi.system.business.service.IBizCustomerService;
 import com.ruoyi.system.service.ISysUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,7 +24,7 @@ import java.util.stream.Collectors;
 public class BizCustomerController extends BaseController
 {
     @Autowired
-    private ISysUserService userService;
+    private IBizCustomerService customerService;
 
     /**
      * 获取用户列表
@@ -30,10 +32,10 @@ public class BizCustomerController extends BaseController
 
     @PreAuthorize("@ss.hasPermi('system:user:list')")
     @GetMapping("/list")
-    public TableDataInfo list(SysUser user)
+    public TableDataInfo list(BizCustomer customer)
     {
         startPage();
-        List<SysUser> list = userService.selectUserList(user);
+        List<BizCustomer> list = customerService.selectCustomerList(customer);
         return getDataTable(list);
     }
 
