@@ -28,16 +28,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <collection  property="roles"    javaType="java.util.List"  resultMap="RoleResult" />
     </resultMap>
 
-	<resultMap type="BizCustomer" id="BizCustomerResult">
-		<id     property="userId"        column="user_id"         />
-		<result property="deptId"        column="dept_id"         />
-		<result property="userName"      column="user_name"       />
-		<result property="createBy"      column="create_by"       />
-		<result property="createTime"    column="create_time"     />
-		<result property="updateBy"      column="update_by"       />
-		<result property="updateTime"    column="update_time"     />
-		<result property="remark"        column="remark"          />
+	<resultMap id="BizCustomerResult" type="BizCustomer">
+		<id     property="customerId"   column="customer_id"/>
+		<result property="customerName" column="customer_name"/>
+		<result property="contactName"  column="contact_name"/>
+		<result property="contactPhone" column="contact_phone"/>
+		<result property="deptId"       column="dept_id"/>
 	</resultMap>
+
 
 
 
@@ -69,24 +67,28 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		    left join sys_user_role ur on u.user_id = ur.user_id
 		    left join sys_role r on r.role_id = ur.role_id
     </sql>
-    
-    <select id="selectCustomerList" parameterType="BizCustomer" resultMap="BizCustomerResult">
-		select u.user_id, u.dept_id, u.user_name,u.create_by, u.create_time, u.remark, d.dept_name, d.leader from sys_user u
-		left join sys_dept d on u.dept_id = d.dept_id
-		where u.del_flag = '0'
-		<if test="userId != null and userId != 0">
-			AND u.user_id = #{userId}
+
+	<select id="selectCustomerList" parameterType="BizCustomer" resultMap="BizCustomerResult">
+		SELECT
+		c.customer_id,
+		c.customer_name,
+		c.contact_name,
+		c.contact_phone,
+		c.dept_id,
+		c.create_by,
+		c.create_time
+		FROM biz_customer c
+		WHERE 1=1
+
+		<if test="customerName != null and customerName != ''">
+			AND c.customer_name LIKE CONCAT('%', #{customerName}, '%')
 		</if>
-		<if test="userName != null and userName != ''">
-			AND u.user_name like concat('%', #{userName}, '%')
-		</if>
-		<if test="deptId != null and deptId != 0">
-			AND (u.dept_id = #{deptId} OR u.dept_id IN ( SELECT t.dept_id FROM sys_dept t WHERE find_in_set(#{deptId}, ancestors) ))
-		</if>
-		<!-- 数据范围过滤 -->
+
+		<!-- 数据权限 -->
 		${params.dataScope}
 	</select>
-	
+
+
 	<select id="selectAllocatedList" parameterType="SysUser" resultMap="SysUserResult">
 	    select distinct u.user_id, u.dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
 	    from sys_user u

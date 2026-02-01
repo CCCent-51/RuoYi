@@ -29,16 +29,9 @@ import java.util.List;
 @Data
 public class BizCustomer extends BaseEntity
 {
-    private static final long serialVersionUID = 1L;
-
-    private Long userId;   // 你可以先叫 userId，后面再改
-    private String userName;   // 临时当客户名用
+    private Long customerId;
+    private String customerName;
+    private String contactName;
+    private String contactPhone;
     private Long deptId;
-
-    public BizCustomer()
-    {
-
-    }
-
-
 }
