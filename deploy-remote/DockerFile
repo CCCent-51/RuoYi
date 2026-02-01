@@ -1,0 +1,5 @@
+FROM oraclejdk:1.8
+LABEL maintainer="developUser"
+WORKDIR /app
+EXPOSE 8080
+CMD ["java", "-jar", "/app/jars/ruoyi-admin.jar", "--spring`.config.location=/app/conf/application.yml"]

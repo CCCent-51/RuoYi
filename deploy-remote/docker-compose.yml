@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  java-app:
+    build: .  # 基于当前目录的 Dockerfile 构建镜像
+    container_name: java-app  # 容器名称
+    restart: always  # 自动重启
+    ports:
+      - "8080:8080"  # 端口映射（宿主机端口:容器内端口）
+    volumes:
+      # 挂载配置文件（宿主机 conf -> 容器 conf）
+      - /opt/dockerMount/java/app/conf:/app/conf
+      # 挂载日志目录（宿主机 logs -> 容器 logs）
+      - /opt/dockerMount/java/app/logs:/app/logs
+      # 挂载 Jar 包目录（宿主机 jars -> 容器 jars）
+      - /opt/dockerMount/java/app/jars:/app/jars
+    # 修正拼写：enviroment → environment
+    # 可选：设置环境变量（注释可保留，需启用时取消 # 即可）
+    # environment:
+    #   - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/app_db?useSSL=false
+    #   - SPRING_REDIS_HOST=redis
+    #   - JAVA_OPTS=-Xms512m -Xmx1024m
+    # 修正缩进和语法：networks 需与 volumes 同级，且子项用冒号
+    networks:
+      - app-network  # 加入统一网络
+
+# 统一网络配置（与 services 同级）
+networks:
+  app-network:
+    driver: bridge

@@ -53,7 +53,7 @@ public class AdSlotOrderCache
 
     private static final String DEFAULT_KEY = "default";
 
-    private static final int FORCE_FULL_SCREEN_TOP_N = 5;
+    private static final int FORCE_FULL_SCREEN_TOP_N = 50;
 
     private final LoadingCache<String, DefaultSnapshot> cache;
 
