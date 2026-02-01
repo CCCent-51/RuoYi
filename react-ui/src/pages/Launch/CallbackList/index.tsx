@@ -153,7 +153,8 @@ const CallbackList: React.FC = () => {
       width: 80,
       render: (_, record) => (typeof record.exposureCount === 'number' ? record.exposureCount : '-'),
       search: {
-        transform: (value) => ({ minExposureCount: value }),
+        transform: (value) =>
+          value === undefined || value === null || value === '' ? {} : { minExposureCount: value },
       },
       fieldProps: {
         placeholder: '>=',
@@ -167,7 +168,8 @@ const CallbackList: React.FC = () => {
       width: 80,
       render: (_, record) => (typeof record.clickCount === 'number' ? record.clickCount : '-'),
       search: {
-        transform: (value) => ({ minClickCount: value }),
+        transform: (value) =>
+          value === undefined || value === null || value === '' ? {} : { minClickCount: value },
       },
       fieldProps: {
         placeholder: '>=',
@@ -182,7 +184,16 @@ const CallbackList: React.FC = () => {
       render: (_, record) =>
         typeof record.maxEcpmFen === 'number' ? (record.maxEcpmFen / 100).toFixed(2) : '-',
       search: {
-        transform: (value) => ({ minMaxEcpmFen: Math.round(value * 100) }),
+        transform: (value) => {
+          if (value === undefined || value === null || value === '') {
+            return {};
+          }
+          const n = Number(value);
+          if (Number.isNaN(n)) {
+            return {};
+          }
+          return { minMaxEcpmFen: Math.round(n * 100) };
+        },
       },
       fieldProps: {
         placeholder: '>=',
@@ -197,7 +208,16 @@ const CallbackList: React.FC = () => {
       render: (_, record) =>
         typeof record.avgEcpmFen === 'number' ? (record.avgEcpmFen / 100).toFixed(2) : '-',
       search: {
-        transform: (value) => ({ minAvgEcpmFen: Math.round(value * 100) }),
+        transform: (value) => {
+          if (value === undefined || value === null || value === '') {
+            return {};
+          }
+          const n = Number(value);
+          if (Number.isNaN(n)) {
+            return {};
+          }
+          return { minAvgEcpmFen: Math.round(n * 100) };
+        },
       },
       fieldProps: {
         placeholder: '>=',
@@ -210,7 +230,16 @@ const CallbackList: React.FC = () => {
       dataIndex: 'arpuFen',
       width: 100,
       search: {
-        transform: (value) => ({ minArpuFen: value }),
+        transform: (value) => {
+          if (value === undefined || value === null || value === '') {
+            return {};
+          }
+          const n = Number(value);
+          if (Number.isNaN(n)) {
+            return {};
+          }
+          return { minArpuFen: n };
+        },
       },
       fieldProps: {
         placeholder: '>=',
