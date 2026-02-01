@@ -51,46 +51,38 @@ import io.swagger.annotations.ApiOperation;
 @RestController
 @Anonymous
 @RequestMapping("/open/event")
-public class EventTrackingOpenController extends BaseController
-{
+public class EventTrackingOpenController extends BaseController {
     private static final Logger log = LoggerFactory.getLogger(EventTrackingOpenController.class);
 
     @Autowired
     private IEventTrackingService eventTrackingService;
-    
+
     @Autowired
     private ICallbackStatisticsService callbackStatisticsService;
-    
+
     @Autowired
     private ILaunchLinkService launchLinkService;
 
     @Autowired
     private ILinkConfigService linkConfigService;
-    
+
     @Autowired
     private IQuickAppUserService quickAppUserService;
 
     @ApiOperation(value = "批量写入埋点数据（最多10条）", notes = "提供批量写入埋点数据的接口，单次最多支持10条记录。前端入参字段与数据库字段保持一致，使用驼峰命名，所有入参类型为字符串，服务端做类型转换。不允许前端传入 id 和 dbCreateTimeMilliUnix，其中 dbCreateTimeMilliUnix 由服务端实时生成。")
     @PostMapping("/tracking/batch")
-    public R<?> batchInsert(@RequestBody EventTrackingBatchRequest request)
-    {
-        if (log.isDebugEnabled())
-        {
-            try
-            {
-                log.debug("EventTrackingOpenController.batchInsert# request={}", com.alibaba.fastjson2.JSON.toJSONString(request));
-            }
-            catch (Exception e)
-            {
-                log.debug("EventTrackingOpenController.batchInsert# request serialize failed msg={}", e.getMessage());
-            }
+    public R<?> batchInsert(@RequestBody EventTrackingBatchRequest request) {
+
+        try {
+            log.info("EventTrackingOpenController.batchInsert# request={}", com.alibaba.fastjson2.JSON.toJSONString(request));
+        } catch (Exception e) {
+            log.info("EventTrackingOpenController.batchInsert# request serialize failed msg={}", e.getMessage());
         }
+
         // 1. 校验请求
         List<EventTrackingMetricDTO> records = validateAndGetMetricList(request);
-        if (records == null)
-        {
-            if (request != null && request.getMetricList() != null && request.getMetricList().size() > 10)
-            {
+        if (records == null) {
+            if (request != null && request.getMetricList() != null && request.getMetricList().size() > 10) {
                 return R.fail("单次最多支持10条记录");
             }
             return R.fail("请求体不能为空");
@@ -106,32 +98,27 @@ public class EventTrackingOpenController extends BaseController
         // 3. 组装入库数据（逐条映射 + 覆盖投放字段 + 记录跳过索引）
         long nowMillis = System.currentTimeMillis();
         List<Integer> skippedIndexes = new ArrayList<>();
-        List<EventTracking> toInsert = buildInsertList(records, deliveryParams, parsedUaLinkId, parsedUaGroupId, nowMillis, skippedIndexes);
+        List<EventTracking> toInsert = buildInsertList(records, deliveryParams, parsedUaLinkId, parsedUaGroupId,
+                nowMillis, skippedIndexes);
 
         // 4. 批量入库
         int inserted = insertBatch(toInsert);
-        if (inserted < 0)
-        {
+        if (inserted < 0) {
             return R.fail("数据库插入失败");
         }
 
         // 5. 启动成功事件写入用户表（仅第一条，插入异常不影响主流程）
-        try
-        {
+        try {
             insertFirstLaunchSuccessUser(toInsert);
-        }
-        catch (Exception ex)
-        {
+        } catch (Exception ex) {
             log.error("EventTrackingOpenController.batchInsert# 插入quick_app_user异常(可忽略) msg={}", ex.getMessage());
         }
 
         // 6. 更新回传统计：完全依赖解析结果构建 dimensionKey
         // 仅当 enableStatistics 为 true 才进行预计收益计算与统计表更新，避免不必要的遍历
-        if (enableStatistics)
-        {
+        if (enableStatistics) {
             int sumEcpmFen = computeSumEcpmFen(records);
-            if (sumEcpmFen > 0)
-            {
+            if (sumEcpmFen > 0) {
                 updateCallbackStatistics(parsedUaLinkId, parsedUaGroupId, sumEcpmFen);
             }
         }
@@ -142,14 +129,11 @@ public class EventTrackingOpenController extends BaseController
     /**
      * 校验并返回 metricList
      */
-    private List<EventTrackingMetricDTO> validateAndGetMetricList(EventTrackingBatchRequest request)
-    {
-        if (request == null || request.getMetricList() == null || request.getMetricList().isEmpty())
-        {
+    private List<EventTrackingMetricDTO> validateAndGetMetricList(EventTrackingBatchRequest request) {
+        if (request == null || request.getMetricList() == null || request.getMetricList().isEmpty()) {
             return null;
         }
-        if (request.getMetricList().size() > 10)
-        {
+        if (request.getMetricList().size() > 10) {
             // 这里沿用原有约束：单次最多 10 条
             return null;
         }
@@ -159,18 +143,14 @@ public class EventTrackingOpenController extends BaseController
     /**
      * 预计算：展示事件(1040)的 ecpmFen 之和
      */
-    private int computeSumEcpmFen(List<EventTrackingMetricDTO> records)
-    {
+    private int computeSumEcpmFen(List<EventTrackingMetricDTO> records) {
         int sum = 0;
-        for (int i = 0; i < records.size(); i++)
-        {
+        for (int i = 0; i < records.size(); i++) {
             EventTrackingMetricDTO rec = records.get(i);
             Integer etype = parseInteger(rec.getEventType(), "eventType", i);
-            if (etype != null && etype == EventType.AD_EXPOSURE.getCode())
-            {
+            if (etype != null && etype == EventType.AD_EXPOSURE.getCode()) {
                 Integer ef = parseInteger(rec.getEcpmFen(), "ecpmFen", i);
-                if (ef != null)
-                {
+                if (ef != null) {
                     sum += ef;
                 }
             }
@@ -185,26 +165,21 @@ public class EventTrackingOpenController extends BaseController
      * - 设置 dbCreateTimeMilliUnix
      */
     private List<EventTracking> buildInsertList(
-        List<EventTrackingMetricDTO> records,
-        DeliveryParamsInfo deliveryParams,
-        String parsedUaLinkId,
-        String parsedUaGroupId,
-        long nowMillis,
-        List<Integer> skippedIndexes)
-    {
+            List<EventTrackingMetricDTO> records,
+            DeliveryParamsInfo deliveryParams,
+            String parsedUaLinkId,
+            String parsedUaGroupId,
+            long nowMillis,
+            List<Integer> skippedIndexes) {
         List<EventTracking> toInsert = new ArrayList<>();
-        for (int i = 0; i < records.size(); i++)
-        {
+        for (int i = 0; i < records.size(); i++) {
             EventTrackingMetricDTO item = records.get(i);
-            try
-            {
+            try {
                 EventTracking et = mapToEventTracking(item, i);
                 fillDeliveryFields(et, deliveryParams, parsedUaLinkId, parsedUaGroupId);
                 et.setDbCreateTimeMilliUnix(nowMillis);
                 toInsert.add(et);
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 skippedIndexes.add(i);
                 log.error("EventTrackingOpenController.batchInsert# 单条埋点映射失败 idx={} msg={}", i, e.getMessage());
             }
@@ -215,8 +190,8 @@ public class EventTrackingOpenController extends BaseController
     /**
      * 覆盖/填充投放参数字段（缺失按 DDL 默认：字符串 null）
      */
-    private void fillDeliveryFields(EventTracking et, DeliveryParamsInfo deliveryParams, String uaLinkId, String uaGroupId)
-    {
+    private void fillDeliveryFields(EventTracking et, DeliveryParamsInfo deliveryParams, String uaLinkId,
+            String uaGroupId) {
         et.setOaid(trimToNull(deliveryParams.getOaid()));
         et.setUserIp(trimToNull(deliveryParams.getUserIp()));
         et.setRequestId(trimToNull(deliveryParams.getRequestId()));
@@ -235,19 +210,15 @@ public class EventTrackingOpenController extends BaseController
     /**
      * 批量入库，失败返回 -1
      */
-    private int insertBatch(List<EventTracking> toInsert)
-    {
-        if (toInsert == null || toInsert.isEmpty())
-        {
+    private int insertBatch(List<EventTracking> toInsert) {
+        if (toInsert == null || toInsert.isEmpty()) {
             return 0;
         }
-        try
-        {
+        try {
             return eventTrackingService.insertEventTrackingBatch(toInsert);
-        }
-        catch (Exception e)
-        {
-            log.error("EventTrackingOpenController.batchInsert# 批量入库失败 count={} msg={}", toInsert.size(), e.getMessage());
+        } catch (Exception e) {
+            log.error("EventTrackingOpenController.batchInsert# 批量入库失败 count={} msg={}", toInsert.size(),
+                    e.getMessage());
             return -1;
         }
     }
@@ -256,17 +227,15 @@ public class EventTrackingOpenController extends BaseController
      * 更新/初始化 callback_statistics（任务六）
      * 维度来源：解析结果 uaLinkId + uaGroupId
      */
-    private void updateCallbackStatistics(String uaLinkId, String uaGroupId, int sumEcpmFen)
-    {
+    private void updateCallbackStatistics(String uaLinkId, String uaGroupId, int sumEcpmFen) {
         String dimensionKey = GenerateKeyUtils.generateDimensionKey(uaLinkId, uaGroupId);
         java.time.LocalDate today = java.time.LocalDate.now();
         int callbackDate = Integer.parseInt(today.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE));
-        int nowSeconds = (int)(System.currentTimeMillis() / 1000L);
-        try
-        {
-            int updated = callbackStatisticsService.updateTotalEcpmFenByDimension(dimensionKey, callbackDate, sumEcpmFen, nowSeconds);
-            if (updated == 0)
-            {
+        int nowSeconds = (int) (System.currentTimeMillis() / 1000L);
+        try {
+            int updated = callbackStatisticsService.updateTotalEcpmFenByDimension(dimensionKey, callbackDate,
+                    sumEcpmFen, nowSeconds);
+            if (updated == 0) {
                 CallbackStatistics cs = new CallbackStatistics();
                 cs.setUaLinkId(uaLinkId);
                 cs.setUaGroupId(uaGroupId);
@@ -280,57 +249,45 @@ public class EventTrackingOpenController extends BaseController
                 cs.setCreateTimeUnix(nowSeconds);
                 cs.setUpdateTimeUnix(nowSeconds);
                 cs.setValid(1);
-                try
-                {
+                try {
                     callbackStatisticsService.insertCallbackStatistics(cs);
-                }
-                catch (Exception ex)
-                {
-                    log.error("EventTrackingOpenController.batchInsert# 统计表插入失败(可忽略) dim={} date={} msg={}", dimensionKey, callbackDate, ex.getMessage());
+                } catch (Exception ex) {
+                    log.error("EventTrackingOpenController.batchInsert# 统计表插入失败(可忽略) dim={} date={} msg={}",
+                            dimensionKey, callbackDate, ex.getMessage());
                 }
             }
-        }
-        catch (Exception e)
-        {
-            log.error("EventTrackingOpenController.batchInsert# 统计表更新失败 dim={} date={} msg={}", dimensionKey, callbackDate, e.getMessage());
+        } catch (Exception e) {
+            log.error("EventTrackingOpenController.batchInsert# 统计表更新失败 dim={} date={} msg={}", dimensionKey,
+                    callbackDate, e.getMessage());
         }
     }
 
     /**
      * 回传系数：从 LaunchLink -> LinkConfig.ratio 获取，异常兜底为 0
      */
-    private Integer getCallbackCoefficient(String uaLinkId)
-    {
+    private Integer getCallbackCoefficient(String uaLinkId) {
         Integer callbackCoeff = 0;
-        try
-        {
+        try {
             LaunchLink q = new LaunchLink();
             q.setLinkId(uaLinkId);
             List<LaunchLink> llist = launchLinkService.selectLaunchLinkList(q);
-            if (llist != null && !llist.isEmpty())
-            {
+            if (llist != null && !llist.isEmpty()) {
                 LaunchLink launchLink = llist.get(0);
-                if (launchLink != null && launchLink.getLinkConfigId() != null)
-                {
+                if (launchLink != null && launchLink.getLinkConfigId() != null) {
                     LinkConfig lc = linkConfigService.selectLinkConfigById(launchLink.getLinkConfigId());
-                    if (lc != null && lc.getRatio() != null)
-                    {
+                    if (lc != null && lc.getRatio() != null) {
                         callbackCoeff = lc.getRatio();
                     }
                 }
             }
-        }
-        catch (Exception ex)
-        {
+        } catch (Exception ex) {
             log.error("EventTrackingOpenController.batchInsert# 获取回传系数失败 linkId={} msg={}", uaLinkId, ex.getMessage());
         }
         return callbackCoeff;
     }
 
-    private R<?> buildResponse(int inserted, List<Integer> skippedIndexes)
-    {
-        if (skippedIndexes == null || skippedIndexes.isEmpty())
-        {
+    private R<?> buildResponse(int inserted, List<Integer> skippedIndexes) {
+        if (skippedIndexes == null || skippedIndexes.isEmpty()) {
             return OpenWebStatus.SUCCESS.buildSuccess("inserted:" + inserted);
         }
         String msg = String.format("partial: inserted=%d skipped=%s", inserted, skippedIndexes.toString());
@@ -341,8 +298,7 @@ public class EventTrackingOpenController extends BaseController
      * 将前端传入的 DTO 转换为 EventTracking 实体，负责类型转换。
      * 不抛出异常时返回已填充的实体，必要时抛出运行时异常以由上层捕获并记录错误索引。
      */
-    private EventTracking mapToEventTracking(EventTrackingMetricDTO m, int idx)
-    {
+    private EventTracking mapToEventTracking(EventTrackingMetricDTO m, int idx) {
         EventTracking et = new EventTracking();
 
         // 字符串字段（直接设置，按需求描述中的字段名）
@@ -381,8 +337,7 @@ public class EventTrackingOpenController extends BaseController
 
         // eventTime: 前端传入（毫秒），如果不存在则使用当前时间
         Long eventTime = parseLong(m.getEventTime(), "eventTime", idx);
-        if (eventTime == null)
-        {
+        if (eventTime == null) {
             eventTime = System.currentTimeMillis();
         }
         et.setEventTime(eventTime);
@@ -390,44 +345,37 @@ public class EventTrackingOpenController extends BaseController
         return et;
     }
 
-    private String trimToNull(String s)
-    {
-        if (s == null) return null;
+    private String trimToNull(String s) {
+        if (s == null)
+            return null;
         String t = s.trim();
         return t.isEmpty() ? null : t;
     }
 
-    
-
-
-    private Integer parseInteger(String s, String field, int idx)
-    {
-        if (s == null) return null;
-        try
-        {
+    private Integer parseInteger(String s, String field, int idx) {
+        if (s == null)
+            return null;
+        try {
             String t = s.trim();
-            if (t.isEmpty()) return null;
+            if (t.isEmpty())
+                return null;
             return Integer.valueOf(t);
-        }
-        catch (NumberFormatException e)
-        {
+        } catch (NumberFormatException e) {
             // concise log: index, field, value
             log.error("EventTrackingOpenController.batchInsert# 数值解析失败(int) idx={} field={} val={}", idx, field, s);
             return null;
         }
     }
 
-    private Long parseLong(String s, String field, int idx)
-    {
-        if (s == null) return null;
-        try
-        {
+    private Long parseLong(String s, String field, int idx) {
+        if (s == null)
+            return null;
+        try {
             String t = s.trim();
-            if (t.isEmpty()) return null;
+            if (t.isEmpty())
+                return null;
             return Long.valueOf(t);
-        }
-        catch (NumberFormatException e)
-        {
+        } catch (NumberFormatException e) {
             log.error("EventTrackingOpenController.batchInsert# 数值解析失败(long) idx={} field={} val={}", idx, field, s);
             return null;
         }
@@ -435,25 +383,21 @@ public class EventTrackingOpenController extends BaseController
 
     // 注意：仅保留带 field/idx 的 parse 方法，避免出现“未使用方法”的告警，且便于定位具体字段/记录索引的异常日志。
 
-    private void insertFirstLaunchSuccessUser(List<EventTracking> insertedList)
-    {
-        if (insertedList == null || insertedList.isEmpty())
-        {
+    private void insertFirstLaunchSuccessUser(List<EventTracking> insertedList) {
+        if (insertedList == null || insertedList.isEmpty()) {
             return;
         }
 
         EventTracking first = null;
-        for (EventTracking et : insertedList)
-        {
-            if (et != null && et.getEventType() != null && EventType.LAUNCH_SUCCESS.getCode().equals(et.getEventType()))
-            {
+        for (EventTracking et : insertedList) {
+            if (et != null && et.getEventType() != null
+                    && EventType.LAUNCH_SUCCESS.getCode().equals(et.getEventType())) {
                 first = et;
                 break;
             }
         }
 
-        if (first == null)
-        {
+        if (first == null || !GenerateKeyUtils.checkDimensionKey(first.getUaLinkId(), first.getUaGroupId())) {
             return;
         }
 
@@ -471,11 +415,10 @@ public class EventTrackingOpenController extends BaseController
         user.setUaSiteId(trimToNull(first.getUaSiteId()));
         user.setUaLandingId(trimToNull(first.getUaLandingId()));
 
-        Integer nowSeconds = (int)(System.currentTimeMillis() / 1000L);
+        Integer nowSeconds = (int) (System.currentTimeMillis() / 1000L);
         Integer launchSuccessSeconds = null;
-        if (first.getEventTime() != null)
-        {
-            launchSuccessSeconds = (int)(first.getEventTime() / 1000L);
+        if (first.getEventTime() != null) {
+            launchSuccessSeconds = (int) (first.getEventTime() / 1000L);
         }
         user.setLaunchSuccessTime(launchSuccessSeconds);
 
@@ -490,21 +433,20 @@ public class EventTrackingOpenController extends BaseController
         user.setCallbackTime(null);
         user.setCallbackType(null);
 
-        String userKey = GenerateKeyUtils.generateUserKey(user.getUaLinkId(), user.getUaGroupId(), user.getCalcCompleted(), user.getCallbacked());
+        String userKey = GenerateKeyUtils.generateUserKey(user.getUaLinkId(), user.getUaGroupId(),
+                user.getCalcCompleted(), user.getCallbacked());
+
         user.setUserKey(userKey);
         user.setUserLevel(-1);
         user.setCalcFinishTime(null);
         user.setCreateTimeUnix(nowSeconds);
 
-        try
-        {
+        try {
             quickAppUserService.insertQuickAppUser(user);
-        }
-        catch (Exception e)
-        {
-            log.error("EventTrackingOpenController.insertFirstLaunchSuccessUser# 插入quick_app_user失败(可忽略) userKey={} msg={}", userKey, e.getMessage());
+        } catch (Exception e) {
+            log.error(
+                    "EventTrackingOpenController.insertFirstLaunchSuccessUser# 插入quick_app_user失败(可忽略) userKey={} msg={}",
+                    userKey, e.getMessage());
         }
     }
 }
-
-

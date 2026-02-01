@@ -27,6 +27,17 @@ public class GenerateKeyUtils {
         return linkId + "_" + groupId + "_" + calc + "_" + callback;
     }
 
+
+    /**
+     * 检查维度key是否合法
+     * @param uaLinkId
+     * @param uaGroupId
+     * @return true: 合法, false: 不合法
+     */
+    public static Boolean checkDimensionKey(String uaLinkId, String uaGroupId) {
+        return StringUtils.isNotEmpty(uaLinkId) && StringUtils.isNotEmpty(uaGroupId);
+    }
+
     /**
      * 生成维度key
      * 回传统计表维度key：暂时是ua_link_id和ua_group_id字段用下划线拼接起来的字符串，字段为null则用空字符串代替
