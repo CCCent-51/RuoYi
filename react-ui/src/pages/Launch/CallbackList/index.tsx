@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { Dayjs } from 'dayjs';
 import { Button, message, Space, Tooltip } from 'antd';
 import { ProTable, ActionType, ProColumns } from '@ant-design/pro-components';
-import { getCallbackList } from '@/services/callback';
+import { getCallbackList, pushCallbackUsers } from '@/services/callback';
 import { CALLBACK_TYPE, CALLBACK_TYPE_OPTIONS } from '@/enums/callbackType';
 import dayjs from 'dayjs';
 
@@ -19,18 +19,96 @@ const CallbackList: React.FC = () => {
   const actionRef = useRef<ActionType>();
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
 
-  // 处理推送操作
-  const handlePush = () => {
-    message.info('本期暂未开放推送功能');
+  const buildFailMessage = (failGroups?: Record<string, number[]>) => {
+    if (!failGroups) {
+      return '';
+    }
+    const entries = Object.entries(failGroups);
+    if (entries.length === 0) {
+      return '';
+    }
+    return entries
+      .map(([reason, ids]) => {
+        const idStr = (ids || []).join(',');
+        return `${reason}(${(ids || []).length}条)：${idStr}`;
+      })
+      .join('；');
+  };
+
+  const doPush = async (ids: number[]) => {
+    const res = await pushCallbackUsers(ids);
+    if (res?.code !== 200) {
+      throw new Error(res?.msg || '推送失败');
+    }
+    return res.data as {
+      total: number;
+      successCount: number;
+      failCount: number;
+      skipCount: number;
+      successIds: number[];
+      skipIds: number[];
+      failGroups: Record<string, number[]>;
+    };
+  };
+
+  // 处理单个推送
+  const handlePush = async (record: any) => {
+    try {
+      const data = await doPush([Number(record.id)]);
+      if (data.successCount > 0) {
+        message.success('推送成功');
+      } else if (data.skipCount > 0) {
+        message.warning('该记录已推送，已跳过');
+      } else {
+        message.error(buildFailMessage(data.failGroups) || '推送失败');
+      }
+
+      // 成功/跳过后都刷新，保证按钮置灰
+      actionRef.current?.reload();
+    } catch (e: any) {
+      message.error(e?.message || '推送失败');
+    }
   };
 
   // 处理批量推送
-  const handleBatchPush = () => {
+  const handleBatchPush = async () => {
     if (selectedRowKeys.length === 0) {
       message.warning('请至少选择一条记录');
       return;
     }
-    message.info('本期暂未开放推送功能');
+
+    try {
+      const ids = selectedRowKeys.map((k) => Number(k));
+      const data = await doPush(ids);
+
+      const parts: string[] = [];
+      if (data.successCount > 0) {
+        parts.push(`成功${data.successCount}条`);
+      }
+      if (data.skipCount > 0) {
+        parts.push(`跳过${data.skipCount}条`);
+      }
+      if (data.failCount > 0) {
+        parts.push(`失败${data.failCount}条`);
+      }
+
+      const failMsg = buildFailMessage(data.failGroups);
+      if (data.failCount > 0) {
+        message.error(`${parts.join('，')}${failMsg ? `：${failMsg}` : ''}`);
+      } else {
+        message.success(parts.join('，') || '推送完成');
+      }
+
+      // 成功/跳过的记录从勾选中移除，避免残留
+      const removeIds = new Set<number>([...(data.successIds || []), ...(data.skipIds || [])]);
+      if (removeIds.size > 0) {
+        setSelectedRowKeys((prev) => prev.filter((k) => !removeIds.has(Number(k))));
+      }
+
+      actionRef.current?.reload();
+    } catch (e: any) {
+      message.error(e?.message || '批量推送失败');
+    }
   };
 
   const columns: ProColumns<any>[] = [
@@ -185,7 +263,7 @@ const CallbackList: React.FC = () => {
       render: (_, record) => {
         const canPush = record.calcCompleted === 'Y' && record.callbacked === 'N';
         return (
-          <Button type="link" size="small" disabled={!canPush} onClick={() => handlePush()}>
+          <Button type="link" size="small" disabled={!canPush} onClick={() => handlePush(record)}>
             推送
           </Button>
         );

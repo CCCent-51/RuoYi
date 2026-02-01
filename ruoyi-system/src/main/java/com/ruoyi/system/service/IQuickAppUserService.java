@@ -89,6 +89,6 @@ public interface IQuickAppUserService
      * @param calcCompleted 计算完成状态（用于生成userKey）
      * @return 结果
      */
-    public int updateUserCallbackStatus(Long userId, String callbacked, Integer callbackTime,
+    public int updateUserCallbackStatus(Long userId, String callbacked, Integer callbackTime, Integer callbackType,
                                        String uaLinkId, String uaGroupId, String calcCompleted);
 }

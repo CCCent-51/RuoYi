@@ -247,6 +247,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         update quick_app_user
         set callbacked = #{callbacked},
             callback_time = #{callbackTime},
+            callback_type = #{callbackType},
             user_key = #{userKey}
         where id = #{userId}
     </update>

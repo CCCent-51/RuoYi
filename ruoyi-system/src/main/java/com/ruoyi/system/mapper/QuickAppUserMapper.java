@@ -108,7 +108,7 @@ public interface QuickAppUserMapper
      * @param userKey 用户key
      * @return 结果
      */
-    public int updateUserCallbackStatusWithKey(Long userId, String callbacked, Integer callbackTime, String userKey);
+    public int updateUserCallbackStatusWithKey(Long userId, String callbacked, Integer callbackTime, Integer callbackType, String userKey);
 
     /**
      * 回传列表分页查询

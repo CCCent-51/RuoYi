@@ -146,13 +146,13 @@ public class QuickAppUserServiceImpl implements IQuickAppUserService
      * @return 结果
      */
     @Override
-    public int updateUserCallbackStatus(Long userId, String callbacked, Integer callbackTime,
+    public int updateUserCallbackStatus(Long userId, String callbacked, Integer callbackTime, Integer callbackType,
                                        String uaLinkId, String uaGroupId, String calcCompleted) {
         // 生成新的userKey（callbacked状态改变后）
         String newUserKey = generateUserKey(uaLinkId, uaGroupId, calcCompleted, callbacked);
 
         // 更新数据库
-        return quickAppUserMapper.updateUserCallbackStatusWithKey(userId, callbacked, callbackTime, newUserKey);
+        return quickAppUserMapper.updateUserCallbackStatusWithKey(userId, callbacked, callbackTime, callbackType, newUserKey);
     }
 
     /**

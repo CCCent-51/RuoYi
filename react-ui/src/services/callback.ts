@@ -28,3 +28,23 @@ export async function getCallbackList(
   });
 }
 
+export type CallbackPushResult = {
+  total: number;
+  successCount: number;
+  failCount: number;
+  skipCount: number;
+  successIds: number[];
+  skipIds: number[];
+  failGroups: Record<string, number[]>;
+};
+
+export async function pushCallbackUsers(
+  ids: number[],
+  options?: { [key: string]: any },
+) {
+  return request<any>('/api/callback/push', {
+    method: 'POST',
+    data: { ids },
+    ...(options || {}),
+  });
+}

@@ -66,4 +66,10 @@ public class CallbackConstants {
 
     /** 回传接口地址环境变量 */
     public static final String CALLBACK_URL_ENV_VAR = "CALLBACK_URL";
+
+    /** 手动回传线程池：核心线程数 */
+    public static final int MANUAL_CALLBACK_POOL_CORE_SIZE = 5;
+
+    /** 手动回传线程池：队列大小 */
+    public static final int MANUAL_CALLBACK_POOL_QUEUE_SIZE = 15;
 }

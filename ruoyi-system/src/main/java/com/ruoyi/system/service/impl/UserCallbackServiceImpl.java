@@ -4,7 +4,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -19,6 +25,7 @@ import com.alibaba.fastjson2.JSON;
 import com.ruoyi.system.domain.CallbackResponse;
 
 import com.ruoyi.common.constant.CallbackConstants;
+import com.ruoyi.common.enums.CallbackTypeEnum;
 import com.ruoyi.common.utils.GenerateKeyUtils;
 import com.ruoyi.system.domain.CallbackStatistics;
 import com.ruoyi.system.domain.QuickAppUser;
@@ -26,6 +33,7 @@ import com.ruoyi.system.mapper.CallbackStatisticsMapper;
 import com.ruoyi.system.mapper.QuickAppUserMapper;
 import com.ruoyi.system.service.IQuickAppUserService;
 import com.ruoyi.system.service.IUserCallbackService;
+import com.ruoyi.system.domain.vo.CallbackPushResultVO;
 
 /**
  * 用户回传服务实现类
@@ -35,6 +43,9 @@ import com.ruoyi.system.service.IUserCallbackService;
  */
 @Service
 public class UserCallbackServiceImpl implements IUserCallbackService {
+
+    @Autowired
+    private ThreadPoolExecutor manualCallbackExecutor;
 
     private static final Logger log = LoggerFactory.getLogger(UserCallbackServiceImpl.class);
 
@@ -83,6 +94,157 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
             },
             new ThreadPoolExecutor.CallerRunsPolicy()
     );
+
+    @Override
+    public CallbackPushResultVO manualPush(List<Long> ids)
+    {
+        long startTime = System.currentTimeMillis();
+        CallbackPushResultVO result = new CallbackPushResultVO();
+
+        if (ids == null || ids.isEmpty())
+        {
+            result.setTotal(0);
+            result.setSuccessCount(0);
+            result.setFailCount(0);
+            result.setSkipCount(0);
+            result.setSuccessIds(Collections.emptyList());
+            result.setSkipIds(Collections.emptyList());
+            result.setFailGroups(Collections.emptyMap());
+            return result;
+        }
+
+        if (ids.size() > 50)
+        {
+            result.setTotal(ids.size());
+            result.setSuccessCount(0);
+            result.setFailCount(ids.size());
+            result.setSkipCount(0);
+            result.setSuccessIds(Collections.emptyList());
+            result.setSkipIds(Collections.emptyList());
+            Map<String, List<Long>> failGroups = new HashMap<>();
+            failGroups.put("单次最多推送50条", new ArrayList<>(ids));
+            result.setFailGroups(failGroups);
+            return result;
+        }
+
+        List<Long> uniqueIds = new ArrayList<>(new LinkedHashSet<>(ids));
+        result.setTotal(uniqueIds.size());
+
+        CompletionService<ManualPushItemResult> completionService = new ExecutorCompletionService<>(manualCallbackExecutor);
+        int submitCount = 0;
+        for (Long id : uniqueIds)
+        {
+            completionService.submit(() -> executeManualPushSingle(id));
+            submitCount++;
+        }
+
+        List<Long> successIds = new ArrayList<>();
+        List<Long> skipIds = new ArrayList<>();
+        Map<String, List<Long>> failGroups = new LinkedHashMap<>();
+
+        for (int i = 0; i < submitCount; i++)
+        {
+            try
+            {
+                ManualPushItemResult item = completionService.take().get();
+                if (item == null)
+                {
+                    continue;
+                }
+
+                if (item.status == ManualPushStatus.SUCCESS)
+                {
+                    successIds.add(item.id);
+                }
+                else if (item.status == ManualPushStatus.SKIP)
+                {
+                    skipIds.add(item.id);
+                }
+                else
+                {
+                    String reason = item.reason == null ? "回传失败" : item.reason;
+                    failGroups.computeIfAbsent(reason, k -> new ArrayList<>()).add(item.id);
+                }
+            }
+            catch (Exception e)
+            {
+                log.error("UserCallbackServiceImpl.manualPush# 等待手动推送结果异常", e);
+            }
+        }
+
+        result.setSuccessIds(successIds);
+        result.setSkipIds(skipIds);
+        result.setSuccessCount(successIds.size());
+        result.setSkipCount(skipIds.size());
+        int failCount = 0;
+        for (List<Long> v : failGroups.values())
+        {
+            failCount += v.size();
+        }
+        result.setFailCount(failCount);
+        result.setFailGroups(failGroups);
+
+        long costMs = System.currentTimeMillis() - startTime;
+        log.info("UserCallbackServiceImpl.manualPush# 手动推送完成，total={}, successCount={}, failCount={}, skipCount={}, costMs={}",
+                result.getTotal(), result.getSuccessCount(), result.getFailCount(), result.getSkipCount(), costMs);
+
+        return result;
+    }
+
+    private enum ManualPushStatus
+    {
+        SUCCESS,
+        FAIL,
+        SKIP
+    }
+
+    private static class ManualPushItemResult
+    {
+        private final Long id;
+        private final ManualPushStatus status;
+        private final String reason;
+
+        private ManualPushItemResult(Long id, ManualPushStatus status, String reason)
+        {
+            this.id = id;
+            this.status = status;
+            this.reason = reason;
+        }
+    }
+
+    private ManualPushItemResult executeManualPushSingle(Long id)
+    {
+        try
+        {
+            QuickAppUser user = quickAppUserMapper.selectQuickAppUserDetailById(id);
+            if (user == null)
+            {
+                return new ManualPushItemResult(id, ManualPushStatus.FAIL, "记录不存在");
+            }
+
+            if ("Y".equals(user.getCallbacked()))
+            {
+                return new ManualPushItemResult(id, ManualPushStatus.SKIP, "已推送");
+            }
+
+            if (!"Y".equals(user.getCalcCompleted()))
+            {
+                return new ManualPushItemResult(id, ManualPushStatus.FAIL, "未计算完成");
+            }
+
+            boolean success = new UserCallbackTask(id, CallbackTypeEnum.MANUAL).call();
+            if (success)
+            {
+                return new ManualPushItemResult(id, ManualPushStatus.SUCCESS, null);
+            }
+            return new ManualPushItemResult(id, ManualPushStatus.FAIL, "回传失败");
+        }
+        catch (Exception e)
+        {
+            log.error("UserCallbackServiceImpl.executeManualPushSingle# 手动推送执行异常，id:{}", id, e);
+            return new ManualPushItemResult(id, ManualPushStatus.FAIL, "系统异常");
+        }
+    }
 
     @Override
     public void executeUserCallbackTask() {
@@ -375,14 +537,22 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
     private class UserCallbackTask implements Callable<Boolean> {
         private final Long userId;
 
+        private final CallbackTypeEnum callbackType;
+
         public UserCallbackTask(Long userId) {
             this.userId = userId;
+            this.callbackType = CallbackTypeEnum.AUTO;
+        }
+
+        public UserCallbackTask(Long userId, CallbackTypeEnum callbackType) {
+            this.userId = userId;
+            this.callbackType = callbackType;
         }
 
         @Override
         public Boolean call() {
             try {
-                log.debug("UserCallbackTask.call# 开始处理用户回传: userId={}", userId);
+                log.debug("UserCallbackTask.call# 开始处理用户回传: userId={}, callbackType={}", userId, callbackType.getDesc());
 
                 // 3.3.1 根据用户ID查询用户详情
                 QuickAppUser user = quickAppUserMapper.selectQuickAppUserDetailById(userId);
@@ -397,11 +567,11 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                 // 3.3.3 更新用户回传状态
                 if (success) {
                     Integer callbackTime = (int) (System.currentTimeMillis() / 1000);
-                    quickAppUserService.updateUserCallbackStatus(userId, "Y", callbackTime,
+                    quickAppUserService.updateUserCallbackStatus(userId, "Y", callbackTime, callbackType.getCode(),
                             user.getUaLinkId(), user.getUaGroupId(), user.getCalcCompleted());
-                    log.info("UserCallbackTask.call# 用户回传成功: userId={}, uaTrackId={}", userId, user.getUaTrackId());
+                    log.info("UserCallbackTask.call# 用户回传成功: userId={}, uaTrackId={}, callbackType={}", userId, user.getUaTrackId(), callbackType.getDesc());
                 } else {
-                    log.warn("UserCallbackTask.call# 用户回传失败: userId={}, uaTrackId={}", userId, user.getUaTrackId());
+                    log.warn("UserCallbackTask.call# 用户回传失败: userId={}, uaTrackId={}, callbackType={}", userId, user.getUaTrackId(), callbackType.getDesc());
                 }
 
                 return success;
