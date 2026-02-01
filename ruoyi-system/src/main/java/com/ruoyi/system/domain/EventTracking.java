@@ -71,9 +71,9 @@ public class EventTracking extends BaseEntity
     @Excel(name = "系统版本")
     private String osVersion;
 
-    /** 网络状态：网络状态，数字类型，0-未知，1-wifi，2-2G，3-3G，4-4G，5-5G */
+    /** 网络状态，值为：2g，3g，4g，wifi，none，5g，bluetooth，others */
     @Excel(name = "网络状态")
-    private Integer network;
+    private String network;
 
     /** 用户原始IP：即IP地址，字符串类型，ipv4格式：114.114.114.114，ipv6格式：2001:da8:202:10::36 */
     @Excel(name = "用户原始IP")
@@ -335,12 +335,12 @@ public class EventTracking extends BaseEntity
         return osVersion;
     }
 
-    public void setNetwork(Integer network)
+    public void setNetwork(String network)
     {
         this.network = network;
     }
 
-    public Integer getNetwork()
+    public String getNetwork()
     {
         return network;
     }

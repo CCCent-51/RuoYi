@@ -21,9 +21,11 @@ import com.ruoyi.system.service.IEventTrackingService;
 import com.ruoyi.system.domain.CallbackStatistics;
 import com.ruoyi.system.domain.LaunchLink;
 import com.ruoyi.system.domain.LinkConfig;
+import com.ruoyi.system.domain.QuickAppUser;
 import com.ruoyi.system.service.ICallbackStatisticsService;
 import com.ruoyi.system.service.ILaunchLinkService;
 import com.ruoyi.system.service.ILinkConfigService;
+import com.ruoyi.system.service.IQuickAppUserService;
 import com.ruoyi.common.utils.GenerateKeyUtils;
 import com.ruoyi.system.domain.dto.DeliveryParamsInfo;
 import com.ruoyi.system.util.DeliveryParamsParseUtils;
@@ -64,11 +66,25 @@ public class EventTrackingOpenController extends BaseController
 
     @Autowired
     private ILinkConfigService linkConfigService;
+    
+    @Autowired
+    private IQuickAppUserService quickAppUserService;
 
     @ApiOperation(value = "批量写入埋点数据（最多10条）", notes = "提供批量写入埋点数据的接口，单次最多支持10条记录。前端入参字段与数据库字段保持一致，使用驼峰命名，所有入参类型为字符串，服务端做类型转换。不允许前端传入 id 和 dbCreateTimeMilliUnix，其中 dbCreateTimeMilliUnix 由服务端实时生成。")
     @PostMapping("/tracking/batch")
     public R<?> batchInsert(@RequestBody EventTrackingBatchRequest request)
     {
+        if (log.isDebugEnabled())
+        {
+            try
+            {
+                log.debug("EventTrackingOpenController.batchInsert# request={}", com.alibaba.fastjson2.JSON.toJSONString(request));
+            }
+            catch (Exception e)
+            {
+                log.debug("EventTrackingOpenController.batchInsert# request serialize failed msg={}", e.getMessage());
+            }
+        }
         // 1. 校验请求
         List<EventTrackingMetricDTO> records = validateAndGetMetricList(request);
         if (records == null)
@@ -99,7 +115,17 @@ public class EventTrackingOpenController extends BaseController
             return R.fail("数据库插入失败");
         }
 
-        // 5. 更新回传统计：完全依赖解析结果构建 dimensionKey
+        // 5. 启动成功事件写入用户表（仅第一条，插入异常不影响主流程）
+        try
+        {
+            insertFirstLaunchSuccessUser(toInsert);
+        }
+        catch (Exception ex)
+        {
+            log.error("EventTrackingOpenController.batchInsert# 插入quick_app_user异常(可忽略) msg={}", ex.getMessage());
+        }
+
+        // 6. 更新回传统计：完全依赖解析结果构建 dimensionKey
         // 仅当 enableStatistics 为 true 才进行预计收益计算与统计表更新，避免不必要的遍历
         if (enableStatistics)
         {
@@ -342,7 +368,7 @@ public class EventTrackingOpenController extends BaseController
         // 数值字段（安全转换，单字段转换失败只记录简短错误并将该字段置空）
         et.setAppId(parseInteger(m.getAppID(), "appID", idx));
         et.setQaPlatformVersion(parseInteger(m.getQAplatformVersion(), "QAplatformVersion", idx));
-        et.setNetwork(parseInteger(m.getNetwork(), "network", idx));
+        et.setNetwork(trimToNull(m.getNetwork()));
         et.setCityId(parseInteger(m.getCityID(), "cityID", idx));
         et.setCountryId(parseInteger(m.getCountryID(), "countryID", idx));
         et.setUserType(parseInteger(m.getUserType(), "userType", idx));
@@ -408,6 +434,77 @@ public class EventTrackingOpenController extends BaseController
     }
 
     // 注意：仅保留带 field/idx 的 parse 方法，避免出现“未使用方法”的告警，且便于定位具体字段/记录索引的异常日志。
+
+    private void insertFirstLaunchSuccessUser(List<EventTracking> insertedList)
+    {
+        if (insertedList == null || insertedList.isEmpty())
+        {
+            return;
+        }
+
+        EventTracking first = null;
+        for (EventTracking et : insertedList)
+        {
+            if (et != null && et.getEventType() != null && EventType.LAUNCH_SUCCESS.getCode().equals(et.getEventType()))
+            {
+                first = et;
+                break;
+            }
+        }
+
+        if (first == null)
+        {
+            return;
+        }
+
+        QuickAppUser user = new QuickAppUser();
+        user.setDeviceId(trimToNull(first.getDeviceId()));
+        user.setSourceBundle(trimToNull(first.getSourceBundle()));
+        user.setUaChannelId(trimToNull(first.getUaChannelId()));
+        user.setUaAccountId(trimToNull(first.getUaAccountId()));
+        user.setUaPlanId(trimToNull(first.getUaPlanId()));
+        user.setUaGroupId(trimToNull(first.getUaGroupId()));
+        user.setUaCreativeId(trimToNull(first.getUaCreativeId()));
+        user.setUaTrackId(trimToNull(first.getUaTrackId()));
+        user.setUaAdvertiserId(trimToNull(first.getUaAdvertiserId()));
+        user.setUaLinkId(trimToNull(first.getUaLinkId()));
+        user.setUaSiteId(trimToNull(first.getUaSiteId()));
+        user.setUaLandingId(trimToNull(first.getUaLandingId()));
+
+        Integer nowSeconds = (int)(System.currentTimeMillis() / 1000L);
+        Integer launchSuccessSeconds = null;
+        if (first.getEventTime() != null)
+        {
+            launchSuccessSeconds = (int)(first.getEventTime() / 1000L);
+        }
+        user.setLaunchSuccessTime(launchSuccessSeconds);
+
+        user.setExposureCount(0);
+        user.setClickCount(0);
+        user.setMaxEcpmFen(null);
+        user.setAvgEcpmFen(null);
+        user.setArpuFen(null);
+
+        user.setCalcCompleted("N");
+        user.setCallbacked("N");
+        user.setCallbackTime(null);
+        user.setCallbackType(null);
+
+        String userKey = GenerateKeyUtils.generateUserKey(user.getUaLinkId(), user.getUaGroupId(), user.getCalcCompleted(), user.getCallbacked());
+        user.setUserKey(userKey);
+        user.setUserLevel(-1);
+        user.setCalcFinishTime(null);
+        user.setCreateTimeUnix(nowSeconds);
+
+        try
+        {
+            quickAppUserService.insertQuickAppUser(user);
+        }
+        catch (Exception e)
+        {
+            log.error("EventTrackingOpenController.insertFirstLaunchSuccessUser# 插入quick_app_user失败(可忽略) userKey={} msg={}", userKey, e.getMessage());
+        }
+    }
 }
 
 

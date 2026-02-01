@@ -211,7 +211,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 #{item.deviceModel,jdbcType=VARCHAR},
                 #{item.osType,jdbcType=VARCHAR},
                 #{item.osVersion,jdbcType=VARCHAR},
-                #{item.network,jdbcType=INTEGER},
+                #{item.network,jdbcType=VARCHAR},
                 #{item.userIp,jdbcType=VARCHAR},
                 #{item.cityId,jdbcType=INTEGER},
                 #{item.countryId,jdbcType=INTEGER},

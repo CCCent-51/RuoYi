@@ -20,7 +20,7 @@ CREATE TABLE `event_tracking` (
   `device_model` varchar(100) DEFAULT NULL COMMENT '设备型号：设备型号，字符串类型，如：ALI-AN00',
   `os_type` varchar(20) DEFAULT NULL COMMENT '操作系统：操作系统，字符串类型，枚举：Android, iOS, Harmony, unknown',
   `os_version` varchar(50) DEFAULT NULL COMMENT '系统版本：系统版本，字符串类型，当前快应用只涉及安卓端，因此直接记录安卓系统版本，如安卓10则直接记录10',
-  `network` int(11) DEFAULT NULL COMMENT '网络状态：网络状态，数字类型，0-未知，1-wifi，2-2G，3-3G，4-4G，5-5G',
+  `network` varchar(10) DEFAULT NULL COMMENT '网络状态，值为：2g，3g，4g，wifi，none，5g，bluetooth，others',
   `user_ip` varchar(50) DEFAULT NULL COMMENT '用户原始IP：即IP地址，字符串类型，ipv4格式：114.114.114.114，ipv6格式：2001:da8:202:10::36',
   `city_id` int(11) DEFAULT NULL COMMENT '城市ID：通过userIp解析出来的城市ID，数字类型，只解析一级城市',
   `country_id` int(11) DEFAULT NULL COMMENT '国家：根据userIp解析出来的国家，数字类型',
