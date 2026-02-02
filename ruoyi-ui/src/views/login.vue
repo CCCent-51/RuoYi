@@ -16,11 +16,13 @@
         :rules="loginRules"
         action="#"
         method="post"
+        autocomplete="on"
       >
         <el-form-item prop="username">
-          <!-- 核心修改2：账号框加autocomplete="username"，开启自动填充标识 -->
           <el-input
             v-model="loginForm.username"
+            name="username"
+            id="username"
             prefix-icon="el-icon-user"
             placeholder="账号"
             autocomplete="username"
@@ -28,10 +30,11 @@
         </el-form-item>
 
         <el-form-item prop="password">
-          <!-- 核心修改3：密码框加autocomplete="current-password"，简化回车事件（去掉native不影响） -->
           <el-input
             v-model="loginForm.password"
             type="password"
+            name="password"
+            id="password"
             prefix-icon="el-icon-lock"
             placeholder="密码"
             @keyup.enter="showCaptcha"

@@ -44,13 +44,15 @@
                   <span class="main-label">开启自定义防红过滤</span>
                   <el-switch v-model="antiRedForm.useCustomRules" active-color="#3B82F6"></el-switch>
                 </div>
-                <div class="rule-hint-box" v-if="antiRedForm.useCustomRules">
-                  安全策略：默认将拦截所有异常网络环境。仅允许真实物理 IP 的用户访问业务页面。
-                </div>
-                <div class="grid-checkbox-art" v-if="antiRedForm.useCustomRules">
-                  <el-checkbox-group v-model="antiRedForm.rules">
-                    <el-checkbox v-for="ipType in ipTypeList" :key="ipType.value" :label="ipType.value">{{ipType.text}}</el-checkbox>
-                  </el-checkbox-group>
+                <div class="rules-container" :class="{ 'rules-disabled': !antiRedForm.useCustomRules }">
+                  <div class="rule-hint-box">
+                    安全策略：默认将拦截所有异常网络环境。仅允许真实物理 IP 的用户访问业务页面。
+                  </div>
+                  <div class="grid-checkbox-art">
+                    <el-checkbox-group v-model="antiRedForm.rules" :disabled="!antiRedForm.useCustomRules">
+                      <el-checkbox v-for="ipType in ipTypeList" :key="ipType.value" :label="ipType.value">{{ipType.text}}</el-checkbox>
+                    </el-checkbox-group>
+                  </div>
                 </div>
               </div>
             </el-col>
@@ -713,6 +715,21 @@ export default {
 .rule-hint-box {
   background: #FFF7ED; border: 1px dashed #FFD8A8; color: #9A3412;
   padding: 14px; font-size: 12px; border-radius: 10px; margin-bottom: 20px; font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.rules-container {
+  transition: all 0.3s ease;
+}
+
+.rules-container.rules-disabled {
+  opacity: 0.6;
+  .rule-hint-box {
+    background: #F1F5F9; border: 1px dashed #CBD5E1; color: #94A3B8;
+  }
+  ::v-deep .el-checkbox__input.is-disabled + .el-checkbox__label {
+    color: #94A3B8;
+  }
 }
 
 .grid-checkbox-art {
