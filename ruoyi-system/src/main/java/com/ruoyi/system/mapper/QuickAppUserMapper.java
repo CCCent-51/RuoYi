@@ -1,6 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.system.domain.QuickAppUser;
 
 /**
@@ -68,7 +69,10 @@ public interface QuickAppUserMapper
      * @param pageSize 页大小
      * @return 用户ID列表
      */
-    public List<Long> selectUncalculatedUserIdsByTimeRange(Integer startTime, Integer endTime, Long lastId, Integer pageSize);
+    public List<Long> selectUncalculatedUserIdsByTimeRange(@Param("startTime") Integer startTime,
+                                                           @Param("endTime") Integer endTime,
+                                                           @Param("lastId") Long lastId,
+                                                           @Param("pageSize") Integer pageSize);
 
     /**
      * 更新用户指标计算结果

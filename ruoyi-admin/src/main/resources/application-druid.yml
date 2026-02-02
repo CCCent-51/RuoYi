@@ -6,9 +6,9 @@ spring:
         druid:
             # 主库数据源，不配置环境变量默认连接远程阿里云机器的mysql数据库，本地运行使用env.local文件中的配置
             master:
-                url: jdbc:mysql://${MYSQL_HOST:47.95.33.13}:${MYSQL_PORT:13306}/${MYSQL_DATABASE:ry-vue}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
-                username: ${MYSQL_USERNAME:root}
-                password: ${MYSQL_PASSWORD:ziyoutuji}
+                url: jdbc:mysql://${MYSQL_HOST:rm-bp18459y5kt2n9862uo.mysql.rds.aliyuncs.com}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:ry-vue}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+                username: ${MYSQL_USERNAME:app}
+                password: ${MYSQL_PASSWORD:Ziyoutuji1}
             # 从库数据源
             slave:
                 # 从数据源开关/默认关闭
@@ -17,19 +17,19 @@ spring:
                 username: 
                 password: 
             # 初始连接数
-            initialSize: 5
+            initialSize: 20
             # 最小连接池数量
-            minIdle: 10
+            minIdle: 20
             # 最大连接池数量
-            maxActive: 20
+            maxActive: 80
             # 配置获取连接等待超时的时间
-            maxWait: 60000
+            maxWait: 100000
             # 配置连接超时时间
             connectTimeout: 30000
             # 配置网络超时时间
             socketTimeout: 60000
             # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒
-            timeBetweenEvictionRunsMillis: 60000
+            timeBetweenEvictionRunsMillis: 30000
             # 配置一个连接在池中最小生存的时间，单位是毫秒
             minEvictableIdleTimeMillis: 300000
             # 配置一个连接在池中最大生存的时间，单位是毫秒
@@ -39,6 +39,10 @@ spring:
             testWhileIdle: true
             testOnBorrow: false
             testOnReturn: false
+            # 新增关键配置：高并发场景必加，提升连接复用效率
+            keepAlive: true
+            # 新增：空闲连接保活检测的间隔（配合keepAlive使用）
+            keepAliveBetweenTimeMillis: 60000
             webStatFilter: 
                 enabled: true
             statViewServlet:
