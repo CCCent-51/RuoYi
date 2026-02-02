@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.Result;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -14,17 +15,18 @@ import com.ruoyi.system.domain.dto.AccessConfigAddDTO;
 import com.ruoyi.system.domain.dto.AccessConfigQueryDTO;
 import com.ruoyi.system.domain.vo.AccessConfigVO;
 import com.ruoyi.system.domain.vo.SysUserConfigVO;
-import com.ruoyi.system.mapper.AccessConfigurationMapper;
-import com.ruoyi.system.mapper.AccessCountryBlacklistMapper;
-import com.ruoyi.system.mapper.AccessInterceptClientMapper;
-import com.ruoyi.system.mapper.AccessInterceptIpTypeMapper;
+import com.ruoyi.system.mapper.*;
 import com.ruoyi.system.service.AccessConfigurationService;
 import com.ruoyi.system.service.ISysUserConfigService;
 import com.ruoyi.system.utils.IpCountryUtil;
 import com.ruoyi.system.utils.IpRegistryClient;
+import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.BeanWrapper;
+import org.springframework.beans.PropertyAccessorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,8 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     private AccessInterceptIpTypeMapper accessInterceptIpTypeMapper;
     @Autowired
     private ISysUserConfigService sysUserConfigService;
+    @Autowired
+    private SysDictDataMapper sysDictDataMapper;
 
     /**
      * 访问拦截校验（修复：调整域名存在性校验逻辑，无配置默认放行）
@@ -199,8 +203,9 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
         // 判断是否启用IPregistry API
         Integer openIpregistry = ObjectUtils.defaultIfNull(config.getOpenIpregistry(), 0);
         if (useCustomRules && openIpregistry == 1) {
+            List<SysDictData> ipDictList = sysDictDataMapper.selectDictDataByType("ip_type");
             // 启用API时的IP类型校验
-            this.checkIpTypeByApi(ip, ipTypeList, userConfig);
+            this.checkIpTypeByApi(ip, ipDictList, userConfig);
         } else {
             // 本地IP类型校验
             this.checkLocalIpType(ip, ipTypeList);
@@ -211,10 +216,10 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
      * 基于IPregistry API的IP类型校验（提取独立方法，降低耦合）
      *
      * @param ip         访问IP
-     * @param ipTypeList 禁止访问的IP类型列表
+     * @param ipDictList 字典中配置的需要拦截的类型 (如: is_proxy, is_vpn)
      * @param userConfig
      */
-    private void checkIpTypeByApi(String ip, List<String> ipTypeList, SysUserConfigVO userConfig) {
+    private void checkIpTypeByApi(String ip, List<SysDictData> ipDictList, SysUserConfigVO userConfig) {
         String redirectUrl = null;
         try {
             IpRegistryClient ipRegistryClient = new IpRegistryClient();
@@ -234,7 +239,7 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
                 throw new ServiceException("获取IP信息失败，请稍后重试", 1005);
             }
 
-            this.getSecurity(ipInfo, ipTypeList,rules);
+            this.getSecurity(ipInfo, ipDictList,rules);
         } catch (Exception e) {
             log.error("IP{}的API类型校验异常", ip, e);
             // 捕获非业务异常，包装为统一业务异常
@@ -282,40 +287,37 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     }
 
     /**
-     * IP安全校验（逻辑不变，优化日志和空指针防护）
+     * IP 安全校验优化版
+     * @param ipInfo      API 返回的 IP 信息
+     * @param ipDictList  字典中配置的需要拦截的类型 (如: is_proxy, is_vpn)
+     * @param rules       业务层传入的规则开关 (JSONArray)
      */
-    public void getSecurity(IpRegistryResponse ipInfo, List<String> ipTypeList, JSONArray rules) {
-        if (ObjectUtils.isEmpty(ipInfo) || CollectionUtils.isEmpty(ipTypeList)) {
-            return;
-        }
+    public void getSecurity(IpRegistryResponse ipInfo, List<SysDictData> ipDictList, JSONArray rules) {
+        if (ObjectUtils.isEmpty(ipInfo) || CollectionUtils.isEmpty(ipDictList)) return;
 
         IpRegistryResponse.Security security = ipInfo.getSecurity();
-        if (ObjectUtils.isEmpty(security)) {
-            log.debug("IP{}的安全信息为空，跳过安全校验", ipInfo.getIp());
-            return;
-        }
+        if (ObjectUtils.isEmpty(security)) return;
 
-        // 优化：使用Map存储异常信息，避免多重if-else嵌套（可选，保持原有逻辑更易理解）
-        if (ipTypeList.contains("proxy") && security.getIsProxy() && rules.contains("proxy")) {
-            throw new ServiceException("不支持已代理IP访问，请稍后重试", 1007);
-        }
-        if (ipTypeList.contains("vpn") && security.getIsVpn() &&  rules.contains("vpn")) {
-            throw new ServiceException("不支持VPN访问，请稍后重试", 1008);
-        }
-        if (ipTypeList.contains("tor") && security.getIsTor()  &&  rules.contains("tor")) {
-            throw new ServiceException("不支持Tor网络访问，请稍后重试", 1009);
-        }
-        if (ipTypeList.contains("tor_exit") && security.getIsTorExit() &&  rules.contains("tor_exit")) {
-            throw new ServiceException("不支持Tor出口访问，请稍后重试", 1010);
-        }
-        if (ipTypeList.contains("cloud_provider") && security.getIsCloudProvider() &&  rules.contains("cloud_provider")) {
-            throw new ServiceException("不支持云服务访问，请稍后重试", 1011);
-        }
-        if (ipTypeList.contains("relay") && security.getIsRelay() &&  rules.contains("relay")) {
-            throw new ServiceException("不支持中继访问，请稍后重试", 1012);
-        }
-        if (ipTypeList.contains("anonymous") && security.getIsAnonymous() &&  rules.contains("anonymous")) {
-            throw new ServiceException("您的ip来源存在威胁，请稍后重试", 1013);
+        // 1. 使用 BeanWrapper 包装 security 对象，方便通过字符串反射读取属性
+        BeanWrapper beanWrapper = PropertyAccessorFactory.forBeanPropertyAccess(security);
+
+        for (SysDictData dict : ipDictList) {
+            String fieldName = dict.getDictValue(); // 对应数据库里的 is_proxy 等
+            String label = dict.getDictLabel();     // 对应数据库里的 代理IP 等
+
+            // 2. 只有当：该规则在开启列表(rules)中 且 数据库字典定义了该字段
+            if (rules.contains(fieldName) && beanWrapper.isReadableProperty(fieldName)) {
+
+                // 3. 反射获取 security 对象中对应的 boolean 值
+                Boolean isHit = (Boolean) beanWrapper.getPropertyValue(fieldName);
+
+                if (Boolean.TRUE.equals(isHit)) {
+                    // 4. 动态生成错误信息和错误码
+                    // 错误码逻辑：可以根据字典的 dict_sort 动态累加，或者在字典备注里存 JSON
+                    int errorCode = 1000 + dict.getDictSort().intValue();
+                    throw new ServiceException("检测到" + label + "访问，系统已拦截", errorCode);
+                }
+            }
         }
     }
 

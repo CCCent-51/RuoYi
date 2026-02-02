@@ -3,6 +3,7 @@ package com.ruoyi.web.controller.gateway;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.LicenseConstants;
+import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.aes.AESUtil;
 import com.ruoyi.web.core.wrapper.GatewayRequestWrapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,18 @@ public class GatewayController {
         String action = json.getString("action");
         String method = json.getString("method");
         JSONObject params = json.getJSONObject("params");
+
+        if (params != null) {
+            // 如果 params 字段本身是一个空字符串或空对象 "{}"
+            // 必须移除它，否则会干扰 RuoYi BaseEntity 中的 Map<String, Object> params 绑定
+            if (params.containsKey("params")) {
+                Object innerParams = params.get("params");
+                if (innerParams == null || (innerParams instanceof String && StringUtils.isEmpty((String) innerParams))
+                        || (innerParams instanceof Map && ((Map<?, ?>) innerParams).isEmpty())) {
+                    params.remove("params");
+                }
+            }
+        }
 
         // 2. 构造“伪造”的 Request
         // 使用 HttpServletRequestWrapper 篡改请求路径和 Body
