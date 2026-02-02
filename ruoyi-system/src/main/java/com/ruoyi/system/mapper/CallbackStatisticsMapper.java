@@ -1,6 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.system.domain.CallbackStatistics;
 
 /**
@@ -67,7 +68,9 @@ public interface CallbackStatisticsMapper
      * @param pageSize 分页大小
      * @return 回传统计表集合
      */
-    public List<CallbackStatistics> selectCallbackStatisticsForCallback(Integer callbackDate, Long lastId, Integer pageSize);
+    public List<CallbackStatistics> selectCallbackStatisticsForCallback(@Param("callbackDate") Integer callbackDate,
+                                                                        @Param("lastId") Long lastId,
+                                                                        @Param("pageSize") Integer pageSize);
 
     /**
      * 更新回传统计信息

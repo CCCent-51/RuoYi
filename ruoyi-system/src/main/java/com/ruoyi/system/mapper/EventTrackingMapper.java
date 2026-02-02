@@ -1,6 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.system.domain.EventTracking;
 
 /**
@@ -76,5 +77,9 @@ public interface EventTrackingMapper
      * @param endTimeMillis 结束时间（毫秒级时间戳）
      * @return 事件列表
      */
-    public List<EventTracking> selectEventListByUserAndTime(String deviceId, String uaLinkId, Long startTimeMillis, Long endTimeMillis, java.util.List<Integer> eventTypes);
+    public List<EventTracking> selectEventListByUserAndTime(@Param("deviceId") String deviceId,
+                                                            @Param("uaLinkId") String uaLinkId,
+                                                            @Param("startTimeMillis") Long startTimeMillis,
+                                                            @Param("endTimeMillis") Long endTimeMillis,
+                                                            @Param("eventTypes") java.util.List<Integer> eventTypes);
 }

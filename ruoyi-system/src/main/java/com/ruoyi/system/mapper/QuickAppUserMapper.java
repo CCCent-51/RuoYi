@@ -93,7 +93,12 @@ public interface QuickAppUserMapper
      * @param pageSize 分页大小
      * @return 用户ID列表
      */
-    public List<Long> selectHighValueUserIds(String userKey, Integer userLevel, Integer startTime, Integer endTime, Long lastId, Integer pageSize);
+    public List<Long> selectHighValueUserIds(@Param("userKey") String userKey,
+                                             @Param("userLevel") Integer userLevel,
+                                             @Param("startTime") Integer startTime,
+                                             @Param("endTime") Integer endTime,
+                                             @Param("lastId") Long lastId,
+                                             @Param("pageSize") Integer pageSize);
 
     /**
      * 根据用户ID查询用户详情
@@ -112,7 +117,11 @@ public interface QuickAppUserMapper
      * @param userKey 用户key
      * @return 结果
      */
-    public int updateUserCallbackStatusWithKey(Long userId, String callbacked, Integer callbackTime, Integer callbackType, String userKey);
+    public int updateUserCallbackStatusWithKey(@Param("userId") Long userId,
+                                               @Param("callbacked") String callbacked,
+                                               @Param("callbackTime") Integer callbackTime,
+                                               @Param("callbackType") Integer callbackType,
+                                               @Param("userKey") String userKey);
 
     /**
      * 回传列表分页查询
