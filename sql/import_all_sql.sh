@@ -11,8 +11,8 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # 数据库配置
-DB_HOST="47.95.33.13"
-DB_PORT="13306"
+DB_HOST="rm-bp18459y5kt2n9862uo.mysql.rds.aliyuncs.com"
+DB_PORT="3306"
 DB_NAME="ry-vue"  # 数据库名称（从application-druid.yml中确认）
 
 # 获取脚本所在目录
