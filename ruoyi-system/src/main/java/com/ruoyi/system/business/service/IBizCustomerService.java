@@ -21,4 +21,6 @@ public interface IBizCustomerService
      */
     public List<BizCustomer> selectCustomerList(BizCustomer customer);
 
+    public int insertCustomer(BizCustomer customer);
+
    }

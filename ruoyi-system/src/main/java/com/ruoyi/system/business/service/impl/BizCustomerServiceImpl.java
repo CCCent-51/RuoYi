@@ -80,4 +80,9 @@ public class BizCustomerServiceImpl implements IBizCustomerService
     public List<BizCustomer> selectCustomerList(BizCustomer customer) {
         return customerMapper.selectCustomerList(customer);
     }
+
+    @Override
+    public int insertCustomer(BizCustomer customer) {
+        return customerMapper.insertCustomer(customer);
+    }
 }

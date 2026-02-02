@@ -22,4 +22,6 @@ public interface BizCustomerMapper
      */
     public List<BizCustomer> selectCustomerList(BizCustomer customer);
 
+    public int insertCustomer(BizCustomer customer);
+
 }

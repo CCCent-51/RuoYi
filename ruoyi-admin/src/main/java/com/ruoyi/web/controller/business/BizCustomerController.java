@@ -1,10 +1,16 @@
 package com.ruoyi.web.controller.business;
 
 
+import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.bean.BeanUtils;
 import com.ruoyi.system.business.domain.BizCustomer;
+import com.ruoyi.system.business.domain.dto.BizCustomerAddDTO;
 import com.ruoyi.system.business.service.IBizCustomerService;
 import com.ruoyi.system.service.ISysUserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,5 +44,16 @@ public class BizCustomerController extends BaseController
         List<BizCustomer> list = customerService.selectCustomerList(customer);
         return getDataTable(list);
     }
+
+//    @PreAuthorize("@ss.hasPermi('business:customer:add')")
+    @Log(title = "客户管理", businessType = BusinessType.INSERT)
+    @PostMapping("/add")
+    public AjaxResult add(@RequestBody BizCustomerAddDTO addDto){
+        BizCustomer customer = new BizCustomer();
+        BeanUtils.copyProperties(addDto, customer);
+        customer.setCreateBy(SecurityUtils.getUsername());
+        return toAjax(customerService.insertCustomer(customer));
+    }
+
 
     }
