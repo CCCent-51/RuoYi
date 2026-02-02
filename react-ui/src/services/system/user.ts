@@ -106,7 +106,7 @@ export function updateUserPwd(oldPassword: string, newPassword: string) {
   }
   return request<API.Result>('/api/system/user/profile/updatePwd', {
     method: 'put',
-    params: data
+    data
   })
 }
 

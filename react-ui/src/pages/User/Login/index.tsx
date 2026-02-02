@@ -193,7 +193,7 @@ const Login: React.FC = () => {
           title="Ant Design"
           subTitle={intl.formatMessage({ id: 'pages.layouts.userLayout.title' })}
           initialValues={{
-            autoLogin: true,
+            autoLogin: false,
           }}
           actions={[
             <FormattedMessage
@@ -241,10 +241,10 @@ const Login: React.FC = () => {
             <>
               <ProFormText
                 name="username"
-                initialValue="admin"
                 fieldProps={{
                   size: 'large',
                   prefix: <UserOutlined />,
+                  autoComplete: 'username',
                 }}
                 placeholder={intl.formatMessage({
                   id: 'pages.login.username.placeholder',
@@ -264,10 +264,10 @@ const Login: React.FC = () => {
               />
               <ProFormText.Password
                 name="password"
-                initialValue="admin123"
                 fieldProps={{
                   size: 'large',
                   prefix: <LockOutlined />,
+                  autoComplete: 'new-password',
                 }}
                 placeholder={intl.formatMessage({
                   id: 'pages.login.password.placeholder',
