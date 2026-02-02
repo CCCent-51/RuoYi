@@ -67,7 +67,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
     @Override
     public void executeUserMetricsCalculation(UserMetricsCalculationConfig config)
     {
-        log.info("开始执行用户指标计算任务，配置参数：{}", config);
+        log.info("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 开始执行用户指标计算任务，配置参数：{}", config);
 
         long startTime = System.currentTimeMillis();
         AtomicInteger processedCount = new AtomicInteger(0);
@@ -87,7 +87,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
                 endTimeParam = (int) (currentTime - config.getUserTablaScanEndSeconds());
             }
 
-            log.info("扫描时间范围：startTime={}, endTime={}", startTimeParam, endTimeParam);
+            log.info("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 扫描时间范围：startTime={}, endTime={}", startTimeParam, endTimeParam);
 
             Long lastId = 0L;
             List<Long> userIds;
@@ -96,7 +96,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
             while (!(userIds = quickAppUserService.selectUncalculatedUserIdsByTimeRange(
                     startTimeParam, endTimeParam, lastId, config.getUserScanPageSize())).isEmpty()) {
 
-                log.info("扫描到 {} 个用户待处理", userIds.size());
+                log.info("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 扫描到 {} 个用户待处理", userIds.size());
 
                 // 将用户ID分配给线程池处理
                 List<CompletableFuture<Void>> futures = userIds.stream()
@@ -105,7 +105,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
                             processUserMetrics(userId, config);
                             processedCount.incrementAndGet();
                         } catch (Exception e) {
-                            log.error("处理用户指标计算失败，用户ID：{}", userId, e);
+                            log.error("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 处理用户指标计算失败，用户ID：{}", userId, e);
                             errorCount.incrementAndGet();
                         }
                     }, EXECUTOR_SERVICE))
@@ -117,14 +117,14 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
                 // 更新lastId用于下一页
                 lastId = userIds.get(userIds.size() - 1);
 
-                log.info("当前批次处理完成，已处理总数：{}，错误数：{}", processedCount.get(), errorCount.get());
+                log.info("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 当前批次处理完成，已处理总数：{}，错误数：{}", processedCount.get(), errorCount.get());
             }
 
         } catch (Exception e) {
-            log.error("用户指标计算任务执行失败", e);
+            log.error("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 用户指标计算任务执行失败", e);
         } finally {
             long endTime = System.currentTimeMillis();
-            log.info("用户指标计算任务执行完成，总耗时：{}ms，已处理用户数：{}，错误数：{}",
+            log.info("UserMetricsCalculationServiceImpl.executeUserMetricsCalculation# 用户指标计算任务执行完成，总耗时：{}ms，已处理用户数：{}，错误数：{}",
                     (endTime - startTime), processedCount.get(), errorCount.get());
         }
     }

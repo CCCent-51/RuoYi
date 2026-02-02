@@ -248,20 +248,23 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
 
     @Override
     public void executeUserCallbackTask() {
-        log.info("开始执行用户回传定时任务");
+        log.info("UserCallbackServiceImpl.executeUserCallbackTask# 开始执行用户回传定时任务");
 
         try {
             // 获取今天的日期（yyyyMMdd格式）
             Integer today = Integer.parseInt(LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")));
 
             Long lastId = 0L;
+            int totalStatisticsCount = 0;
             List<CallbackStatistics> statisticsList;
 
             // 分页查询需要回传的统计记录
             while (!(statisticsList = callbackStatisticsMapper.selectCallbackStatisticsForCallback(
                     today, lastId, CallbackConstants.CALLBACK_PAGE_SIZE)).isEmpty()) {
 
-                log.info("查询到 {} 条统计记录待处理", statisticsList.size());
+                totalStatisticsCount += statisticsList.size();
+                log.info("UserCallbackServiceImpl.executeUserCallbackTask# 查询到 {} 条统计记录待处理，本轮lastId={}",
+                        statisticsList.size(), lastId);
 
                 // 提交到线程池A处理
                 for (CallbackStatistics statistics : statisticsList) {
@@ -270,10 +273,14 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                 }
             }
 
-            log.info("用户回传定时任务执行完成");
+            if (totalStatisticsCount == 0) {
+                log.info("UserCallbackServiceImpl.executeUserCallbackTask# 本次未查询到任何待回传统计记录，today={}", today);
+            } else {
+                log.info("UserCallbackServiceImpl.executeUserCallbackTask# 用户回传定时任务执行完成，本次共处理统计记录数={}", totalStatisticsCount);
+            }
 
         } catch (Exception e) {
-            log.error("用户回传定时任务执行失败", e);
+            log.error("UserCallbackServiceImpl.executeUserCallbackTask# 用户回传定时任务执行失败", e);
         }
     }
 
@@ -635,9 +642,10 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                         }
                     }
 
-                    // 打印结构化的 JSON 响应日志
+                    // 打印结构化的 JSON 响应日志（统一使用 JSON 序列化）
+                    Object logObject = (callbackResponse != null ? callbackResponse : responseBody);
                     log.info("performCallback# 回传接口返回（JSON）: userId={}, response={}", user.getId(),
-                            JSON.toJSONString(callbackResponse != null ? callbackResponse : responseBody));
+                            JSON.toJSONString(logObject));
 
                     // 根据解析结果判断是否成功（接口文档：code==0 成功）
                     if (callbackResponse != null) {
@@ -649,11 +657,14 @@ public class UserCallbackServiceImpl implements IUserCallbackService {
                         return true;
                     }
 
-                    log.warn("performCallback# 回传接口返回错误响应: userId={}, response={}", user.getId(), responseBody);
+                    // 统一使用 JSON 序列化输出错误响应
+                    log.warn("performCallback# 回传接口返回错误响应: userId={}, response={}", user.getId(),
+                            JSON.toJSONString(responseBody));
                     return false;
                 } else {
+                    // 非2xx场景，同样将返回体做 JSON 序列化，便于排查
                     log.warn("performCallback# 回传接口调用失败: userId={}, statusCode={}, response={}",
-                            user.getId(), response.getStatusCode(), response.getBody());
+                            user.getId(), response.getStatusCode(), JSON.toJSONString(response.getBody()));
                     return false;
                 }
 

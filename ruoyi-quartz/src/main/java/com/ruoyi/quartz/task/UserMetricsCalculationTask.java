@@ -33,6 +33,7 @@ public class UserMetricsCalculationTask
     public void executeDefault()
     {
         UserMetricsCalculationConfig config = new UserMetricsCalculationConfig(1200, 120, 100, 120);
+        log.info("UserMetricsCalculationTask.executeDefault# 触发用户指标计算任务（默认配置），config={}", config);
         executeWithConfig(config);
     }
 
@@ -49,6 +50,8 @@ public class UserMetricsCalculationTask
     {
         UserMetricsCalculationConfig config = new UserMetricsCalculationConfig(
             userTablaScanBeginSeconds, userTablaScanEndSeconds, userScanPageSize, calculateRangeSeconds);
+        log.info("UserMetricsCalculationTask.executeWithParams# 触发用户指标计算任务，自定义参数：beginSeconds={}, endSeconds={}, pageSize={}, rangeSeconds={}",
+                userTablaScanBeginSeconds, userTablaScanEndSeconds, userScanPageSize, calculateRangeSeconds);
         executeWithConfig(config);
     }
 
@@ -59,12 +62,15 @@ public class UserMetricsCalculationTask
      */
     private void executeWithConfig(UserMetricsCalculationConfig config)
     {
+        long startTime = System.currentTimeMillis();
         try {
-            log.info("开始执行用户指标计算定时任务");
+            log.info("UserMetricsCalculationTask.executeWithConfig# 开始执行用户指标计算定时任务，config={}", config);
             userMetricsCalculationService.executeUserMetricsCalculation(config);
-            log.info("用户指标计算定时任务执行完成");
+            long endTime = System.currentTimeMillis();
+            log.info("UserMetricsCalculationTask.executeWithConfig# 用户指标计算定时任务执行完成，耗时: {} ms", (endTime - startTime));
         } catch (Exception e) {
-            log.error("用户指标计算定时任务执行失败", e);
+            long endTime = System.currentTimeMillis();
+            log.error("UserMetricsCalculationTask.executeWithConfig# 用户指标计算定时任务执行失败，耗时: {} ms", (endTime - startTime), e);
         }
     }
 }
