@@ -120,6 +120,7 @@ public class QuickAppUserServiceImpl implements IQuickAppUserService
     @Override
     public int updateUserMetrics(QuickAppUser quickAppUser)
     {
+        generateAndSetUserKey(quickAppUser);
         return quickAppUserMapper.updateUserMetrics(quickAppUser);
     }
 

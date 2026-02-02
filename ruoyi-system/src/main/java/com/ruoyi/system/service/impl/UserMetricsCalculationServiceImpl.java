@@ -157,7 +157,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
             log.info("用户 {} 在指定时间范围内无埋点事件", userId);
             // 仍然需要更新计算状态
             user.setCalcCompleted("Y"); // 标记为已计算完成
-            updateUserMetrics(user, 0, 0, null, null, null, user.getUserKey(), -1, (int) (System.currentTimeMillis() / 1000));
+            updateUserMetrics(user, 0, 0, null, null, null,  -1, (int) (System.currentTimeMillis() / 1000));
             return;
         }
 
@@ -205,14 +205,12 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
         // 4. 计算用户分层
         Integer userLevel = calculateUserLevel(user.getUaLinkId(), exposureCount, clickCount, maxEcpmFen, avgEcpmFen, arpuFen);
 
-        // 5. 生成用户key
-        String userKey = generateUserKey(user.getUaLinkId(), user.getUaGroupId(), user.getCalcCompleted(), user.getCallbacked());
 
         // 6. 更新用户指标
-        updateUserMetrics(user, exposureCount, clickCount, maxEcpmFen, avgEcpmFen, arpuFen, userKey, userLevel, (int) (System.currentTimeMillis() / 1000));
+        updateUserMetrics(user, exposureCount, clickCount, maxEcpmFen, avgEcpmFen, arpuFen, userLevel, (int) (System.currentTimeMillis() / 1000));
 
-        log.info("用户 {} 指标计算完成：曝光量={}, 点击量={}, 最高ecpm={}, 平均ecpm={}, arpu={}, 用户分层={}, 用户key={}",
-                userId, exposureCount, clickCount, maxEcpmFen, avgEcpmFen, arpuFen, userLevel, userKey);
+        log.info("用户 {} 指标计算完成：曝光量={}, 点击量={}, 最高ecpm={}, 平均ecpm={}, arpu={}, 用户分层={}",
+                userId, exposureCount, clickCount, maxEcpmFen, avgEcpmFen, arpuFen, userLevel);
     }
 
     /**
@@ -220,7 +218,7 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
      */
     private void updateUserMetrics(QuickAppUser user, int exposureCount, int clickCount,
                                   Integer maxEcpmFen, Integer avgEcpmFen, Integer arpuFen,
-                                  String userKey, Integer userLevel, Integer calcFinishTime)
+                                   Integer userLevel, Integer calcFinishTime)
     {
         user.setExposureCount(exposureCount);
         user.setClickCount(clickCount);
@@ -230,7 +228,6 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
         user.setCalcCompleted("Y"); // 标记为已计算完成
         user.setUserLevel(userLevel);
         user.setCalcFinishTime(calcFinishTime);
-        // 注意：userKey已经在调用前设置，这里不需要重新设置，因为user_key应该由业务层维护
 
         quickAppUserService.updateUserMetrics(user);
     }
