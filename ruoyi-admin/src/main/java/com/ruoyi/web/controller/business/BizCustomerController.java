@@ -51,7 +51,6 @@ public class BizCustomerController extends BaseController
     public AjaxResult add(@RequestBody BizCustomerAddDTO addDto){
         BizCustomer customer = new BizCustomer();
         BeanUtils.copyProperties(addDto, customer);
-        customer.setCreateBy(SecurityUtils.getUsername());
         return toAjax(customerService.insertCustomer(customer));
     }
 

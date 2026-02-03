@@ -4,6 +4,7 @@ import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -83,6 +84,13 @@ public class BizCustomerServiceImpl implements IBizCustomerService
 
     @Override
     public int insertCustomer(BizCustomer customer) {
+        //  获取当前登录用户
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        SysUser user = loginUser.getUser();
+
+        //  自动注入归属字段
+        customer.setCreateBy(user.getUserName());
+        customer.setDeptId(user.getDeptId());
         return customerMapper.insertCustomer(customer);
     }
 }
