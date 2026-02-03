@@ -36,7 +36,7 @@ public class BizCustomerController extends BaseController
      * 获取用户列表
      */
 
-    @PreAuthorize("@ss.hasPermi('system:user:list')")
+    @PreAuthorize("@ss.hasPermi('business:customer:list')")
     @GetMapping("/list")
     public TableDataInfo list(BizCustomer customer)
     {

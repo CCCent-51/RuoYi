@@ -77,7 +77,7 @@ public class BizCustomerServiceImpl implements IBizCustomerService
      * @return 用户信息集合信息
      */
     @Override
-    @DataScope(deptAlias = "d", userAlias = "u")
+    @DataScope(deptAlias = "c")
     public List<BizCustomer> selectCustomerList(BizCustomer customer) {
         return customerMapper.selectCustomerList(customer);
     }
