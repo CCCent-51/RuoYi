@@ -45,7 +45,7 @@ public class BizCustomerController extends BaseController
         return getDataTable(list);
     }
 
-//    @PreAuthorize("@ss.hasPermi('business:customer:add')")
+    @PreAuthorize("@ss.hasPermi('business:customer:add')")
     @Log(title = "客户管理", businessType = BusinessType.INSERT)
     @PostMapping("/add")
     public AjaxResult add(@RequestBody BizCustomerAddDTO addDto){
