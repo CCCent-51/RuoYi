@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.enums.EventType;
 import com.ruoyi.common.utils.GenerateKeyUtils;
 import com.ruoyi.system.domain.EventTracking;
+import com.ruoyi.system.domain.LaunchLink;
 import com.ruoyi.system.domain.QuickAppUser;
 import com.ruoyi.system.domain.UserMetricsCalculationConfig;
 import com.ruoyi.system.service.IEventTrackingService;
@@ -176,7 +177,10 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
                     if (event.getEcpmFen() != null) {
                         totalEcpmFen += event.getEcpmFen();
                         ecpmCount++;
-                        // 广告展示事件的ecpm不参与最高ecpm计算
+                        // 更新最高ecpm（仅曝光事件）
+                        if (maxEcpmFen == null || event.getEcpmFen() > maxEcpmFen) {
+                            maxEcpmFen = event.getEcpmFen();
+                        }
                     }
                 } else if (EventType.isAdClick(event.getEventType())) { // 广告点击事件
                     clickCount++;
@@ -260,14 +264,15 @@ public class UserMetricsCalculationServiceImpl implements IUserMetricsCalculatio
                                       Integer maxEcpmFen, Integer avgEcpmFen, Integer arpuFen) {
         try {
             // 1. 根据uaLinkId查询linkConfigId
-            Long linkConfigId = launchLinkService.selectLinkConfigIdByLinkId(uaLinkId);
+            LaunchLink launchLink = launchLinkService.selectLaunchLinkByLinkIdFromLocalCache(uaLinkId);
+            Long linkConfigId = launchLink != null ? launchLink.getLinkConfigId() : null;
             if (linkConfigId == null) {
                 log.warn("未找到链接配置，uaLinkId: {}", uaLinkId);
                 return -1;
             }
 
             // 2. 根据linkConfigId查询LinkConfig
-            com.ruoyi.system.domain.LinkConfig linkConfig = linkConfigService.selectLinkConfigById(linkConfigId);
+            com.ruoyi.system.domain.LinkConfig linkConfig = linkConfigService.selectLinkConfigByIdFromLocalCache(linkConfigId);
             if (linkConfig == null) {
                 log.warn("未找到链接配置记录，linkConfigId: {}", linkConfigId);
                 return -1;
