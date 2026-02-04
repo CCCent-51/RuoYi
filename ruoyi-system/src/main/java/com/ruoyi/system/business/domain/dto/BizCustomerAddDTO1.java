@@ -3,7 +3,7 @@ package com.ruoyi.system.business.domain.dto;
 import lombok.Data;
 
 @Data
-public class BizCustomerAddDTO {
+public class BizCustomerAddDTO1 {
 
     /** 客户名称 */
     private String customerName;
