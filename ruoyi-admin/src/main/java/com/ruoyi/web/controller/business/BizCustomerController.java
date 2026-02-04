@@ -54,5 +54,19 @@ public class BizCustomerController extends BaseController
         return toAjax(customerService.insertCustomer(customer));
     }
 
-
+    @PreAuthorize("@ss.hasPermi('business:customer:edit')")
+    @Log(title="客户管理", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@RequestBody BizCustomer customer){
+        return new AjaxResult();
     }
+
+    @PreAuthorize("@ss.hasPermi('business:customer:remove')")
+    @Log(title="客户管理", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{customerIds}")
+    public AjaxResult remove(@PathVariable Long[] customerIds){
+        return AjaxResult.success();
+    }
+
+
+}
