@@ -23,7 +23,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectBizCustomerList" parameterType="BizCustomer" resultMap="BizCustomerResult">
         <include refid="selectBizCustomerVo"/>
-        <where>  
+        <where>
+            AND del_flag = '0'
             <if test="customerName != null  and customerName != ''"> and customer_name like concat('%', #{customerName}, '%')</if>
             <if test="contactName != null  and contactName != ''"> and contact_name like concat('%', #{contactName}, '%')</if>
             <if test="contactPhone != null  and contactPhone != ''"> and contact_phone = #{contactPhone}</if>
@@ -34,6 +35,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectBizCustomerByCustomerId" parameterType="Long" resultMap="BizCustomerResult">
         <include refid="selectBizCustomerVo"/>
         where customer_id = #{customerId}
+              AND del_flag = '0'
     </select>
 
     <insert id="insertBizCustomer" parameterType="BizCustomer1" useGeneratedKeys="true" keyProperty="customerId">
@@ -76,20 +78,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="remark != null">remark = #{remark},</if>
         </trim>
         where customer_id = #{customerId}
+        AND del_flag = '0'
     </update>
 
-    <delete id="deleteBizCustomerByCustomerId" parameterType="Long">
-        delete from biz_customer where customer_id = #{customerId}
-    </delete>
+    <update id="deleteBizCustomerByCustomerId" parameterType="Long">
+        update biz_customer set del_flag = '2' where customer_id = #{customerId}
+    </update>
 
-    <delete id="deleteBizCustomerByCustomerIds" parameterType="String">
-        delete from biz_customer where customer_id in 
+    <update id="deleteBizCustomerByCustomerIds" parameterType="String">
+        update biz_customer set del_flag = '2' where customer_id in
         <foreach item="customerId" collection="array" open="(" separator="," close=")">
             #{customerId}
         </foreach>
-    </delete>
+    </update>
 
     <select id="checkCustomerNameUnique" parameterType="String" resultMap="BizCustomerResult">
-        select customer_id, customer_name from biz_customer where customer_name = #{customerName} limit 1
+        select customer_id, customer_name from biz_customer where customer_name = #{customerName} AND del_flag = '0' limit 1
     </select>
 </mapper>
