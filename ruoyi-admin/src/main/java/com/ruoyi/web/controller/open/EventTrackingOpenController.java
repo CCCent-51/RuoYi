@@ -2,6 +2,7 @@ package com.ruoyi.web.controller.open;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -171,7 +172,7 @@ public class EventTrackingOpenController extends BaseController {
         int sum = 0;
         for (int i = 0; i < records.size(); i++) {
             EventTracking rec = records.get(i);
-            if (rec.getEventType() != null && rec.getEventType() == EventType.AD_EXPOSURE.getCode() && rec.getEcpmFen() != null) {
+            if (rec.getEventType() != null && Objects.equals(rec.getEventType(), EventType.AD_EXPOSURE.getCode()) && rec.getEcpmFen() != null) {
                 sum += rec.getEcpmFen();
             }
         }
