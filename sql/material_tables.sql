@@ -10,7 +10,10 @@ create table material_pool (
   material_id       int not null auto_increment    comment '素材ID',
   title             varchar(50) collate utf8mb4_unicode_ci not null                   comment '素材标题',
   material_type     char(1) collate utf8mb4_unicode_ci not null                   comment '素材类型（0背景 1弹窗）',
-  material_url      varchar(500) collate utf8mb4_unicode_ci not null                   comment '素材地址（图片URL）',
+  material_url      varchar(500) collate utf8mb4_unicode_ci not null                   comment '素材访问URL（OSS公开地址）',
+  oss_bucket        varchar(100) collate utf8mb4_unicode_ci not null default ''       comment 'OSS桶名',
+  oss_object        varchar(500) collate utf8mb4_unicode_ci not null default ''       comment 'OSS对象Key',
+  file_size         int not null default 0                                            comment '文件大小(Byte)',
   valid             tinyint(1) default 1                                 comment '是否有效（1有效 null删除）',
   create_by         varchar(64) collate utf8mb4_unicode_ci default ''                  comment '创建者',
   create_time       datetime default null                                   comment '创建时间',
@@ -64,5 +67,3 @@ create table material_config_relation (
   key idx_material_id (material_id),
   key idx_relation_type (relation_type)
 ) engine=innodb auto_increment=1 default charset=utf8mb4 collate=utf8mb4_unicode_ci comment = '素材配置关联表';
-
-

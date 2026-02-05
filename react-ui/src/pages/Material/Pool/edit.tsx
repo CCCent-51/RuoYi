@@ -17,76 +17,52 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  // 获取图片URL，如果是相对路径则通过API代理访问
   const getImageUrl = (url?: string) => {
     if (!url) return '';
-    if (url.startsWith('http')) {
-      return url;
-    }
-    // 如果是 /profile 开头的路径，需要通过 /api 代理访问
-    if (url.startsWith('/profile')) {
-      return `/api${url}`;
-    }
+    if (url.startsWith('http')) return url;
+    if (url.startsWith('/profile')) return `/api${url}`;
     return url;
   };
 
+  // 初始化回显
   useEffect(() => {
     if (props.open) {
       form.resetFields();
       form.setFieldsValue(props.values);
-      // 如果有已上传的图片，设置fileList
       if (props.values.materialUrl) {
-        setFileList([
-          {
-            uid: '-1',
-            name: 'image',
-            status: 'done',
-            url: getImageUrl(props.values.materialUrl),
-          },
-        ]);
+        setFileList([{ uid: '-1', name: 'image', status: 'done', url: getImageUrl(props.values.materialUrl) }]);
       } else {
         setFileList([]);
       }
     }
   }, [props.open, props.values]);
 
-  const handleUpload: UploadProps['customRequest'] = async (options) => {
-    const { file, onSuccess, onError } = options;
+  // 自定义上传
+  const handleUpload: UploadProps['customRequest'] = async ({ file, onSuccess, onError }) => {
     setUploading(true);
     try {
-      const uploadFile = file as File;
-      const response = await uploadMaterialImage({
-        file: uploadFile,
+      const res = await uploadMaterialImage({
+        file: file as File,
         materialType: form.getFieldValue('materialType') || '0',
       });
-      if (response.code === 200) {
-        // 从响应中获取fileName，可能在data中，也可能直接在response中
-        const fileName = response.data?.fileName || (response as any).fileName;
-        if (fileName) {
-          form.setFieldsValue({ materialUrl: fileName });
-          // 更新文件列表
-          const imageUrl = getImageUrl(fileName);
-          setFileList([
-            {
-              uid: (file as UploadFile).uid || '-1',
-              name: uploadFile.name || 'image',
-              status: 'done',
-              url: imageUrl,
-            },
-          ]);
+      if (res.code === 200) {
+        const { objectKey, url, fileSize } = (res.data || res) as any;
+        if (objectKey && url) {
+          form.setFieldsValue({ materialUrl: url, ossObject: objectKey, fileSize });
+          setFileList([{ uid: (file as UploadFile).uid || '-1', name: (file as any).name || 'image', status: 'done', url }]);
           message.success('上传成功');
-          onSuccess?.(response as any);
+          onSuccess && onSuccess(res as any);
         } else {
           message.error('上传失败：未获取到文件路径');
-          onError?.(new Error('上传失败：未获取到文件路径') as any);
+          onError && onError(new Error('未获取到URL/objectKey') as any);
         }
       } else {
-        message.error(response.msg || '上传失败');
-        onError?.(new Error(response.msg || '上传失败') as any);
+        message.error(res.msg || '上传失败');
+        onError && onError(new Error(res.msg || '上传失败') as any);
       }
-    } catch (error) {
+    } catch (err) {
       message.error('上传失败');
-      onError?.(error as any);
+      onError && onError(err as any);
     } finally {
       setUploading(false);
     }
@@ -103,103 +79,54 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         setFileList([]);
       }}
       footer={null}
-      destroyOnClose
-    >
+      destroyOnClose>
       <ProForm
         form={form}
         onFinish={async (values) => {
-          await props.onSubmit(values);
+          await props.onSubmit(values as API.MaterialPool);
           form.resetFields();
           setFileList([]);
         }}
         initialValues={props.values}
         submitter={{
-          searchConfig: {
-            submitText: '确定',
-            resetText: '取消',
-          },
-          resetButtonProps: {
-            onClick: () => {
-              props.onCancel();
-            },
-          },
-        }}
-      >
-        <ProFormText
-          name="materialId"
-          label="素材编号ID"
-          hidden
-        />
-        <ProFormText
-          name="title"
-          label="标题"
-          placeholder="请输入标题"
-          rules={[
-            { required: true, message: '请输入标题' },
-            { max: 50, message: '标题长度不能超过50个字符' }
-          ]}
-          extra="标题不能重复，请确保标题唯一"
-        />
+          searchConfig: { submitText: '确定', resetText: '取消' },
+          resetButtonProps: { onClick: () => props.onCancel() },
+        }}>
+        <ProFormText name="materialId" hidden />
+        <ProFormText name="title" label="标题" placeholder="请输入标题" rules={[{ required: true }, { max: 50 }]} />
         <ProFormSelect
           name="materialType"
           label="素材类型"
-          placeholder="请选择素材类型"
           disabled={!!props.values.materialId}
-          options={[
-            { label: '背景', value: '0' },
-            { label: '弹窗', value: '1' },
-          ]}
-          rules={[{ required: true, message: '请选择素材类型' }]}
-        />
-        <Form.Item
-          name="materialUrl"
-          label="素材地址"
-          rules={[{ required: true, message: '请上传图片' }]}
-        >
+          options={[{ label: '背景', value: '0' }, { label: '弹窗', value: '1' }]}
+          rules={[{ required: true }]} />
+
+        {/* 隐藏字段用于提交 */}
+        <ProFormText name="ossObject" hidden />
+        <ProFormText name="fileSize" hidden />
+
+        <Form.Item name="materialUrl" label="素材图片" rules={[{ required: true, message: '请上传图片' }]}> 
           <Upload
             listType="picture-card"
             fileList={fileList}
             customRequest={handleUpload}
             beforeUpload={(file) => {
-              // 验证文件类型
-              const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
-              if (!isValidType) {
-                message.error('只能上传jpg/png/gif/webp文件');
-                return false;
-              }
-              // 验证文件大小（2MB）
-              const isLt2M = file.size / 1024 / 1024 < 2;
-              if (!isLt2M) {
-                message.error('文件大小不能超过2MB');
-                return false;
-              }
+              const okType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
+              if (!okType) { message.error('只能上传jpg/png/gif/webp文件'); return false; }
+              if (file.size / 1024 / 1024 >= 2) { message.error('文件大小不能超过2MB'); return false; }
               return true;
             }}
-            onRemove={() => {
-              form.setFieldsValue({ materialUrl: undefined });
-              setFileList([]);
-              return true;
-            }}
-            onChange={({ fileList: newFileList }) => {
-              setFileList(newFileList);
-            }}
-            maxCount={1}
-          >
+            onRemove={() => { form.setFieldsValue({ materialUrl: undefined, ossObject: undefined }); setFileList([]); return true; }}
+            maxCount={1}>
             {fileList.length < 1 && <PlusOutlined />}
           </Upload>
-          <div style={{ color: '#999', fontSize: '12px', marginTop: '8px' }}>
-            只能上传jpg/png/gif/webp文件,且不超过2MB
-          </div>
+          <div style={{ fontSize: 12, color: '#999' }}>只能上传jpg/png/gif/webp文件，且不超过2MB</div>
         </Form.Item>
-        <ProFormTextArea
-          name="remark"
-          label="备注"
-          placeholder="请输入备注"
-        />
+
+        <ProFormTextArea name="remark" label="备注" placeholder="请输入备注" />
       </ProForm>
     </Modal>
   );
 };
 
 export default UpdateForm;
-

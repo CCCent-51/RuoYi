@@ -9,7 +9,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="title"          column="title"           />
         <result property="materialType"   column="material_type"   />
         <result property="materialUrl"    column="material_url"    />
-        <result property="valid"        column="valid"        />
+        <result property="ossBucket"      column="oss_bucket"      />
+        <result property="ossObject"      column="oss_object"      />
+        <result property="fileSize"       column="file_size"       />
+        <result property="valid"          column="valid"        />
         <result property="createBy"       column="create_by"       />
         <result property="createTime"     column="create_time"     />
         <result property="updateBy"       column="update_by"       />
@@ -18,7 +21,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectMaterialPoolVo">
-        select material_id, title, material_type, material_url, valid, create_by, create_time, update_by, update_time, remark 
+        select material_id, title, material_type, material_url, oss_bucket, oss_object, file_size, valid, create_by, create_time, update_by, update_time, remark 
         from material_pool
     </sql>
     
@@ -51,6 +54,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null and title != ''">title, </if>
             <if test="materialType != null and materialType != ''">material_type, </if>
             <if test="materialUrl != null and materialUrl != ''">material_url, </if>
+            <if test="ossBucket != null and ossBucket != ''">oss_bucket, </if>
+            <if test="ossObject != null and ossObject != ''">oss_object, </if>
+            <if test="fileSize != null">file_size, </if>
             <if test="valid != null">valid, </if>
             <if test="remark != null and remark != ''">remark,</if>
             <if test="createBy != null and createBy != ''">create_by,</if>
@@ -59,6 +65,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null and title != ''">#{title}, </if>
             <if test="materialType != null and materialType != ''">#{materialType}, </if>
             <if test="materialUrl != null and materialUrl != ''">#{materialUrl}, </if>
+            <if test="ossBucket != null and ossBucket != ''">#{ossBucket}, </if>
+            <if test="ossObject != null and ossObject != ''">#{ossObject}, </if>
+            <if test="fileSize != null">#{fileSize}, </if>
             <if test="valid != null">#{valid}, </if>
             <if test="remark != null and remark != ''">#{remark},</if>
             <if test="createBy != null and createBy != ''">#{createBy},</if>
@@ -72,6 +81,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null and title != ''">title = #{title}, </if>
             <if test="materialType != null and materialType != ''">material_type = #{materialType}, </if>
             <if test="materialUrl != null and materialUrl != ''">material_url = #{materialUrl}, </if>
+            <if test="ossBucket != null and ossBucket != ''">oss_bucket = #{ossBucket}, </if>
+            <if test="ossObject != null and ossObject != ''">oss_object = #{ossObject}, </if>
+            <if test="fileSize != null">file_size = #{fileSize}, </if>
             <if test="valid != null">valid = #{valid}, </if>
             <if test="remark != null">remark = #{remark}, </if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
@@ -93,4 +105,3 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
     
 </mapper>
-

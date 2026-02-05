@@ -4,127 +4,92 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import com.ruoyi.system.domain.MaterialPool;
 import com.ruoyi.system.mapper.MaterialPoolMapper;
 import com.ruoyi.system.mapper.MaterialConfigRelationMapper;
 import com.ruoyi.system.service.IMaterialPoolService;
+import com.ruoyi.common.utils.oss.OssService;
+import com.ruoyi.common.config.OssProperties;
 
-/**
- * 素材池 服务层实现
- * 
- * @author ruoyi
- * @date 2025-01-01
- */
+
 @Service
-public class MaterialPoolServiceImpl implements IMaterialPoolService
-{
+public class MaterialPoolServiceImpl implements IMaterialPoolService {
     @Autowired
     private MaterialPoolMapper materialPoolMapper;
-
     @Autowired
     private MaterialConfigRelationMapper materialConfigRelationMapper;
+    @Autowired
+    private OssService ossService;
+    @Autowired
+    private OssProperties ossProps;
 
-    /**
-     * 查询素材池
-     * 
-     * @param materialId 素材ID
-     * @return 素材池信息
-     */
+    private void fillDefaultBucket(MaterialPool entity) {
+        if (entity != null && !org.springframework.util.StringUtils.hasText(entity.getOssBucket())) {
+            entity.setOssBucket(ossProps.getBucketName());
+        }
+    }
+
     @Override
-    public MaterialPool selectMaterialPoolByMaterialId(Integer materialId)
-    {
+    public MaterialPool selectMaterialPoolByMaterialId(Integer materialId) {
         return materialPoolMapper.selectMaterialPoolByMaterialId(materialId);
     }
 
-    /**
-     * 查询素材池列表
-     * 
-     * @param materialPool 素材池信息
-     * @return 素材池集合
-     */
     @Override
-    public List<MaterialPool> selectMaterialPoolList(MaterialPool materialPool)
-    {
+    public List<MaterialPool> selectMaterialPoolList(MaterialPool materialPool) {
         return materialPoolMapper.selectMaterialPoolList(materialPool);
     }
 
-    /**
-     * 新增素材池
-     * 
-     * @param materialPool 素材池信息
-     * @return 结果
-     */
     @Override
-    public int insertMaterialPool(MaterialPool materialPool)
-    {
+    public int insertMaterialPool(MaterialPool materialPool) {
+        fillDefaultBucket(materialPool);
         return materialPoolMapper.insertMaterialPool(materialPool);
     }
 
-    /**
-     * 修改素材池
-     * 
-     * @param materialPool 素材池信息
-     * @return 结果
-     */
     @Override
-    public int updateMaterialPool(MaterialPool materialPool)
-    {
-        return materialPoolMapper.updateMaterialPool(materialPool);
+    public int updateMaterialPool(MaterialPool materialPool) {
+        // 拉取旧记录对比 objectKey
+        MaterialPool old = materialPoolMapper.selectMaterialPoolByMaterialId(materialPool.getMaterialId());
+        fillDefaultBucket(materialPool);
+        int rows = materialPoolMapper.updateMaterialPool(materialPool);
+        if (rows > 0 && old != null) {
+            String oldKey = old.getOssObject();
+            String newKey = materialPool.getOssObject();
+            if (StringUtils.hasText(oldKey) && !oldKey.equals(newKey)) {
+                ossService.delete(oldKey);
+            }
+        }
+        return rows;
     }
 
-    /**
-     * 批量删除素材池
-     * 
-     * @param materialIds 需要删除的素材ID
-     * @return 结果
-     */
     @Transactional
     @Override
-    public int deleteMaterialPoolByMaterialIds(Integer[] materialIds)
-    {
-        // 先删除关联关系
+    public int deleteMaterialPoolByMaterialIds(Integer[] materialIds) {
+        for (Integer id : materialIds) {
+            MaterialPool pool = materialPoolMapper.selectMaterialPoolByMaterialId(id);
+            if (pool != null && StringUtils.hasText(pool.getOssObject())) {
+                ossService.delete(pool.getOssObject());
+            }
+        }
         materialConfigRelationMapper.deleteMaterialConfigRelationByMaterialIds(materialIds);
-        // 再删除素材（软删除）
         return materialPoolMapper.deleteMaterialPoolByMaterialIds(materialIds);
     }
 
-    /**
-     * 删除素材池信息
-     * 
-     * @param materialId 素材ID
-     * @return 结果
-     */
     @Transactional
     @Override
-    public int deleteMaterialPoolByMaterialId(Integer materialId)
-    {
-        // 先删除关联关系
+    public int deleteMaterialPoolByMaterialId(Integer materialId) {
+        MaterialPool pool = materialPoolMapper.selectMaterialPoolByMaterialId(materialId);
+        if (pool != null && StringUtils.hasText(pool.getOssObject())) {
+            ossService.delete(pool.getOssObject());
+        }
         materialConfigRelationMapper.deleteMaterialConfigRelationByMaterialId(materialId);
-        // 再删除素材（软删除）
         return materialPoolMapper.deleteMaterialPoolByMaterialId(materialId);
     }
 
-    /**
-     * 检查标题是否已存在（用于验证唯一性）
-     * 
-     * @param title 标题
-     * @param excludeMaterialId 排除的素材ID（用于更新时排除自身）
-     * @return 如果已存在返回true，否则返回false
-     */
     @Override
-    public boolean checkTitleExists(String title, Integer excludeMaterialId)
-    {
+    public boolean checkTitleExists(String title, Integer excludeMaterialId) {
         MaterialPool existing = materialPoolMapper.selectMaterialPoolByTitle(title);
-        if (existing == null)
-        {
-            return false;
-        }
-        // 如果指定了排除的素材ID，且查询到的素材ID与之相同，则不认为是重复
-        if (excludeMaterialId != null && existing.getMaterialId().equals(excludeMaterialId))
-        {
-            return false;
-        }
-        return true;
+        if (existing == null) return false;
+        return !(excludeMaterialId != null && existing.getMaterialId().equals(excludeMaterialId));
     }
 }
-
