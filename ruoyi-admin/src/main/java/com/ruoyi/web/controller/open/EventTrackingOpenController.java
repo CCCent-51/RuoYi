@@ -71,7 +71,7 @@ public class EventTrackingOpenController extends BaseController {
 
     @ApiOperation(value = "批量写入埋点数据（最多10条）", notes = "提供批量写入埋点数据的接口，单次最多支持10条记录。前端入参字段与数据库字段保持一致，使用驼峰命名，所有入参类型为字符串，服务端做类型转换。不允许前端传入 id 和 dbCreateTimeMilliUnix，其中 dbCreateTimeMilliUnix 由服务端实时生成。")
     @PostMapping("/tracking/batch")
-    public R<?> batchInsert(@RequestBody EventTrackingBatchRequest request) {
+    public R<?> batchInsert(@RequestBody(required = false)  EventTrackingBatchRequest request) {
 
         try {
             log.info("EventTrackingOpenController.batchInsert# request={}", com.alibaba.fastjson2.JSON.toJSONString(request));
@@ -101,6 +101,9 @@ public class EventTrackingOpenController extends BaseController {
         List<EventTracking> toInsert = buildInsertList(records, deliveryParams, parsedUaLinkId, parsedUaGroupId,
                 nowMillis, skippedIndexes);
 
+        // 检查重要字段并打印日志
+        printCheckLog(toInsert);
+
         // 4. 批量入库
         int inserted = insertBatch(toInsert);
         if (inserted < 0) {
@@ -117,13 +120,34 @@ public class EventTrackingOpenController extends BaseController {
         // 6. 更新回传统计：完全依赖解析结果构建 dimensionKey
         // 仅当 enableStatistics 为 true 才进行预计收益计算与统计表更新，避免不必要的遍历
         if (enableStatistics) {
-            int sumEcpmFen = computeSumEcpmFen(records);
+            int sumEcpmFen = computeSumEcpmFen(toInsert);
             if (sumEcpmFen > 0) {
                 updateCallbackStatistics(parsedUaLinkId, parsedUaGroupId, sumEcpmFen);
+            } else {
+                // 打印日志
+                log.info("EventTrackingOpenController.batchInsert# 预估收益为0 parsedUaLinkId={} parsedUaGroupId={}", parsedUaLinkId, parsedUaGroupId);
             }
+        } else {
+            // 打印日志
+            log.info("EventTrackingOpenController.batchInsert# 不更新回传统计表 parsedUaLinkId={} parsedUaGroupId={}", parsedUaLinkId, parsedUaGroupId);
         }
 
         return buildResponse(inserted, skippedIndexes);
+    }
+
+    private void printCheckLog(List<EventTracking> toInsert) {
+        // 检查重要字段并打印日志
+        for (EventTracking et : toInsert) {
+            // 如果是曝光事件，则检查ecpmFen是否为空
+            if (et.getEventType() != null && et.getEventType() == EventType.AD_EXPOSURE.getCode() && et.getEcpmFen() == null) {
+                log.error("EventTrackingOpenController.printCheckLog# 曝光事件ecpmFen为空 et={}", com.alibaba.fastjson2.JSON.toJSONString(et));
+            }
+            // 如果是点击事件，则检查adButton是否为空
+            if (et.getEventType() != null && et.getEventType() == EventType.AD_CLICK.getCode() && et.getEcpmFen() == null) {
+                log.error("EventTrackingOpenController.printCheckLog# 点击事件ecpmFen为空 et={}", com.alibaba.fastjson2.JSON.toJSONString(et));
+            }
+            
+        }
     }
 
     /**
@@ -143,16 +167,12 @@ public class EventTrackingOpenController extends BaseController {
     /**
      * 预计算：展示事件(1040)的 ecpmFen 之和
      */
-    private int computeSumEcpmFen(List<EventTrackingMetricDTO> records) {
+    private int computeSumEcpmFen(List<EventTracking> records) {
         int sum = 0;
         for (int i = 0; i < records.size(); i++) {
-            EventTrackingMetricDTO rec = records.get(i);
-            Integer etype = parseInteger(rec.getEventType(), "eventType", i);
-            if (etype != null && etype == EventType.AD_EXPOSURE.getCode()) {
-                Integer ef = parseInteger(rec.getEcpmFen(), "ecpmFen", i);
-                if (ef != null) {
-                    sum += ef;
-                }
+            EventTracking rec = records.get(i);
+            if (rec.getEventType() != null && rec.getEventType() == EventType.AD_EXPOSURE.getCode() && rec.getEcpmFen() != null) {
+                sum += rec.getEcpmFen();
             }
         }
         return sum;
@@ -251,10 +271,13 @@ public class EventTrackingOpenController extends BaseController {
                 cs.setValid(1);
                 try {
                     callbackStatisticsService.insertCallbackStatistics(cs);
+                    log.info("EventTrackingOpenController.batchInsert# 统计表插入成功 dim={} date={} sumEcpmFen={}", dimensionKey, callbackDate, sumEcpmFen);
                 } catch (Exception ex) {
                     log.error("EventTrackingOpenController.batchInsert# 统计表插入失败(可忽略) dim={} date={} msg={}",
                             dimensionKey, callbackDate, ex.getMessage());
                 }
+            } else {
+                log.info("EventTrackingOpenController.batchInsert# 统计表更新成功 dim={} date={} sumEcpmFen={}", dimensionKey, callbackDate, sumEcpmFen);
             }
         } catch (Exception e) {
             log.error("EventTrackingOpenController.batchInsert# 统计表更新失败 dim={} date={} msg={}", dimensionKey,
