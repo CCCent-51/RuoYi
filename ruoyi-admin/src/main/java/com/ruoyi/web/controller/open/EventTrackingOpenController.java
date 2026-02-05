@@ -140,11 +140,11 @@ public class EventTrackingOpenController extends BaseController {
         // 检查重要字段并打印日志
         for (EventTracking et : toInsert) {
             // 如果是曝光事件，则检查ecpmFen是否为空
-            if (et.getEventType() != null && et.getEventType() == EventType.AD_EXPOSURE.getCode() && et.getEcpmFen() == null) {
+            if (Objects.equals(et.getEventType(), EventType.AD_EXPOSURE.getCode()) && et.getEcpmFen() == null) {
                 log.error("EventTrackingOpenController.printCheckLog# 曝光事件ecpmFen为空 et={}", com.alibaba.fastjson2.JSON.toJSONString(et));
             }
             // 如果是点击事件，则检查adButton是否为空
-            if (et.getEventType() != null && et.getEventType() == EventType.AD_CLICK.getCode() && et.getEcpmFen() == null) {
+            if (Objects.equals(et.getEventType(), EventType.AD_CLICK.getCode()) && et.getEcpmFen() == null) {
                 log.error("EventTrackingOpenController.printCheckLog# 点击事件ecpmFen为空 et={}", com.alibaba.fastjson2.JSON.toJSONString(et));
             }
             
@@ -172,7 +172,7 @@ public class EventTrackingOpenController extends BaseController {
         int sum = 0;
         for (int i = 0; i < records.size(); i++) {
             EventTracking rec = records.get(i);
-            if (rec.getEventType() != null && Objects.equals(rec.getEventType(), EventType.AD_EXPOSURE.getCode()) && rec.getEcpmFen() != null) {
+            if (Objects.equals(rec.getEventType(), EventType.AD_EXPOSURE.getCode()) && rec.getEcpmFen() != null) {
                 sum += rec.getEcpmFen();
             }
         }
@@ -252,7 +252,11 @@ public class EventTrackingOpenController extends BaseController {
         String dimensionKey = GenerateKeyUtils.generateDimensionKey(uaLinkId, uaGroupId);
         java.time.LocalDate today = java.time.LocalDate.now();
         int callbackDate = Integer.parseInt(today.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE));
-        int nowSeconds = (int) (System.currentTimeMillis() / 1000L);
+        // 为了防止初始化时 quick_app_user.create_time_unix 早于统计表时间，
+        // 这里将统计表时间向前推 10 秒，但不早于当天 0 点。
+        long currentSec = System.currentTimeMillis() / 1000L;
+        long startOfDaySec = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond();
+        int nowSeconds = (int) Math.max(currentSec - 10, startOfDaySec);
         try {
             int updated = callbackStatisticsService.updateTotalEcpmFenByDimension(dimensionKey, callbackDate,
                     sumEcpmFen, nowSeconds);
