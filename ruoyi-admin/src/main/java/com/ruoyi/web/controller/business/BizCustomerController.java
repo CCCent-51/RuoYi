@@ -48,6 +48,15 @@ public class BizCustomerController extends BaseController
         return getDataTable(list);
     }
 
+    @GetMapping("/myList")
+    public TableDataInfo myList(BizCustomer customer)
+    {
+        startPage();
+        List<BizCustomer> list = bizCustomerService.selectBizCustomerMyList(customer);
+        return getDataTable(list);
+    }
+
+
     /**
      * 导出客户列表
      */

@@ -18,17 +18,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectBizCustomerVo">
-        select customer_id, customer_name, contact_name, contact_phone, dept_id, create_by, create_time, update_by, update_time, remark from biz_customer
+        select customer_id, customer_name, contact_name, contact_phone, dept_id, create_by, create_time, update_by, update_time, remark from biz_customer c
     </sql>
 
     <select id="selectBizCustomerList" parameterType="BizCustomer" resultMap="BizCustomerResult">
         <include refid="selectBizCustomerVo"/>
         <where>
-            AND del_flag = '0'
-            <if test="customerName != null  and customerName != ''"> and customer_name like concat('%', #{customerName}, '%')</if>
-            <if test="contactName != null  and contactName != ''"> and contact_name like concat('%', #{contactName}, '%')</if>
-            <if test="contactPhone != null  and contactPhone != ''"> and contact_phone = #{contactPhone}</if>
-            <if test="deptId != null "> and dept_id = #{deptId}</if>
+            AND c.del_flag = '0'
+            <if test="customerName != null and customerName != ''">
+                AND c.customer_name like concat('%', #{customerName}, '%')
+            </if>
+            <if test="contactName != null and contactName != ''">
+                AND c.contact_name like concat('%', #{contactName}, '%')
+            </if>
+            <if test="contactPhone != null and contactPhone != ''">
+                AND c.contact_phone = #{contactPhone}
+            </if>
+            <if test="deptId != null">
+                AND c.dept_id = #{deptId}
+            </if>
+
+            ${params.dataScope}
         </where>
     </select>
     

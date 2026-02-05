@@ -27,6 +27,8 @@ public interface IBizCustomerService
      */
     public List<BizCustomer> selectBizCustomerList(BizCustomer bizCustomer);
 
+    public List<BizCustomer> selectBizCustomerMyList(BizCustomer bizCustomer);
+
     /**
      * 新增客户
      * 

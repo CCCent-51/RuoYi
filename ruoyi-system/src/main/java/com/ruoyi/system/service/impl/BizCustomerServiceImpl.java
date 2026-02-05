@@ -2,6 +2,7 @@ package com.ruoyi.system.service.impl;
 
 import java.util.List;
 
+import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -43,6 +44,19 @@ public class BizCustomerServiceImpl implements IBizCustomerService
      */
     @Override
     public List<BizCustomer> selectBizCustomerList(BizCustomer bizCustomer)
+    {
+        return bizCustomerMapper.selectBizCustomerList(bizCustomer);
+    }
+
+    /**
+     * 查询客户列表
+     *
+     * @param bizCustomer 客户
+     * @return 客户
+     */
+    @DataScope(deptAlias = "c", userAlias = "c", userColumn = "create_by")
+    @Override
+    public List<BizCustomer> selectBizCustomerMyList(BizCustomer bizCustomer)
     {
         return bizCustomerMapper.selectBizCustomerList(bizCustomer);
     }
