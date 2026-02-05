@@ -88,4 +88,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{customerId}
         </foreach>
     </delete>
+
+    <select id="checkCustomerNameUnique" parameterType="String" resultMap="BizCustomerResult">
+        select customer_id, customer_name from biz_customer where customer_name = #{customerName} limit 1
+    </select>
 </mapper>

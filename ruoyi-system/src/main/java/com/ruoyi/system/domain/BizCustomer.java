@@ -5,6 +5,10 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
+
 /**
  * 客户对象 biz_customer
  * 
@@ -20,14 +24,21 @@ public class BizCustomer extends BaseEntity
 
     /** 客户名称 */
     @Excel(name = "客户名称")
+    @NotBlank(message = "客户名称不能为空")
+    @Size(max = 50, message = "客户名称长度不能超过50")
     private String customerName;
 
     /** 联系人 */
     @Excel(name = "联系人")
+    @NotBlank(message = "联系人不能为空")
     private String contactName;
 
     /** 联系电话 */
     @Excel(name = "联系电话")
+    @Pattern(
+            regexp = "^1[3-9]\\d{9}$",
+            message = "手机号格式不正确"
+    )
     private String contactPhone;
 
     /** 所属部门 */

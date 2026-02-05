@@ -1,7 +1,10 @@
 package com.ruoyi.system.service.impl;
 
 import java.util.List;
+
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.system.mapper.BizCustomerMapper;
@@ -53,6 +56,10 @@ public class BizCustomerServiceImpl implements IBizCustomerService
     @Override
     public int insertBizCustomer(BizCustomer bizCustomer)
     {
+        // 调用通用校验
+        if (!checkCustomerNameUnique(bizCustomer)) {
+            throw new ServiceException("新增客户'" + bizCustomer.getCustomerName() + "'失败，名称已存在");
+        }
         bizCustomer.setCreateTime(DateUtils.getNowDate());
         return bizCustomerMapper.insertBizCustomer(bizCustomer);
     }
@@ -66,6 +73,10 @@ public class BizCustomerServiceImpl implements IBizCustomerService
     @Override
     public int updateBizCustomer(BizCustomer bizCustomer)
     {
+        // 调用通用校验
+        if (!checkCustomerNameUnique(bizCustomer)) {
+            throw new ServiceException("修改客户'" + bizCustomer.getCustomerName() + "'失败，名称已存在");
+        }
         bizCustomer.setUpdateTime(DateUtils.getNowDate());
         return bizCustomerMapper.updateBizCustomer(bizCustomer);
     }
@@ -92,5 +103,19 @@ public class BizCustomerServiceImpl implements IBizCustomerService
     public int deleteBizCustomerByCustomerId(Long customerId)
     {
         return bizCustomerMapper.deleteBizCustomerByCustomerId(customerId);
+    }
+
+    /**
+     * 校验客户名称是否唯一
+     */
+    public boolean checkCustomerNameUnique(BizCustomer customer) {
+        Long customerId = customer.getCustomerId() == null ? -1L : customer.getCustomerId();
+        BizCustomer info = bizCustomerMapper.checkCustomerNameUnique(customer.getCustomerName());
+
+        // 如果找到了同名的记录，且该记录的 ID 与当前正在修改的 ID 不同，说明冲突了
+        if (StringUtils.isNotNull(info) && !info.getCustomerId().equals(customerId)) {
+            return false; // 不唯一
+        }
+        return true; // 唯一
     }
 }

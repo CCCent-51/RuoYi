@@ -2,6 +2,8 @@ package com.ruoyi.web.controller.business;
 
 import java.util.List;
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -75,7 +77,7 @@ public class BizCustomerController extends BaseController
     @PreAuthorize("@ss.hasPermi('system:customer:add')")
     @Log(title = "客户", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@RequestBody BizCustomer bizCustomer)
+    public AjaxResult add(@Valid @RequestBody BizCustomer bizCustomer)
     {
         return toAjax(bizCustomerService.insertBizCustomer(bizCustomer));
     }
@@ -86,7 +88,7 @@ public class BizCustomerController extends BaseController
     @PreAuthorize("@ss.hasPermi('system:customer:edit')")
     @Log(title = "客户", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@RequestBody BizCustomer bizCustomer)
+    public AjaxResult edit(@Valid @RequestBody BizCustomer bizCustomer)
     {
         return toAjax(bizCustomerService.updateBizCustomer(bizCustomer));
     }

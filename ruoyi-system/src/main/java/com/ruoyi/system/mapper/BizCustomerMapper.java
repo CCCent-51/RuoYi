@@ -58,4 +58,11 @@ public interface BizCustomerMapper
      * @return 结果
      */
     public int deleteBizCustomerByCustomerIds(Long[] customerIds);
+
+    /**
+     * 校验客户名称是否唯一
+     * @param customerName 客户名称
+     * @return 结果
+     */
+    public BizCustomer checkCustomerNameUnique(String customerName);
 }
