@@ -18,6 +18,7 @@ export async function getCallbackList(
     calcCompleted?: string;
     callbackType?: number | null;
     callbacked?: string;
+    userLevel?: number;
   },
   options?: { [key: string]: any },
 ) {

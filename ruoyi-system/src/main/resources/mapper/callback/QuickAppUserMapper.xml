@@ -298,6 +298,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="callbackType != null">
                 and callback_type = #{callbackType}
             </if>
+            <if test="userLevel != null">
+                and user_level = #{userLevel}
+            </if>
         </where>
         order by id desc
     </select>

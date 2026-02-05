@@ -134,7 +134,7 @@ const Login: React.FC = () => {
           defaultMessage: '登录成功！',
         });
         const current = new Date();
-        const expireTime = current.setTime(current.getTime() + 1000 * 12 * 60 * 60);
+        const expireTime = current.setTime(current.getTime() + 1000 * 8 * 60 * 60);
         console.log('login response: ', response);
         setSessionToken(response?.token, response?.token, expireTime);
         message.success(defaultLoginSuccessMessage);

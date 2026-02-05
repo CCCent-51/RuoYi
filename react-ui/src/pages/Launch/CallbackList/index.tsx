@@ -247,7 +247,30 @@ const CallbackList: React.FC = () => {
         min: 0,
       },
     },
-
+    {
+      title: '用户分层',
+      dataIndex: 'userLevel',
+      width: 100,
+      valueType: 'digit',
+      search: {
+        transform: (value) => {
+          if (value === undefined || value === null || value === '') {
+            return {};
+          }
+          const n = Number(value);
+          if (Number.isNaN(n)) {
+            return {};
+          }
+          return { userLevel: n };
+        },
+      },
+      fieldProps: {
+        placeholder: '=',
+        precision: 0,
+        min: -1,
+      },
+      render: (_, record) => (record.userLevel !== undefined && record.userLevel !== null ? record.userLevel : '-'),
+    },
     // 三列相邻：计算完成 / 推送状态 / 回传方式
     {
       title: '计算完成',

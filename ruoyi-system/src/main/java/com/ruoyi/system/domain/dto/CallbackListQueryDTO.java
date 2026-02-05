@@ -40,6 +40,9 @@ public class CallbackListQueryDTO
     /** 推送状态：Y/N */
     private String callbacked;
 
+    /** 用户分层：整数，精确匹配 */
+    private Integer userLevel;
+
     public String getUaLinkId()
     {
         return uaLinkId;
@@ -178,6 +181,14 @@ public class CallbackListQueryDTO
     public void setCallbacked(String callbacked)
     {
         this.callbacked = callbacked;
+    }
+
+    public Integer getUserLevel() {
+        return userLevel;
+    }
+
+    public void setUserLevel(Integer userLevel) {
+        this.userLevel = userLevel;
     }
 }
 
