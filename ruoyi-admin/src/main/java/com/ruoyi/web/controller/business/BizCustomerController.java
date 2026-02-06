@@ -4,6 +4,7 @@ import java.util.List;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 
+import com.ruoyi.common.utils.SecurityUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -65,7 +66,18 @@ public class BizCustomerController extends BaseController
     @PostMapping("/export")
     public void export(HttpServletResponse response, BizCustomer bizCustomer)
     {
+        System.out.println(">>> 检查权限字符: biz:customer:export:phone");
+        System.out.println(">>> 当前用户权限结果: " + SecurityUtils.hasPermi("biz:customer:export:phone"));
         List<BizCustomer> list = bizCustomerService.selectBizCustomerList(bizCustomer);
+        // 2. 🛡️ 调用安检员判断权限
+        boolean canExportPhone = SecurityUtils.hasPermi("biz:customer:export:phone");
+
+        // 3. 如果没权限，把手机号抹除或脱敏
+        if (!canExportPhone) {
+            list.forEach(customer -> {
+                customer.setContactPhone("****"); // 或者设置为 null
+            });
+        }
         ExcelUtil<BizCustomer> util = new ExcelUtil<BizCustomer>(BizCustomer.class);
         util.exportExcel(response, list, "客户数据");
     }
