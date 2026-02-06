@@ -125,9 +125,10 @@ ali:
   oss:
     # Endpoint阿里云官方说明：https://help.aliyun.com/zh/oss/user-guide/regions-and-endpoints?spm=a2c4g.11186623.0.0.50a539c3jno3oG
     endpoint: ${ALIOSS_ENDPOINT:https://cn-hangzhou.oss.aliyuncs.com}
-    accessKeyId: ${ALIOSS_ACCESS_KEY_ID:your_access_key_id}
-    accessKeySecret: ${ALIOSS_ACCESS_KEY_SECRET:your_access_key_secret}
+    accessKeyId: ${ALIOSS_ACCESS_KEY_ID:LTAI5t7SBh2p5qn9CqXhRLEn}
+    accessKeySecret: ${ALIOSS_ACCESS_KEY_SECRET:0v8pMaDm2DuJNZYKixX6K0PFkc5Hr7}
     bucketName: ${ALIOSS_BUCKET:sjz-zmkj-background-test}
+
     # 如绑定CDN域名，可配置；留空使用默认域名
     publicDomain: ${ALIOSS_PUBLIC_DOMAIN:}
 
