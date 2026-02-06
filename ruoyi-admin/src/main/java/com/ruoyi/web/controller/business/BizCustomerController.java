@@ -68,10 +68,8 @@ public class BizCustomerController extends BaseController
     {
         System.out.println(">>> 检查权限字符: biz:customer:export:phone");
         System.out.println(">>> 当前用户权限结果: " + SecurityUtils.hasPermi("biz:customer:export:phone"));
-        List<BizCustomer> list = bizCustomerService.selectBizCustomerList(bizCustomer);
-        // 2. 🛡️ 调用安检员判断权限
         boolean canExportPhone = SecurityUtils.hasPermi("biz:customer:export:phone");
-
+        List<BizCustomer> list = bizCustomerService.selectBizCustomerList(bizCustomer);
         // 3. 如果没权限，把手机号抹除或脱敏
         if (!canExportPhone) {
             list.forEach(customer -> {
