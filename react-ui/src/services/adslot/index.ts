@@ -12,6 +12,8 @@ export async function getAdSlotList(
     adSlotIds?: string; // 新增：逗号分隔的 adSlotId 列表，用于精确查询
     adType?: string;
     status?: string;
+    priceMode?: string;
+    appId?: number;
   },
   options?: { [key: string]: any },
 ) {

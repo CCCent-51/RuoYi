@@ -16,7 +16,9 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.system.domain.AdSlot;
+import com.ruoyi.system.domain.QuickApp;
 import com.ruoyi.system.service.IAdSlotService;
+import com.ruoyi.system.service.IQuickAppService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 
@@ -34,6 +36,9 @@ public class AdSlotController extends BaseController
     @Autowired
     private IAdSlotService adSlotService;
 
+    @Autowired
+    private IQuickAppService quickAppService;
+
     /**
      * 查询广告位列表
      */
@@ -46,7 +51,7 @@ public class AdSlotController extends BaseController
             adSlot.setAdSlotIds(adSlotIds);
         }
         startPage();
-        List<AdSlot> list = adSlotService.selectAdSlotList(adSlot);
+        List<AdSlot> list = adSlotService.selectAdSlotListForManagement(adSlot);
         return getDataTable(list);
     }
 
@@ -57,7 +62,7 @@ public class AdSlotController extends BaseController
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id)
     {
-        return success(adSlotService.selectAdSlotById(id));
+        return success(adSlotService.selectAdSlotByIdForManagement(id));
     }
 
     /**
@@ -69,6 +74,17 @@ public class AdSlotController extends BaseController
     public AjaxResult add(@RequestBody AdSlot adSlot)
     {
         logger.debug("AdSlotController.add received AdSlot: {}", adSlot);
+        // 所属快应用必填校验
+        if (adSlot.getAppId() == null)
+        {
+            return AjaxResult.error("所属快应用不能为空");
+        }
+        QuickApp quickApp = quickAppService.selectQuickAppByAppId(adSlot.getAppId());
+        if (quickApp == null)
+        {
+            return AjaxResult.error("所属快应用不存在或已删除");
+        }
+
         // 验证联盟广告位ID是否已存在
         if (adSlotService.checkAdnSlotIdExists(adSlot.getAdnSlotId(), null))
         {
@@ -88,6 +104,17 @@ public class AdSlotController extends BaseController
     public AjaxResult edit(@RequestBody AdSlot adSlot)
     {
         logger.debug("AdSlotController.edit received AdSlot: {}", adSlot);
+        // 所属快应用必填校验
+        if (adSlot.getAppId() == null)
+        {
+            return AjaxResult.error("所属快应用不能为空");
+        }
+        QuickApp quickApp = quickAppService.selectQuickAppByAppId(adSlot.getAppId());
+        if (quickApp == null)
+        {
+            return AjaxResult.error("所属快应用不存在或已删除");
+        }
+
         // 验证联盟广告位ID是否已存在（排除自身）
         if (adSlotService.checkAdnSlotIdExists(adSlot.getAdnSlotId(), adSlot.getAdSlotId()))
         {

@@ -74,5 +74,13 @@ public interface QuickAppMapper
      * @return 结果
      */
     public QuickApp selectQuickAppByBundleShort(String appBundleShort);
+
+    /**
+     * 根据appId列表批量查询应用
+     *
+     * @param appIds appId列表
+     * @return 快应用集合
+     */
+    public List<QuickApp> selectQuickAppByAppIds(List<Long> appIds);
 }
 

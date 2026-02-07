@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
-import { Modal } from 'antd';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Modal, Select } from 'antd';
 import { ProForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { AdTypeOptions } from '@/enums/adType';
 import { AdSlotStatusOptions } from '@/enums/adSlotStatus';
 import { PriceModeOptions } from '@/enums/priceMode';
+import { searchQuickApp } from '@/services/baseconfig/quickapp';
 
 export type UpdateFormProps = {
   onSubmit: (values: API.AdSlot) => Promise<void>;
@@ -14,11 +15,43 @@ export type UpdateFormProps = {
 
 const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const [form] = ProForm.useForm();
+  const initialAppId = props.values.appId;
+  const [quickAppOptions, setQuickAppOptions] = useState<any[]>([]);
+  const [quickAppLoading, setQuickAppLoading] = useState<boolean>(false);
+
+  const loadQuickApps = async (keyword?: string) => {
+    setQuickAppLoading(true);
+    try {
+      const resp = await searchQuickApp({ keyword });
+      setQuickAppOptions(((resp?.data as any[]) || []) as any);
+    } finally {
+      setQuickAppLoading(false);
+    }
+  };
+
+  const debounceLoadQuickApps = useMemo(() => {
+    let timer: any;
+    return (keyword?: string) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadQuickApps(keyword);
+      }, 300);
+    };
+  }, []);
 
   useEffect(() => {
     if (props.updateModalVisible) {
       form.resetFields();
       form.setFieldsValue(props.values);
+      if (props.values.appId) {
+        setQuickAppOptions([
+          {
+            appId: props.values.appId,
+            appName: props.values.appName,
+            appBundle: props.values.appBundle,
+          },
+        ]);
+      }
     }
   }, [props.updateModalVisible, props.values]);
 
@@ -37,8 +70,30 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
       <ProForm
         form={form}
         onFinish={async (values) => {
+          const isEdit = !!(props.values.adSlotId || props.values.id);
+          const appChanged = isEdit && initialAppId !== undefined && values.appId !== initialAppId;
+
+          if (appChanged) {
+            return new Promise<boolean>((resolve) => {
+              Modal.confirm({
+                content: '您修改了广告位所属的快应用，理论上该操作不被允许，可能发生未知错误，请再次确认是否更改？',
+                okText: '确认更改',
+                cancelText: '取消',
+                onOk: async () => {
+                  await props.onSubmit(values);
+                  form.resetFields();
+                  resolve(true);
+                },
+                onCancel: () => {
+                  resolve(false);
+                },
+              });
+            });
+          }
+
           await props.onSubmit(values);
           form.resetFields();
+          return true;
         }}
         initialValues={props.values}
         submitter={{
@@ -73,6 +128,28 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
         <ProFormText
           name="adSlotId"
           hidden
+        />
+        <ProFormSelect
+          name="appId"
+          label="所属快应用"
+          rules={[{ required: true, message: '请选择所属快应用' }]}
+          placeholder="请选择所属快应用"
+          fieldProps={{
+            showSearch: true,
+            allowClear: true,
+            filterOption: false,
+            loading: quickAppLoading,
+            onSearch: debounceLoadQuickApps,
+            onDropdownVisibleChange: (open) => {
+              if (open) {
+                loadQuickApps('');
+              }
+            },
+            options: quickAppOptions.map((item) => ({
+              label: `${item.appName}（${item.appBundle}）`,
+              value: item.appId,
+            })),
+          }}
         />
         <ProFormText
           name="adnSlotId"

@@ -63,3 +63,21 @@ export async function removeQuickApp(ids: string) {
   });
 }
 
+/**
+ * 搜索快应用(下拉选择用)
+ */
+export async function searchQuickApp(
+  params: {
+    keyword?: string;
+  },
+  options?: { [key: string]: any },
+) {
+  return request<API.Result>('/api/baseconfig/quickapp/search', {
+    method: 'GET',
+    params: {
+      ...params,
+    },
+    ...(options || {}),
+  });
+}
+

@@ -50,8 +50,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="appBundleShort != null and appBundleShort != ''">
                 AND app_bundle_short like concat('%', #{appBundleShort}, '%')
             </if>
+            <if test="params.keyword != null and params.keyword != ''">
+                AND (
+                    app_name like concat('%', #{params.keyword}, '%')
+                    OR app_bundle like concat('%', #{params.keyword}, '%')
+                )
+            </if>
         </where>
         order by app_id desc
+    </select>
+
+    <select id="selectQuickAppByAppIds" parameterType="java.util.List" resultMap="QuickAppResult">
+        <include refid="selectQuickAppVo"/>
+        where valid = 1
+        and app_id in
+        <foreach item="appId" collection="list" open="(" separator="," close=")">
+            #{appId}
+        </foreach>
     </select>
 
     <insert id="insertQuickApp" parameterType="QuickApp" useGeneratedKeys="true" keyProperty="appId">

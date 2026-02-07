@@ -1,10 +1,13 @@
 package com.ruoyi.system.service.impl;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.system.domain.AdSlot;
+import com.ruoyi.system.domain.QuickApp;
 import com.ruoyi.system.mapper.AdSlotMapper;
+import com.ruoyi.system.mapper.QuickAppMapper;
 import com.ruoyi.system.service.IAdSlotService;
 
 /**
@@ -19,40 +22,107 @@ public class AdSlotServiceImpl implements IAdSlotService
     @Autowired
     private AdSlotMapper adSlotMapper;
 
+    @Autowired
+    private QuickAppMapper quickAppMapper;
+
+    @Override
+    public AdSlot selectAdSlotById(Long id) {
+        return adSlotMapper.selectAdSlotByAdSlotId(id);
+    }
+
+
     /**
-     * 查询广告位
+     * 查询广告位，管理端使用，性能较低，包含很多关联表数据（客户端勿用）
      * 
      * @param id 主键ID
      * @return 广告位信息
      */
     @Override
-    public AdSlot selectAdSlotById(Long id)
+    public AdSlot selectAdSlotByIdForManagement(Long id)
     {
-        return adSlotMapper.selectAdSlotByAdSlotId(id);
+        AdSlot adSlot = adSlotMapper.selectAdSlotByAdSlotId(id);
+        if (adSlot != null && adSlot.getAppId() != null)
+        {
+            QuickApp quickApp = quickAppMapper.selectQuickAppByAppId(adSlot.getAppId());
+            if (quickApp != null)
+            {
+                adSlot.setAppName(quickApp.getAppName());
+                adSlot.setAppBundle(quickApp.getAppBundle());
+            }
+        }
+        return adSlot;
     }
 
+
+
+    @Override
+    public AdSlot selectAdSlotByAdnSlotId(String adnSlotId) {
+        return adSlotMapper.selectAdSlotByAdnSlotId(adnSlotId);
+    }
+
+
     /**
-     * 查询广告位
+     * 查询广告位，管理端使用，性能较低，包含很多关联表数据（客户端勿用）
      *
      * @param adnSlotId 联盟广告位ID
      * @return 广告位信息
      */
     @Override
-    public AdSlot selectAdSlotByAdnSlotId(String adnSlotId)
+    public AdSlot selectAdSlotByAdnSlotIdForManagement(String adnSlotId)
     {
-        return adSlotMapper.selectAdSlotByAdnSlotId(adnSlotId);
+        AdSlot adSlot = adSlotMapper.selectAdSlotByAdnSlotId(adnSlotId);
+        if (adSlot != null && adSlot.getAppId() != null)
+        {
+            QuickApp quickApp = quickAppMapper.selectQuickAppByAppId(adSlot.getAppId());
+            if (quickApp != null)
+            {
+                adSlot.setAppName(quickApp.getAppName());
+                adSlot.setAppBundle(quickApp.getAppBundle());
+            }
+        }
+        return adSlot;
+    }
+
+    @Override
+    public List<AdSlot> selectAdSlotList(AdSlot adSlot) {
+        return adSlotMapper.selectAdSlotList(adSlot);
     }
 
     /**
-     * 查询广告位列表
+     * 查询广告位列表，管理端使用，性能较低，包含很多关联表数据（客户端勿用）
      * 
      * @param adSlot 广告位信息
      * @return 广告位集合
      */
     @Override
-    public List<AdSlot> selectAdSlotList(AdSlot adSlot)
+    public List<AdSlot> selectAdSlotListForManagement(AdSlot adSlot)
     {
-        return adSlotMapper.selectAdSlotList(adSlot);
+        List<AdSlot> list = adSlotMapper.selectAdSlotList(adSlot);
+        if (list != null && !list.isEmpty())
+        {
+            Set<Long> appIds = list.stream()
+                    .map(AdSlot::getAppId)
+                    .filter(appId -> appId != null)
+                    .collect(Collectors.toSet());
+
+            if (!appIds.isEmpty())
+            {
+                List<QuickApp> quickApps = quickAppMapper.selectQuickAppByAppIds(new ArrayList<>(appIds));
+                Map<Long, QuickApp> appMap = quickApps.stream()
+                        .collect(Collectors.toMap(QuickApp::getAppId, app -> app, (a, b) -> a));
+
+                for (AdSlot item : list)
+                {
+                    QuickApp app = appMap.get(item.getAppId());
+                    if (app != null)
+                    {
+                        item.setAppName(app.getAppName());
+                        item.setAppBundle(app.getAppBundle());
+                    }
+                }
+            }
+        }
+        return list;
     }
 
     /**

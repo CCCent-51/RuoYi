@@ -6,6 +6,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     
     <resultMap type="AdSlot" id="AdSlotResult">
         <result property="adSlotId"      column="ad_slot_id"    />
+        <result property="appId"         column="app_id"        />
         <result property="adnSlotId"     column="adn_slot_id"   />
         <result property="slotName"       column="slot_name"     />
         <result property="adType"         column="ad_type"       />
@@ -21,7 +22,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectAdSlotVo">
-        select ad_slot_id, adn_slot_id, slot_name, ad_type, price_mode, floor_price, status, valid, create_by, create_time, update_by, update_time, remark 
+        select ad_slot_id, app_id, adn_slot_id, slot_name, ad_type, price_mode, floor_price, status, valid, create_by, create_time, update_by, update_time, remark 
         from ad_slot
     </sql>
     
@@ -45,6 +46,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="slotName != null and slotName != ''">
                 AND slot_name like concat('%', #{slotName}, '%')
             </if>
+            <if test="appId != null">
+                AND app_id = #{appId}
+            </if>
             <if test="adnSlotId != null and adnSlotId != ''">
                 AND adn_slot_id = #{adnSlotId}
             </if>
@@ -63,6 +67,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     
     <insert id="insertAdSlot" parameterType="AdSlot" useGeneratedKeys="true" keyProperty="adSlotId">
         insert into ad_slot (
+            app_id,
             <if test="adnSlotId != null and adnSlotId != ''">adn_slot_id, </if>
             <if test="slotName != null and slotName != ''">slot_name, </if>
             <if test="adType != null and adType != ''">ad_type, </if>
@@ -74,6 +79,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="createBy != null and createBy != ''">create_by, </if>
             create_time
         )values(
+            #{appId},
             <if test="adnSlotId != null and adnSlotId != ''">#{adnSlotId}, </if>
             <if test="slotName != null and slotName != ''">#{slotName}, </if>
             <if test="adType != null and adType != ''">#{adType}, </if>
@@ -90,6 +96,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="updateAdSlot" parameterType="AdSlot">
         update ad_slot 
         <set>
+            <if test="appId != null">app_id = #{appId}, </if>
             <if test="adnSlotId != null and adnSlotId != ''">adn_slot_id = #{adnSlotId}, </if>
             <if test="slotName != null and slotName != ''">slot_name = #{slotName}, </if>
             <if test="adType != null and adType != ''">ad_type = #{adType}, </if>

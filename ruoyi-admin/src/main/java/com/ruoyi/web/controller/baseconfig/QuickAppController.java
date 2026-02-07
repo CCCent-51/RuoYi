@@ -40,6 +40,15 @@ public class QuickAppController extends BaseController {
         return getDataTable(list);
     }
 
+    @ApiOperation("搜索应用(下拉选择用)")
+    @GetMapping("/search")
+    public AjaxResult search(String keyword) {
+        QuickApp query = new QuickApp();
+        query.setParams(new java.util.HashMap<>());
+        query.getParams().put("keyword", keyword);
+        return AjaxResult.success(quickAppService.selectQuickAppList(query));
+    }
+
     @ApiOperation("查询应用详情")
     @GetMapping("/{appId}")
     public AjaxResult getInfo(@PathVariable Long appId) {

@@ -48,6 +48,18 @@ public class AdSlot extends BaseEntity
     /** 是否有效（1有效 null删除） */
     private Integer valid;
     
+    /** 所属快应用id */
+    @Excel(name = "所属快应用ID")
+    private Long appId;
+
+    /** 快应用名称 (展示用) */
+    @Excel(name = "快应用名称")
+    private String appName;
+
+    /** 快应用包名 (展示用) */
+    @Excel(name = "快应用包名")
+    private String appBundle;
+
     /** 用于查询的广告位ID列表（英文逗号分隔） */
     private String adSlotIds;
 
@@ -59,6 +71,36 @@ public class AdSlot extends BaseEntity
     public Long getAdSlotId()
     {
         return adSlotId;
+    }
+
+    public void setAppId(Long appId)
+    {
+        this.appId = appId;
+    }
+
+    public Long getAppId()
+    {
+        return appId;
+    }
+
+    public void setAppName(String appName)
+    {
+        this.appName = appName;
+    }
+
+    public String getAppName()
+    {
+        return appName;
+    }
+
+    public void setAppBundle(String appBundle)
+    {
+        this.appBundle = appBundle;
+    }
+
+    public String getAppBundle()
+    {
+        return appBundle;
     }
 
     public void setAdnSlotId(String adnSlotId)
@@ -145,6 +187,9 @@ public class AdSlot extends BaseEntity
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("adSlotId", getAdSlotId())
+            .append("appId", getAppId())
+            .append("appName", getAppName())
+            .append("appBundle", getAppBundle())
             .append("adnSlotId", getAdnSlotId())
             .append("slotName", getSlotName())
             .append("adType", getAdType())

@@ -6,6 +6,9 @@ declare namespace API {
   // 广告位
   interface AdSlot {
     adSlotId?: number; // 广告位ID（自增主键）
+    appId?: number; // 所属快应用id
+    appName?: string; // 快应用名称（列表展示）
+    appBundle?: string; // 快应用包名（列表展示）
     adnSlotId?: string; // 联盟广告位ID（字符串，唯一键）
     slotName?: string; // 广告位名称
     adType?: string; // B:Banner，N:信息流广告，S:开屏广告，R:激励视频广告，I:插屏广告，M:互推盒子广告

@@ -12,15 +12,31 @@ import com.ruoyi.system.domain.AdSlot;
 public interface IAdSlotService
 {
     /**
-     * 查询广告位
+     * 查询广告位,管理端使用，性能较低，包含很多关联表数据（客户端勿用）
      * 
+     * @param id 主键ID
+     * @return 广告位信息
+     */
+    AdSlot selectAdSlotByIdForManagement(Long id);
+
+    /**
+     * 查询广告位，单纯的广告位数据
+     *
      * @param id 主键ID
      * @return 广告位信息
      */
     AdSlot selectAdSlotById(Long id);
 
     /**
-     * 查询广告位
+     * 查询广告位，管理端使用，性能较低，包含很多关联表数据（客户端勿用）
+     *
+     * @param adnSlotId 联盟广告位ID
+     * @return 广告位信息
+     */
+    AdSlot selectAdSlotByAdnSlotIdForManagement(String adnSlotId);
+
+    /**
+     * 查询广告位，单纯的广告位数据
      *
      * @param adnSlotId 联盟广告位ID
      * @return 广告位信息
@@ -28,8 +44,16 @@ public interface IAdSlotService
     AdSlot selectAdSlotByAdnSlotId(String adnSlotId);
 
     /**
-     * 查询广告位列表
+     * 查询广告位列表，管理端使用，性能较低，包含很多关联表数据（客户勿误用）
      * 
+     * @param adSlot 广告位
+     * @return 广告位集合
+     */
+    List<AdSlot> selectAdSlotListForManagement(AdSlot adSlot);
+
+    /**
+     * 查询广告位列表，单纯的广告位数据
+     *
      * @param adSlot 广告位
      * @return 广告位集合
      */

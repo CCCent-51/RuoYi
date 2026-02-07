@@ -1,14 +1,14 @@
-import React, { useState, useRef } from 'react';
-import { Button, message, Modal, Input, Select, Tag } from 'antd';
+import React, { useState, useRef, useMemo } from 'react';
+import { Button, message, Modal, Input, Select, Tag, ConfigProvider } from 'antd';
 import { ActionType, PageContainer, ProColumns, ProTable } from '@ant-design/pro-components';
 import { PlusOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { 
   getAdSlotList, 
   removeAdSlot, 
   addAdSlot, 
-  updateAdSlot,
-  getAdSlot 
+  updateAdSlot
 } from '@/services/adslot';
+import { searchQuickApp } from '@/services/baseconfig/quickapp';
 import { AdTypeEnum, AdTypeOptions, getAdTypeName } from '@/enums/adType';
 import { AdSlotStatusEnum, getAdSlotStatusName } from '@/enums/adSlotStatus';
 import { PriceModeOptions, getPriceModeName } from '@/enums/priceMode';
@@ -18,46 +18,128 @@ const AdSlotList: React.FC = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [currentRow, setCurrentRow] = useState<API.AdSlot>();
   const actionRef = useRef<ActionType>();
-  const [selectedRows, setSelectedRows] = useState<API.AdSlot[]>([]);
+  const [quickAppOptions, setQuickAppOptions] = useState<API.QuickApp[]>([]);
+  const [quickAppLoading, setQuickAppLoading] = useState<boolean>(false);
+
+  const loadQuickApps = async (keyword?: string) => {
+    setQuickAppLoading(true);
+    try {
+      const resp = await searchQuickApp({ keyword });
+      setQuickAppOptions(((resp?.data as any[]) || []) as any);
+    } finally {
+      setQuickAppLoading(false);
+    }
+  };
+
+  const debounceLoadQuickApps = useMemo(() => {
+    let timer: any;
+    return (keyword?: string) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadQuickApps(keyword);
+      }, 300);
+    };
+  }, []);
 
   const columns: ProColumns<API.AdSlot>[] = [
+    {
+      title: '所属快应用',
+      dataIndex: 'appId',
+      valueType: 'select',
+      hideInTable: true,
+      formItemProps: {
+        label: '',
+      },
+      renderFormItem: () => (
+        <Select
+          showSearch
+          allowClear
+          placeholder="所属快应用"
+          filterOption={false}
+          loading={quickAppLoading}
+          onSearch={debounceLoadQuickApps}
+          onDropdownVisibleChange={(open) => {
+            if (open) {
+              loadQuickApps('');
+            }
+          }}
+        >
+          {quickAppOptions.map((item: any) => (
+            <Select.Option key={item.appId} value={item.appId}>
+              {item.appName}（{item.appBundle}）
+            </Select.Option>
+          ))}
+        </Select>
+      ),
+    },
     {
       title: '广告位ID',
       dataIndex: 'adSlotId',
       valueType: 'text',
-      width: 150,
+      width: 80,
       render: (_, record) => record.adSlotId ?? '-',
+      formItemProps: {
+        label: '',
+      },
       renderFormItem: () => {
-        return <Input placeholder="请输入广告位ID" />;
+        return <Input placeholder="广告位ID" />;
       },
     },
     {
       title: '联盟广告位ID',
       dataIndex: 'adnSlotId',
       valueType: 'text',
-      width: 200,
+      width: 180,
+      ellipsis: true,
       render: (_, record) => record.adnSlotId ?? '-',
+      formItemProps: {
+        label: '',
+      },
       renderFormItem: () => {
-        return <Input placeholder="请输入联盟广告位ID" />;
+        return <Input placeholder="联盟广告位ID" />;
       },
     },
     {
       title: '广告位名称',
       dataIndex: 'slotName',
       valueType: 'text',
+      width: 150,
       ellipsis: true,
-      renderFormItem: () => {
-        return <Input placeholder="请输入广告位名称" />;
+      formItemProps: {
+        label: '',
       },
+      renderFormItem: () => {
+        return <Input placeholder="广告位名称" />;
+      },
+    },
+    {
+      title: '快应用名称',
+      dataIndex: 'appName',
+      hideInSearch: true,
+      width: 120,
+      ellipsis: true,
+      render: (_, record) => record.appName || '-',
+    },
+    {
+      title: '快应用包名',
+      dataIndex: 'appBundle',
+      hideInSearch: true,
+      width: 150,
+      ellipsis: true,
+      render: (_, record) => record.appBundle || '-',
     },
     {
       title: '广告类型',
       dataIndex: 'adType',
       valueType: 'select',
       valueEnum: AdTypeEnum,
+      width: 100,
       render: (_, record) => getAdTypeName(record.adType),
+      formItemProps: {
+        label: '',
+      },
       renderFormItem: () => (
-        <Select placeholder="请选择广告类型" allowClear>
+        <Select placeholder="广告类型" allowClear>
           {AdTypeOptions.map(option => (
             <Select.Option key={option.value} value={option.value}>
               {option.label}
@@ -71,19 +153,36 @@ const AdSlotList: React.FC = () => {
       dataIndex: 'status',
       valueType: 'select',
       valueEnum: AdSlotStatusEnum,
+      width: 80,
       render: (_, record) => {
         const statusName = getAdSlotStatusName(record.status);
         const color = record.status === '0' ? 'green' : 'default';
         return <Tag color={color}>{statusName}</Tag>;
       },
+      formItemProps: {
+        label: '',
+      },
+      renderFormItem: () => (
+        <Select placeholder="状态" allowClear>
+          {Object.entries(AdSlotStatusEnum).map(([key, value]) => (
+            <Select.Option key={key} value={key}>
+              {value as any}
+            </Select.Option>
+          ))}
+        </Select>
+      ),
     },
     {
       title: '价格模式',
       dataIndex: 'priceMode',
       valueType: 'select',
+      width: 100,
       render: (_, record) => <span>{getPriceModeName(record.priceMode)}</span>,
+      formItemProps: {
+        label: '',
+      },
       renderFormItem: () => (
-        <Select placeholder="请选择价格模式" allowClear>
+        <Select placeholder="价格模式" allowClear>
           {PriceModeOptions.map(option => (
             <Select.Option key={option.value} value={option.value}>
               {option.label}
@@ -96,6 +195,7 @@ const AdSlotList: React.FC = () => {
       title: '广告位底价(元)',
       dataIndex: 'floorPrice',
       valueType: 'money',
+      width: 120,
       hideInSearch: true,
       render: (_, record) => {
         if (record.floorPrice === null || record.floorPrice === undefined) return '-';
@@ -107,6 +207,7 @@ const AdSlotList: React.FC = () => {
       title: '创建时间',
       dataIndex: 'createTime',
       valueType: 'dateTime',
+      width: 160,
       hideInSearch: true,
       sorter: true,
     },
@@ -114,6 +215,7 @@ const AdSlotList: React.FC = () => {
       title: '更新时间',
       dataIndex: 'updateTime',
       valueType: 'dateTime',
+      width: 160,
       hideInSearch: true,
       sorter: true,
     },
@@ -121,6 +223,8 @@ const AdSlotList: React.FC = () => {
       title: '操作',
       dataIndex: 'option',
       valueType: 'option',
+      width: 120,
+      fixed: 'right',
       render: (_, record) => [
         <Button
           type="link"
@@ -161,9 +265,8 @@ const AdSlotList: React.FC = () => {
           type="link"
           key="copy"
           onClick={() => {
-            // 复制逻辑：创建新记录，复制当前记录的所有字段（除了id和adSlotId）
+            // 复制逻辑：创建新记录，复制当前记录的所有字段（除了adSlotId）
             const copyRecord = { ...record };
-            delete copyRecord.id;
             delete copyRecord.adSlotId; // 复制时主键自增，不复制adSlotId
             setCurrentRow(copyRecord);
             setModalVisible(true);
@@ -224,7 +327,7 @@ const AdSlotList: React.FC = () => {
    */
   const handleRemoveOne = async (selectedRow: API.AdSlot) => {
     const hide = message.loading('正在删除');
-    const targetId = selectedRow?.adSlotId ?? selectedRow?.id;
+    const targetId = selectedRow?.adSlotId;
     if (!selectedRow || !targetId) {
       hide();
       return true;
@@ -248,51 +351,62 @@ const AdSlotList: React.FC = () => {
 
   return (
     <PageContainer>
-      <ProTable<API.AdSlot>
-        headerTitle="广告位管理"
-        actionRef={actionRef}
-        rowKey="adSlotId"
-        search={{
-          labelWidth: 120,
-        }}
-        toolBarRender={() => [
-          <Button
-            type="primary"
-            key="add"
-            onClick={() => {
-              setCurrentRow(undefined);
-              setModalVisible(true);
-            }}
-          >
-            <PlusOutlined /> 新建广告位
-          </Button>,
-        ]}
-        request={async (params) => {
-          const response = await getAdSlotList({
-            pageNum: params.current,
-            pageSize: params.pageSize,
-            slotName: params.slotName,
-            adnSlotId: params.adnSlotId || params.adSlotId || params.slotId || undefined,
-            adType: params.adType,
-            status: params.status,
-          });
-          return {
-            data: response.rows || [],
-            success: true,
-            total: response.total || 0,
-          };
-        }}
-        rowSelection={{
-          onChange: (_, selectedRows) => {
-            setSelectedRows(selectedRows);
+      <ConfigProvider
+        theme={{
+          components: {
+            Form: {
+              itemMarginBottom: 8,
+            },
           },
         }}
-        columns={columns}
-      />
+      >
+        <ProTable<API.AdSlot>
+          headerTitle="广告位管理"
+          actionRef={actionRef}
+          rowKey="adSlotId"
+          scroll={{ x: 1400 }}
+          search={{
+            labelWidth: 0,
+            span: 4,
+          }}
+          toolBarRender={() => [
+            <Button
+              type="primary"
+              key="add"
+              onClick={() => {
+                setCurrentRow(undefined);
+                setModalVisible(true);
+              }}
+            >
+              <PlusOutlined /> 新建广告位
+            </Button>,
+          ]}
+          request={async (params) => {
+            const response = await getAdSlotList({
+              pageNum: params.current,
+              pageSize: params.pageSize,
+              appId: params.appId,
+              slotName: params.slotName,
+              adnSlotId: params.adnSlotId || undefined,
+              adSlotIds: params.adSlotId ? String(params.adSlotId) : undefined,
+              adType: params.adType,
+              status: params.status,
+              priceMode: params.priceMode,
+            });
+            return {
+              data: response.rows || [],
+              success: true,
+              total: response.total || 0,
+            };
+          }}
+          columns={columns}
+        />
+      </ConfigProvider>
       <UpdateForm
+        key={currentRow?.adSlotId || 'new'}
         onSubmit={async (values) => {
           let success = false;
-          const isEdit = !!(values.adSlotId || values.id);
+          const isEdit = !!values.adSlotId;
           if (isEdit) {
             // 编辑
             success = await handleUpdate(values);
