@@ -163,8 +163,10 @@ insert into sys_menu values('1', '系统管理', '0', '1', 'system',           n
 insert into sys_menu values('2', '系统监控', '0', '2', 'monitor',          null, '', '', 1, 0, 'M', '0', '0', '', 'monitor',  'admin', sysdate(), '', null, '系统监控目录');
 insert into sys_menu values('3', '系统工具', '0', '3', 'tool',             null, '', '', 1, 0, 'M', '0', '0', '', 'tool',     'admin', sysdate(), '', null, '系统工具目录');
 insert into sys_menu values('4', '若依官网', '0', '4', 'http://ruoyi.vip', null, '', '', 0, 0, 'M', '0', '0', '', 'guide',    'admin', sysdate(), '', null, '若依官网地址');
+insert into sys_menu values(4000, '基本配置', 0, 7, 'config', null, '', '', 1, 0, 'M', '0', '0', '', 'setting', 'admin', sysdate(), '', null, '基本配置目录');
 insert into sys_menu values(2000,'素材管理',0,10,'material',NULL,'','',1,0,'M','0','0','','config','admin','2025-11-02 10:47:38','admin','2025-11-02 14:10:10','素材管理目录');
 insert into sys_menu values(3000,'投放管理',0,11,'launch',NULL,'','',1,0,'M','0','0','','config','admin','2025-11-02 10:47:38','admin','2025-11-02 14:10:10','投放管理目录');
+
 
 
 -- 二级菜单
@@ -197,6 +199,9 @@ insert into sys_menu values(2004, '广告顺序配置', 2000, 4, 'orderconfig', 
 insert into sys_menu values(3001, '链接配置', 3000, 1, 'link-config', 'launch/LinkConfig/index', '', '', 1, 0, 'C', '0', '0', 'launch:linkConfig:list', 'LinkOutlined', 'admin', sysdate(), '', null, '链接配置菜单');
 insert into sys_menu values(3002, '投放链接', 3000, 2, 'launch-link', 'launch/LaunchLink/index', '', '', 1, 0, 'C', '0', '0', 'launch:launchLink:list', 'LinkOutlined', 'admin', sysdate(), '', null, '投放链接菜单');
 insert into sys_menu values(3003, '回传列表', 3000, 3, 'callback-list', 'launch/CallbackList/index', '', '', 1, 0, 'C', '0', '0', 'launch:callback:list', 'LinkOutlined', 'admin', sysdate(), '', null, '回传列表菜单');
+
+-- 基本配置
+insert into sys_menu values(4001, '应用列表', 4000, 1, 'baseconfig/quickapp', 'BaseConfig/QuickApp/index', '', '', 1, 0, 'C', '0', '0', 'baseconfig:quickapp:list', 'appstore', 'admin', sysdate(), '', null, '应用列表菜单');
 
 -- 三级菜单
 insert into sys_menu values('500',  '操作日志', '108', '1', 'operlog',    'monitor/operlog/index',    '', '', 1, 0, 'C', '0', '0', 'monitor:operlog:list',    'form',          'admin', sysdate(), '', null, '操作日志菜单');

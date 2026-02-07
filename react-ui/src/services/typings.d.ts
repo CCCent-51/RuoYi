@@ -188,4 +188,20 @@ declare namespace API {
     filter?: string;
     sorter?: string;
   };
+
+  export interface QuickApp {
+    appId?: number;
+    appName?: string;
+    appBundle?: string;
+    appBundleShort?: string;
+    createTimeUnix?: number;
+    updateTimeUnix?: number;
+  }
+
+  export interface QuickAppPageResult {
+    total?: number;
+    rows?: QuickApp[];
+    code?: number;
+    msg?: string;
+  }
 }

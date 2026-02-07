@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.QuickAppMapper">
+
+    <resultMap type="QuickApp" id="QuickAppResult">
+        <result property="appId"           column="app_id" />
+        <result property="appName"         column="app_name" />
+        <result property="appBundle"       column="app_bundle" />
+        <result property="appBundleShort"  column="app_bundle_short" />
+        <result property="createTimeUnix"  column="create_time_unix" />
+        <result property="updateTimeUnix"  column="update_time_unix" />
+        <result property="valid"           column="valid" />
+    </resultMap>
+
+    <sql id="selectQuickAppVo">
+        select app_id, app_name, app_bundle, app_bundle_short, create_time_unix, update_time_unix, valid
+        from sys_quick_app
+    </sql>
+
+    <select id="selectQuickAppByAppId" parameterType="Long" resultMap="QuickAppResult">
+        <include refid="selectQuickAppVo"/>
+        where app_id = #{appId} and valid = 1
+        limit 1
+    </select>
+
+    <select id="selectQuickAppByBundle" parameterType="String" resultMap="QuickAppResult">
+        <include refid="selectQuickAppVo"/>
+        where app_bundle = #{appBundle} and valid = 1
+        limit 1
+    </select>
+
+    <select id="selectQuickAppByBundleShort" parameterType="String" resultMap="QuickAppResult">
+        <include refid="selectQuickAppVo"/>
+        where app_bundle_short = #{appBundleShort} and valid = 1
+        limit 1
+    </select>
+
+    <select id="selectQuickAppList" parameterType="QuickApp" resultMap="QuickAppResult">
+        <include refid="selectQuickAppVo"/>
+        <where>
+            valid = 1
+            <if test="appName != null and appName != ''">
+                AND app_name like concat('%', #{appName}, '%')
+            </if>
+            <if test="appBundle != null and appBundle != ''">
+                AND app_bundle like concat('%', #{appBundle}, '%')
+            </if>
+            <if test="appBundleShort != null and appBundleShort != ''">
+                AND app_bundle_short like concat('%', #{appBundleShort}, '%')
+            </if>
+        </where>
+        order by app_id desc
+    </select>
+
+    <insert id="insertQuickApp" parameterType="QuickApp" useGeneratedKeys="true" keyProperty="appId">
+        insert into sys_quick_app (
+            app_name,
+            app_bundle,
+            app_bundle_short,
+            create_time_unix,
+            update_time_unix,
+            valid
+        ) values (
+            #{appName},
+            #{appBundle},
+            #{appBundleShort},
+            #{createTimeUnix},
+            #{updateTimeUnix},
+            1
+        )
+    </insert>
+
+    <update id="updateQuickApp" parameterType="QuickApp">
+        update sys_quick_app
+        <set>
+            <if test="appName != null and appName != ''">app_name = #{appName},</if>
+            <if test="appBundleShort != null and appBundleShort != ''">app_bundle_short = #{appBundleShort},</if>
+            update_time_unix = #{updateTimeUnix}
+        </set>
+        where app_id = #{appId} and valid = 1
+    </update>
+
+    <update id="deleteQuickAppByAppId" parameterType="Long">
+        update sys_quick_app
+        set valid = null,
+            update_time_unix = #{updateTimeUnix}
+        where app_id = #{appId} and valid = 1
+    </update>
+
+    <update id="deleteQuickAppByAppIds" parameterType="Long">
+        update sys_quick_app
+        set valid = null,
+            update_time_unix = #{updateTimeUnix}
+        where app_id in
+        <foreach item="appId" collection="array" open="(" separator="," close=")">
+            #{appId}
+        </foreach>
+        and valid = 1
+    </update>
+
+</mapper>
+
