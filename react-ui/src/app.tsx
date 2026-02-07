@@ -2,6 +2,7 @@ import { Footer, Question, SelectLang, AvatarDropdown, AvatarName } from '@/comp
 import { LinkOutlined } from '@ant-design/icons';
 import type { Settings as LayoutSettings } from '@ant-design/pro-components';
 import { SettingDrawer } from '@ant-design/pro-components';
+import { message } from 'antd';
 import type { RunTimeLayoutConfig } from '@umijs/max';
 import { history, Link } from '@umijs/max';
 import defaultSettings from '../config/defaultSettings';
@@ -194,6 +195,7 @@ const checkRegion = 5 * 60 * 1000;
 export const request = {
   ...errorConfig,
   requestInterceptors: [
+    ...(errorConfig.requestInterceptors || []),
     (url: any, options: { headers: any }) => {
       const headers = options.headers ? options.headers : [];
       console.log('request ====>:', url);
@@ -222,14 +224,20 @@ export const request = {
     },
   ],
   responseInterceptors: [
-    // (response) =>
-    // {
-    //   // // 不再需要异步处理读取返回体内容，可直接在data中读出，部分字段可在 config 中找到
-    //   // const { data = {} as any, config } = response;
-    //   // // do something
-    //   // console.log('data: ', data)
-    //   // console.log('config: ', config)
-    //   return response
-    // },
+    (response: any) => {
+      const { data } = response as unknown as { data: any };
+      if (data?.code === 401) {
+        clearSessionToken();
+        const { search, pathname } = window.location;
+        if (pathname !== '/user/login') {
+          message.error(data.msg || '登录状态已过期，请重新登录');
+          history.replace({
+            pathname: '/user/login',
+            search: `?redirect=${pathname}${search}`,
+          });
+        }
+      }
+      return response;
+    },
   ],
 };
