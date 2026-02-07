@@ -95,8 +95,10 @@ token:
   header: Authorization
   # 令牌密钥
   secret: abcdefghijklmnopqrstuvwxyz
-  # 令牌有效期（默认30分钟）
+  # 令牌有效期,单位分钟（默认30分钟）
   expireTime: 480
+  # 令牌续期阈值,单位分钟（单位：分钟；默认20分钟）
+  refreshThreshold: 240
 
 # MyBatis配置
 mybatis:

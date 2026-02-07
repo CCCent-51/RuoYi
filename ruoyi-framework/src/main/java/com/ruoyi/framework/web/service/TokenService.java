@@ -45,11 +45,13 @@ public class TokenService
     @Value("${token.expireTime}")
     private int expireTime;
 
+    // 令牌续期阈值（单位：分钟；默认20分钟）
+    @Value("${token.refreshThreshold:20}")
+    private int refreshThreshold;
+
     protected static final long MILLIS_SECOND = 1000;
 
     protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
-
-    private static final Long MILLIS_MINUTE_TWENTY = 20 * 60 * 1000L;
 
     @Autowired
     private RedisCache redisCache;
@@ -134,7 +136,8 @@ public class TokenService
     {
         long expireTime = loginUser.getExpireTime();
         long currentTime = System.currentTimeMillis();
-        if (expireTime - currentTime <= MILLIS_MINUTE_TWENTY)
+        long refreshThresholdMillis = refreshThreshold * MILLIS_MINUTE;
+        if (expireTime - currentTime <= refreshThresholdMillis)
         {
             refreshToken(loginUser);
         }
