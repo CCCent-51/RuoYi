@@ -15,6 +15,7 @@ const AdOrderConfigList: React.FC = () => {
   const navigate = useNavigate();
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [currentRow, setCurrentRow] = useState<API.AdOrderConfig>();
+  const [configName, setConfigName] = useState<string>('');
   const actionRef = useRef<ActionType>();
 
   /**
@@ -90,36 +91,33 @@ const AdOrderConfigList: React.FC = () => {
       dataIndex: 'id',
       valueType: 'text',
       width: 100,
-      hideInSearch: true,
+
     },
     {
       title: '配置名称',
       dataIndex: 'configName',
       valueType: 'text',
       ellipsis: true,
-      renderFormItem: () => {
-        return <Input placeholder="请输入配置名称" />;
-      },
     },
     {
       title: '创建时间',
       dataIndex: 'createTime',
       valueType: 'dateTime',
-      hideInSearch: true,
+
       sorter: true,
     },
     {
       title: '更新时间',
       dataIndex: 'updateTime',
       valueType: 'dateTime',
-      hideInSearch: true,
+
       sorter: true,
     },
     {
       title: '备注',
       dataIndex: 'remark',
       valueType: 'text',
-      hideInSearch: true,
+
       ellipsis: true,
     },
     {
@@ -182,10 +180,21 @@ const AdOrderConfigList: React.FC = () => {
         headerTitle="广告顺序配置"
         actionRef={actionRef}
         rowKey="id"
-        search={{
-          labelWidth: 120,
-        }}
+        search={false}
         toolBarRender={() => [
+          <Input.Search
+            key="configName"
+            placeholder="请输入配置名称"
+            allowClear
+            value={configName}
+            onChange={(e) => {
+              setConfigName(e.target.value);
+            }}
+            onSearch={() => {
+              actionRef.current?.reload();
+            }}
+            style={{ width: 320 }}
+          />,
           <Button
             type="primary"
             key="add"
@@ -201,7 +210,7 @@ const AdOrderConfigList: React.FC = () => {
           const response = await getAdOrderConfigList({
             pageNum: params.current,
             pageSize: params.pageSize,
-            configName: params.configName,
+            configName: configName,
           });
           return {
             data: response.rows || [],
