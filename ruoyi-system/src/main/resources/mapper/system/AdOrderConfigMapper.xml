@@ -6,6 +6,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     
     <resultMap type="AdOrderConfig" id="AdOrderConfigResult">
         <result property="id"            column="id"            />
+        <result property="appId"         column="app_id"        />
         <result property="configName"   column="config_name"  />
         <result property="valid"      column="valid"     />
         <result property="createBy"     column="create_by"    />
@@ -16,7 +17,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
     
     <sql id="selectAdOrderConfigVo">
-        select id, config_name, valid, create_by, create_time, update_by, update_time, remark 
+        select id, app_id, config_name, valid, create_by, create_time, update_by, update_time, remark 
         from ad_order_config
     </sql>
     
@@ -29,6 +30,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectAdOrderConfigVo"/>
         <where>
             valid = 1
+            <if test="appId != null">
+                AND app_id = #{appId}
+            </if>
             <if test="configName != null and configName != ''">
                 AND config_name like concat('%', #{configName}, '%')
             </if>
@@ -52,12 +56,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     
     <insert id="insertAdOrderConfig" parameterType="AdOrderConfig" useGeneratedKeys="true" keyProperty="id">
         insert into ad_order_config (
+            <if test="appId != null">app_id, </if>
             <if test="configName != null and configName != ''">config_name, </if>
             <if test="valid != null">valid, </if>
             <if test="remark != null and remark != ''">remark, </if>
             <if test="createBy != null and createBy != ''">create_by, </if>
             create_time
         )values(
+            <if test="appId != null">#{appId}, </if>
             <if test="configName != null and configName != ''">#{configName}, </if>
             <if test="valid != null">#{valid}, </if>
             <if test="remark != null and remark != ''">#{remark}, </if>
@@ -69,6 +75,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="updateAdOrderConfig" parameterType="AdOrderConfig">
         update ad_order_config 
         <set>
+            <if test="appId != null">app_id = #{appId}, </if>
             <if test="configName != null and configName != ''">config_name = #{configName}, </if>
             <if test="valid != null">valid = #{valid}, </if>
             <if test="remark != null">remark = #{remark}, </if>

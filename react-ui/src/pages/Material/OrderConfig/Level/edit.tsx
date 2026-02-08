@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Modal, Select, message } from 'antd';
 import { ProForm, ProFormText, ProFormDigit, ProFormSelect } from '@ant-design/pro-components';
 import { SlotTypeOptions } from '@/enums/slotType';
 import { ManufacturerOptions } from '@/enums/manufacturer';
 import { searchAdSlots } from '@/services/adconfig/level';
-import { getAdSlotList } from '@/services/adslot';
+import { getAdSlot } from '@/services/adslot';
+import { debounce } from 'lodash';
 
 export type UpdateFormProps = {
   configId: number;
+  appId?: number;
   onSubmit: (values: API.AdLevel) => Promise<void>;
   onCancel: () => void;
   updateModalVisible: boolean;
@@ -58,7 +60,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
       }
 
       // 再加载所有广告位列表（用于搜索）
-      const allResp = await searchAdSlots({});
+      const allResp = await searchAdSlots({ appId: props.appId });
       const allSlots = allResp.code === 200 && allResp.rows ? allResp.rows : [];
 
       // 合并已选中的和所有广告位，去重
@@ -90,7 +92,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const loadSlotOptions = async () => {
     setLoading(true);
     try {
-      const resp = await searchAdSlots({});
+      const resp = await searchAdSlots({ appId: props.appId });
       if (resp.code === 200 && resp.rows) {
         const options = resp.rows.map(slot => ({
           label: `${slot.adSlotId} - ${slot.slotName}`,
@@ -105,27 +107,41 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
     }
   };
 
+  const debouncedSearch = useMemo(
+    () =>
+      debounce(async (value: string) => {
+        if (!value) {
+          loadSlotOptions();
+          return;
+        }
+        setLoading(true);
+        try {
+          const resp = await searchAdSlots({ keyword: value, appId: props.appId });
+          if (resp.code === 200 && resp.rows) {
+            const options = resp.rows.map((slot) => ({
+              label: `${slot.adSlotId} - ${slot.slotName}`,
+              value: slot.adSlotId!,
+            }));
+            setSlotOptions(options);
+          }
+        } catch (error) {
+          message.error('搜索广告位失败');
+        } finally {
+          setLoading(false);
+        }
+      }, 300),
+    [props.appId],
+  );
+
+  useEffect(() => {
+    return () => {
+      debouncedSearch.cancel();
+    };
+  }, [debouncedSearch]);
+
   // 搜索广告位
-  const handleSearch = async (value: string) => {
-    if (!value) {
-      loadSlotOptions();
-      return;
-    }
-    setLoading(true);
-    try {
-      const resp = await searchAdSlots({ keyword: value });
-      if (resp.code === 200 && resp.rows) {
-        const options = resp.rows.map(slot => ({
-          label: `${slot.adSlotId} - ${slot.slotName}`,
-          value: slot.adSlotId!,
-        }));
-        setSlotOptions(options);
-      }
-    } catch (error) {
-      message.error('搜索广告位失败');
-    } finally {
-      setLoading(false);
-    }
+  const handleSearch = (value: string) => {
+    debouncedSearch(value);
   };
 
   return (

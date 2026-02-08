@@ -1,22 +1,68 @@
-import React, { useState, useRef } from 'react';
-import { Button, message, Modal, Input } from 'antd';
+import React, { useState, useRef, useEffect } from 'react';
+import { Button, message, Modal, Input, Layout, Menu, Spin, Tooltip } from 'antd';
 import { ActionType, PageContainer, ProColumns, ProTable } from '@ant-design/pro-components';
 import { PlusOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
-import { useNavigate } from '@umijs/max';
+import { useNavigate, useSearchParams } from '@umijs/max';
 import { 
   getAdOrderConfigList, 
   removeAdOrderConfig, 
   addAdOrderConfig, 
   updateAdOrderConfig
 } from '@/services/adconfig';
+import { getQuickAppList } from '@/services/baseconfig/quickapp';
 import UpdateForm from './edit';
+
+const { Sider, Content } = Layout;
 
 const AdOrderConfigList: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlAppId = searchParams.get('appId');
+  
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [currentRow, setCurrentRow] = useState<API.AdOrderConfig>();
   const [configName, setConfigName] = useState<string>('');
   const actionRef = useRef<ActionType>();
+
+  const [appList, setAppList] = useState<API.QuickApp[]>([]);
+  const [activeAppId, setActiveAppId] = useState<number | undefined>(urlAppId ? Number(urlAppId) : undefined);
+  const [appLoading, setAppLoading] = useState<boolean>(true);
+
+  /**
+   * 获取快应用列表并初始化选中项
+   */
+  const loadQuickApps = async () => {
+    setAppLoading(true);
+    try {
+      const resp = await getQuickAppList({ pageNum: 1, pageSize: 50 });
+      if (resp.code === 200 && resp.rows && resp.rows.length > 0) {
+        const sortedApps = resp.rows.sort((a, b) => (a.appId || 0) - (b.appId || 0));
+        setAppList(sortedApps);
+        // 如果 URL 没带 appId，默认选中第一个
+        if (!activeAppId) {
+          const firstAppId = sortedApps[0].appId;
+          setActiveAppId(firstAppId);
+          setSearchParams({ appId: String(firstAppId) });
+        }
+      } else {
+        message.warning('暂无有效的快应用数据');
+      }
+    } catch (error) {
+      message.error('获取快应用列表失败');
+    } finally {
+      setAppLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadQuickApps();
+  }, []);
+
+  useEffect(() => {
+    if (activeAppId) {
+      actionRef.current?.reload();
+    }
+  }, [activeAppId]);
 
   /**
    * 添加节点
@@ -24,7 +70,7 @@ const AdOrderConfigList: React.FC = () => {
   const handleAdd = async (fields: API.AdOrderConfig) => {
     const hide = message.loading('正在添加');
     try {
-      const resp = await addAdOrderConfig({ ...fields });
+      const resp = await addAdOrderConfig({ ...fields, appId: activeAppId });
       hide();
       if (resp.code === 200) {
         message.success('添加成功');
@@ -94,6 +140,12 @@ const AdOrderConfigList: React.FC = () => {
 
     },
     {
+      title: '应用ID',
+      dataIndex: 'appId',
+      valueType: 'text',
+      width: 100,
+    },
+    {
       title: '配置名称',
       dataIndex: 'configName',
       valueType: 'text',
@@ -124,13 +176,16 @@ const AdOrderConfigList: React.FC = () => {
       title: '操作',
       dataIndex: 'option',
       valueType: 'option',
+      width: 200,
+      fixed: 'right',
       render: (_, record) => [
         <Button
           type="link"
           key="detail"
+          style={{ padding: '0 4px' }}
           onClick={() => {
             // 跳转到广告层级列表页面
-            navigate(`/material/orderconfig/level/${record.id}`);
+            navigate(`/material/orderconfig/level/${record.id}?appId=${activeAppId}`);
           }}
         >
           配置详情
@@ -138,6 +193,7 @@ const AdOrderConfigList: React.FC = () => {
         <Button
           type="link"
           key="edit"
+          style={{ padding: '0 4px' }}
           onClick={() => {
             setCurrentRow(record);
             setModalVisible(true);
@@ -149,6 +205,7 @@ const AdOrderConfigList: React.FC = () => {
           type="link"
           danger
           key="remove"
+          style={{ padding: '0 4px' }}
           onClick={async () => {
             Modal.confirm({
               title: '删除配置',
@@ -174,75 +231,125 @@ const AdOrderConfigList: React.FC = () => {
     },
   ];
 
+  const activeApp = appList.find((a) => a.appId === activeAppId);
+
   return (
     <PageContainer>
-      <ProTable<API.AdOrderConfig>
-        headerTitle="广告顺序配置"
-        actionRef={actionRef}
-        rowKey="id"
-        search={false}
-        toolBarRender={() => [
-          <Input.Search
-            key="configName"
-            placeholder="请输入配置名称"
-            allowClear
-            value={configName}
-            onChange={(e) => {
-              setConfigName(e.target.value);
+      <Layout style={{ background: '#fff' }}>
+        <Sider width={180} style={{ background: '#fff', borderRight: '1px solid #f0f0f0' }}>
+          <div style={{ padding: '12px 16px', fontWeight: 500 }}>应用</div>
+          <Spin spinning={appLoading}>
+            <Menu
+              mode="inline"
+              selectedKeys={activeAppId ? [String(activeAppId)] : []}
+              style={{ borderRight: 0 }}
+              items={appList.map((app) => ({
+                key: String(app.appId),
+                label: (
+                  <Tooltip title={`${app.appName || '-'}（${app.appId}）`} placement="right">
+                    <div style={{ 
+                      overflow: 'hidden', 
+                      textOverflow: 'ellipsis', 
+                      whiteSpace: 'nowrap' 
+                    }}>
+                      {`${app.appName || '-'}（${app.appId}）`}
+                    </div>
+                  </Tooltip>
+                ),
+              }))}
+              onClick={(e) => {
+                const nextAppId = Number(e.key);
+                setActiveAppId(nextAppId);
+                setSearchParams({ appId: e.key });
+                setConfigName('');
+                actionRef.current?.reload();
+              }}
+            />
+          </Spin>
+        </Sider>
+
+        <Content style={{ paddingLeft: 16, overflow: 'hidden' }}>
+          <ProTable<API.AdOrderConfig>
+            headerTitle="广告顺序配置"
+            actionRef={actionRef}
+            rowKey="id"
+            search={false}
+            scroll={{ x: 'max-content' }}
+            toolBarRender={() => [
+              <Input.Search
+                key="configName"
+                placeholder="请输入配置名称"
+                allowClear
+                value={configName}
+                onChange={(e) => {
+                  setConfigName(e.target.value);
+                }}
+                onSearch={() => {
+                  actionRef.current?.reload();
+                }}
+                style={{ width: 320 }}
+              />,
+              <Button
+                type="primary"
+                key="add"
+                disabled={!activeAppId}
+                onClick={() => {
+                  setCurrentRow(undefined);
+                  setModalVisible(true);
+                }}
+              >
+                <PlusOutlined /> 新建配置
+              </Button>,
+            ]}
+            request={async (params) => {
+              if (!activeAppId) {
+                return {
+                  data: [],
+                  success: true,
+                  total: 0,
+                };
+              }
+              const response = await getAdOrderConfigList({
+                pageNum: params.current,
+                pageSize: params.pageSize,
+                configName: configName,
+                appId: activeAppId,
+              });
+              return {
+                data: response.rows || [],
+                success: true,
+                total: response.total || 0,
+              };
             }}
-            onSearch={() => {
-              actionRef.current?.reload();
+            columns={columns}
+          />
+
+          <UpdateForm
+            activeApp={activeApp}
+            onSubmit={async (values) => {
+              let success = false;
+              if (values.id) {
+                success = await handleUpdate(values);
+              } else {
+                success = await handleAdd(values);
+              }
+              if (success) {
+                setModalVisible(false);
+                setCurrentRow(undefined);
+                if (actionRef.current) {
+                  actionRef.current.reload();
+                }
+              }
             }}
-            style={{ width: 320 }}
-          />,
-          <Button
-            type="primary"
-            key="add"
-            onClick={() => {
+            onCancel={() => {
+              setModalVisible(false);
               setCurrentRow(undefined);
-              setModalVisible(true);
             }}
-          >
-            <PlusOutlined /> 新建配置
-          </Button>,
-        ]}
-        request={async (params) => {
-          const response = await getAdOrderConfigList({
-            pageNum: params.current,
-            pageSize: params.pageSize,
-            configName: configName,
-          });
-          return {
-            data: response.rows || [],
-            success: true,
-            total: response.total || 0,
-          };
-        }}
-        columns={columns}
-      />
-      <UpdateForm
-        onSubmit={async (values) => {
-          let success = false;
-          if (values.id) {
-            success = await handleUpdate(values);
-          } else {
-            success = await handleAdd(values);
-          }
-          if (success) {
-            setModalVisible(false);
-            setCurrentRow(undefined);
-            if (actionRef.current) {
-              actionRef.current.reload();
-            }
-          }
-        }}
-        onCancel={() => {
-          setModalVisible(false);
-          setCurrentRow(undefined);
-        }}
-        updateModalVisible={modalVisible}
-        values={currentRow || {}}
-      />
+            updateModalVisible={modalVisible}
+            values={currentRow || {}}
+          />
+        </Content>
+      </Layout>
     </PageContainer>
   );
 };

@@ -18,6 +18,10 @@ public class AdOrderConfig extends BaseEntity
     /** 主键ID */
     private Long id;
 
+    /** 快应用ID */
+    @Excel(name = "快应用ID")
+    private Long appId;
+
     /** 配置名称 */
     @Excel(name = "配置名称")
     private String configName;
@@ -33,6 +37,16 @@ public class AdOrderConfig extends BaseEntity
     public Long getId() 
     {
         return id;
+    }
+
+    public void setAppId(Long appId) 
+    {
+        this.appId = appId;
+    }
+
+    public Long getAppId() 
+    {
+        return appId;
     }
 
     public void setConfigName(String configName) 
@@ -59,6 +73,7 @@ public class AdOrderConfig extends BaseEntity
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("id", getId())
+            .append("appId", getAppId())
             .append("configName", getConfigName())
             .append("valid", getValid())
             .append("createBy", getCreateBy())

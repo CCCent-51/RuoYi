@@ -7,6 +7,7 @@ export type UpdateFormProps = {
   onCancel: () => void;
   updateModalVisible: boolean;
   values: Partial<API.AdOrderConfig>;
+  activeApp?: API.QuickApp;
 };
 
 const UpdateForm: React.FC<UpdateFormProps> = (props) => {
@@ -15,9 +16,12 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   useEffect(() => {
     if (props.updateModalVisible) {
       form.resetFields();
-      form.setFieldsValue(props.values);
+      form.setFieldsValue({
+        ...props.values,
+        appIdDisplay: props.activeApp ? `${props.activeApp.appName}（${props.activeApp.appId}）` : props.values.appId,
+      });
     }
-  }, [props.updateModalVisible, props.values]);
+  }, [props.updateModalVisible, props.values, props.activeApp]);
 
   return (
     <Modal
@@ -58,6 +62,12 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
             tooltip="配置ID不可编辑"
           />
         )}
+        <ProFormText
+          name="appIdDisplay"
+          label="快应用ID"
+          disabled
+          tooltip="快应用ID由当前应用Tab决定，不可编辑"
+        />
         <ProFormText
           name="configName"
           label="配置名称"

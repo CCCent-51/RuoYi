@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Button, message, Modal, Tooltip } from 'antd';
 import { ActionType, PageContainer, ProColumns, ProTable } from '@ant-design/pro-components';
 import { PlusOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
@@ -12,6 +12,7 @@ import {
 import { getAdSlotList } from '@/services/adslot';
 import { getSlotTypeName } from '@/enums/slotType';
 import UpdateForm from './edit';
+import { getAdOrderConfig } from '@/services/adconfig';
 
 const AdLevelList: React.FC = () => {
   const params = useParams();
@@ -20,6 +21,17 @@ const AdLevelList: React.FC = () => {
   const [currentRow, setCurrentRow] = useState<API.AdLevel>();
   const actionRef = useRef<ActionType>();
   const [adSlotIdsDisplayMap, setAdSlotIdsDisplayMap] = useState<Record<number, string>>({});
+  const [appId, setAppId] = useState<number>();
+
+  useEffect(() => {
+    if (configId && configId !== 0) {
+      getAdOrderConfig({ id: configId }).then((res) => {
+        if (res.code === 200 && res.data) {
+          setAppId(res.data.appId);
+        }
+      });
+    }
+  }, [configId]);
 
   /**
    * 格式化广告位ID与名称显示
@@ -280,6 +292,7 @@ const AdLevelList: React.FC = () => {
       />
       <UpdateForm
         configId={configId}
+        appId={appId}
         onSubmit={async (values) => {
           let success = false;
           if (values.id) {

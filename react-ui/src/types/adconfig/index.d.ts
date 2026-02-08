@@ -6,6 +6,7 @@ declare namespace API {
   // 广告顺序配置
   interface AdOrderConfig {
     id?: number; // 主键ID（自增，编辑时不可修改）
+    appId?: number; // 快应用ID
     configName?: string; // 配置名称
     valid?: number; // 是否有效（1有效 null删除）
     createBy?: string; // 创建人（列表显示，编辑页面不展示）

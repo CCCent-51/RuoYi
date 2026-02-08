@@ -8,6 +8,7 @@ export async function getAdOrderConfigList(
     pageNum?: number;
     pageSize?: number;
     configName?: string;
+    appId?: number;
   },
   options?: { [key: string]: any },
 ) {

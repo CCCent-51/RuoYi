@@ -86,6 +86,7 @@ export async function removeAdLevel(
 export async function searchAdSlots(
   params: {
     keyword?: string; // 搜索关键词（匹配广告位ID或名称）
+    appId?: number; // 快应用ID
   },
   options?: { [key: string]: any },
 ) {
@@ -101,6 +102,7 @@ export async function searchAdSlots(
       pageSize: 50,
       slotName: isNumeric ? undefined : params.keyword, // 如果是数字，不传slotName
       adSlotIds: isNumeric ? params.keyword : undefined, // 如果是数字，作为 adSlotIds 精确查询（单个 id 也可）
+      appId: params.appId,
     },
     ...(options || {}),
   });

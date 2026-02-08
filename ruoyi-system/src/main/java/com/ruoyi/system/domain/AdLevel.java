@@ -20,6 +20,10 @@ public class AdLevel extends BaseEntity
     /** 主键ID */
     private Long id;
 
+    /** 快应用ID */
+    @Excel(name = "快应用ID", cellType = ColumnType.NUMERIC)
+    private Long appId;
+
     /** 配置ID（关联ad_order_config.id） */
     @Excel(name = "配置ID", cellType = ColumnType.NUMERIC)
     private Long configId;
@@ -55,6 +59,16 @@ public class AdLevel extends BaseEntity
     public Long getId() 
     {
         return id;
+    }
+
+    public void setAppId(Long appId) 
+    {
+        this.appId = appId;
+    }
+
+    public Long getAppId() 
+    {
+        return appId;
     }
 
     public void setConfigId(Long configId) 
@@ -131,6 +145,7 @@ public class AdLevel extends BaseEntity
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("id", getId())
+            .append("appId", getAppId())
             .append("configId", getConfigId())
             .append("manufacturer", getManufacturer())
             .append("slotType", getSlotType())
