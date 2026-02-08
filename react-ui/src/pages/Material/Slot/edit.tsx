@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Select } from 'antd';
+import { Modal } from 'antd';
 import { ProForm, ProFormText, ProFormDigit, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components';
 import { AdTypeOptions } from '@/enums/adType';
 import { AdSlotStatusOptions } from '@/enums/adSlotStatus';
@@ -15,7 +15,7 @@ export type UpdateFormProps = {
 
 const UpdateForm: React.FC<UpdateFormProps> = (props) => {
   const [form] = ProForm.useForm();
-  const initialAppId = props.values.appId;
+  const isEdit = !!props.values.adSlotId;
   const [quickAppOptions, setQuickAppOptions] = useState<any[]>([]);
   const [quickAppLoading, setQuickAppLoading] = useState<boolean>(false);
 
@@ -57,7 +57,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
 
   return (
     <Modal
-      title={props.values.adSlotId || props.values.id ? '编辑广告位' : '新建广告位'}
+      title={props.values.adSlotId ? '编辑广告位' : '新建广告位'}
       width={640}
       open={props.updateModalVisible}
       onCancel={() => {
@@ -70,27 +70,6 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
       <ProForm
         form={form}
         onFinish={async (values) => {
-          const isEdit = !!(props.values.adSlotId || props.values.id);
-          const appChanged = isEdit && initialAppId !== undefined && values.appId !== initialAppId;
-
-          if (appChanged) {
-            return new Promise<boolean>((resolve) => {
-              Modal.confirm({
-                content: '您修改了广告位所属的快应用，理论上该操作不被允许，可能发生未知错误，请再次确认是否更改？',
-                okText: '确认更改',
-                cancelText: '取消',
-                onOk: async () => {
-                  await props.onSubmit(values);
-                  form.resetFields();
-                  resolve(true);
-                },
-                onCancel: () => {
-                  resolve(false);
-                },
-              });
-            });
-          }
-
           await props.onSubmit(values);
           form.resetFields();
           return true;
@@ -108,14 +87,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           },
         }}
       >
-        {props.values.id && (
-          <ProFormText
-            name="id"
-            label="主键ID"
-            disabled
-            tooltip="主键ID不可编辑"
-          />
-        )}
+
         {props.values.adSlotId && (
           <ProFormText
             name="adSlotId"
@@ -134,6 +106,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
           label="所属快应用"
           rules={[{ required: true, message: '请选择所属快应用' }]}
           placeholder="请选择所属快应用"
+          disabled={isEdit}
           fieldProps={{
             showSearch: true,
             allowClear: true,
