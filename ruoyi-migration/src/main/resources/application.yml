@@ -1,0 +1,21 @@
+# 迁移功能配置
+migration:
+  # 实体类扫描包路径
+  entity:
+    base-package: com.ruoyi.common.core.domain.entity
+  # 迁移文件存储路径
+  file:
+    path: migrations
+  # 是否自动扫描实体类
+  auto-scan: true
+
+# 应用配置
+spring:
+  main:
+    web-application-type: none
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
