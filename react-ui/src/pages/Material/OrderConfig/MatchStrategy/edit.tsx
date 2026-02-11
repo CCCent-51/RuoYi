@@ -265,7 +265,7 @@ const UpdateForm: React.FC<UpdateFormProps> = (props) => {
                 fieldProps={{ autoSize: { minRows: 1, maxRows: 6 }, maxLength: MATCH_VALUE_MAX_LENGTH, showCount: true }}
                 rules={[
                   {
-                    validator: async (_, value) => {
+                    validator: async (_: any, value: string) => {
                       const err = validateMatchValue(value);
                       if (err) throw new Error(err);
                     },

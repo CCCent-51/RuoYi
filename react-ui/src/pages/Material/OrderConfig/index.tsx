@@ -298,12 +298,12 @@ const AdOrderConfigList: React.FC = () => {
               {conditions.map((item: any, index: number) => (
                 <div key={index} style={{ fontSize: '12px' }}>
                   <span style={{ color: '#1890ff', fontWeight: 'bold' }}>
-                    【{AdMatchStrategyFieldNameLabelMap[item.fieldName] || item.fieldName}
+                    {AdMatchStrategyFieldNameLabelMap[item.fieldName] || item.fieldName}
                   </span>
                   <span style={{ color: '#fa8c16', margin: '0 4px' }}>
                     {AdMatchStrategyMatchTypeLabelMap[item.matchType] || item.matchType}
                   </span>
-                  <span style={{ color: '#52c41a' }}>{item.matchValue}】</span>
+                  <span style={{ color: '#52c41a' }}>{item.matchValue}</span>
                 </div>
               ))}
             </div>
