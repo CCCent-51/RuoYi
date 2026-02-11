@@ -32,16 +32,13 @@ import com.ruoyi.system.mapper.AdSlotMapper;
 /**
  * 本地缓存：C端广告位顺序列表
  *
- * key：目前约定为 "default"
+ * key：广告顺序配置id (configId)
  * value：广告位顺序快照（不包含随机与排序结果）
  *
  * 缓存策略：
  *  - refreshAfterWrite：3分钟（访问到期后异步刷新）
  *  - expireAfterWrite ：10分钟（硬到期）
- *
- * 设计原则：
- *  - 尽力返回数据：部分数据异常时跳过，不影响整体返回
- *  - 所有异常均需打印中文日志，便于排查
+ *  - maximumSize：500
  *
  * @author ruoyi
  * @date 2025-01-30
@@ -51,11 +48,9 @@ public class AdSlotOrderCache
 {
     private static final Logger log = LoggerFactory.getLogger(AdSlotOrderCache.class);
 
-    private static final String DEFAULT_KEY = "default";
-
     private static final int FORCE_FULL_SCREEN_TOP_N = 5;
 
-    private final LoadingCache<String, DefaultSnapshot> cache;
+    private final LoadingCache<Long, DefaultSnapshot> cache;
 
     @Autowired
     private AdOrderConfigMapper adOrderConfigMapper;
@@ -69,37 +64,46 @@ public class AdSlotOrderCache
     public AdSlotOrderCache()
     {
         this.cache = Caffeine.newBuilder()
-            .maximumSize(10)
-            .expireAfterWrite(Duration.ofMinutes(10))
-            .refreshAfterWrite(Duration.ofMinutes(3))
-            .build(this::loadByKey);
+            .maximumSize(500)
+            .expireAfterWrite(Duration.ofMinutes(5))
+            .refreshAfterWrite(Duration.ofMinutes(4))
+            .build(this::loadByConfigId);
     }
 
     /**
-     * 获取默认广告位顺序列表（带缓存）
+     * 获取指定配置的广告位顺序列表（带缓存）
+     * 遵循规范：查询本地缓存的方法以FromLCache结尾
      *
+     * @param configId 配置ID
      * @return 已排好序的广告位列表（可能为空列表，但不为 null）
      */
-    public List<AdSlotOrderVO> getDefault()
+    public List<AdSlotOrderVO> getByConfigIdFromLCache(Long configId)
     {
+        if (configId == null)
+        {
+            return Collections.emptyList();
+        }
         try
         {
-            DefaultSnapshot snapshot = cache.get(DEFAULT_KEY);
+            DefaultSnapshot snapshot = cache.get(configId);
             return buildVoListFromSnapshot(snapshot);
         }
         catch (Exception e)
         {
-            log.error("AdSlotOrderCache.getDefault# 从缓存获取默认广告位顺序失败 msg={}", e.getMessage(), e);
+            log.error("AdSlotOrderCache.getByConfigIdFromLCache# 从缓存获取广告位顺序失败 configId={} msg={}", configId, e.getMessage(), e);
             return Collections.emptyList();
         }
     }
 
     /**
-     * 主动失效默认缓存
+     * 主动失效指定配置缓存
      */
-    public void invalidateDefault()
+    public void invalidate(Long configId)
     {
-        cache.invalidate(DEFAULT_KEY);
+        if (configId != null)
+        {
+            cache.invalidate(configId);
+        }
     }
 
     /**
@@ -111,62 +115,45 @@ public class AdSlotOrderCache
     }
 
     /**
-     * 加载指定 key 的数据（给 Caffeine 使用）
+     * 加载指定 configId 的数据（给 Caffeine 使用）
      */
-    private DefaultSnapshot loadByKey(String key)
+    private DefaultSnapshot loadByConfigId(Long configId)
     {
-        // 目前只有 default 一种 key，如后续扩展可按 key 进行分支
-        if (!DEFAULT_KEY.equals(key))
+        if (configId == null)
         {
-            log.warn("AdSlotOrderCache.loadByKey# 收到未知的缓存key={}，返回空快照", key);
             return DefaultSnapshot.empty();
         }
-        return buildDefaultAdSlotOrderSafely();
+        return buildSnapshotSafely(configId);
     }
 
     /**
-     * 构建默认广告位顺序快照（带总异常保护）
+     * 构建广告位顺序快照（带总异常保护）
      */
-    private DefaultSnapshot buildDefaultAdSlotOrderSafely()
+    private DefaultSnapshot buildSnapshotSafely(Long configId)
     {
         try
         {
-            return buildDefaultSnapshotInternal();
+            return buildSnapshotInternal(configId);
         }
         catch (Exception e)
         {
-            log.error("AdSlotOrderCache.buildDefaultAdSlotOrderSafely# 构建默认广告位顺序快照异常 msg={}", e.getMessage(), e);
+            log.error("AdSlotOrderCache.buildSnapshotSafely# 构建广告位顺序快照异常 configId={} msg={}", configId, e.getMessage(), e);
             return DefaultSnapshot.empty();
         }
     }
 
     /**
-     * 构建默认快照（不含随机逻辑）
-     * 1. 选择 id 最小的有效配置
-     * 2. 查询该配置下所有有效 level（按 level_order 升序）
-     * 3. 解析每个 level 的广告位ID（不 shuffle）
-     * 4. 批量查询 ad_slot 详情并构建 slotMap
+     * 构建快照
      */
-    private DefaultSnapshot buildDefaultSnapshotInternal()
+    private DefaultSnapshot buildSnapshotInternal(Long configId)
     {
-        // 1. 选择 ID 最小的有效配置
-        AdOrderConfig config = null;
-        try
-        {
-            config = adOrderConfigMapper.selectMinIdConfig();
-        }
-        catch (Exception e)
-        {
-            log.error("AdSlotOrderCache.buildDefaultSnapshotInternal# 查询最小ID有效配置异常 msg={}", e.getMessage(), e);
-        }
-
+        // 1. 校验配置是否存在且有效
+        AdOrderConfig config = adOrderConfigMapper.selectAdOrderConfigById(configId);
         if (config == null || config.getId() == null)
         {
-            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 未找到有效的广告顺序配置");
+            log.warn("AdSlotOrderCache.buildSnapshotInternal# 未找到有效的广告顺序配置 configId={}", configId);
             return DefaultSnapshot.empty();
         }
-
-        Long configId = config.getId();
 
         // 2. 查询该配置下所有有效 level（按层级升序）
         List<AdLevel> levelList;
@@ -176,17 +163,17 @@ public class AdSlotOrderCache
         }
         catch (Exception e)
         {
-            log.error("AdSlotOrderCache.buildDefaultSnapshotInternal# 查询配置下广告层级异常 configId={} msg={}", configId, e.getMessage(), e);
+            log.error("AdSlotOrderCache.buildSnapshotInternal# 查询配置下广告层级异常 configId={} msg={}", configId, e.getMessage(), e);
             return DefaultSnapshot.empty();
         }
 
         if (levelList == null || levelList.isEmpty())
         {
-            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 配置id={} 未找到有效的广告层级", configId);
+            log.warn("AdSlotOrderCache.buildSnapshotInternal# 配置id={} 未找到有效的广告层级", configId);
             return DefaultSnapshot.empty();
         }
 
-        // 3. 按层级解析广告位ID（不 shuffle）
+        // 3. 按层级解析广告位ID
         List<List<Long>> levelSlotIdList = new ArrayList<>();
         Set<Long> uniqueSlotIds = new HashSet<>();
         int validLevelCount = 0;
@@ -210,7 +197,7 @@ public class AdSlotOrderCache
 
         if (validLevelCount == 0 || levelSlotIdList.isEmpty() || uniqueSlotIds.isEmpty())
         {
-            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 配置id={} 的所有层级广告位ID均不可用", configId);
+            log.warn("AdSlotOrderCache.buildSnapshotInternal# 配置id={} 的所有层级广告位ID均不可用", configId);
             return DefaultSnapshot.empty();
         }
 
@@ -218,7 +205,7 @@ public class AdSlotOrderCache
         Map<Long, AdSlot> slotMap = querySlotMapBySlotIds(uniqueSlotIds);
         if (slotMap.isEmpty())
         {
-            log.warn("AdSlotOrderCache.buildDefaultSnapshotInternal# 批量查询广告位详情结果为空 configId={}", configId);
+            log.warn("AdSlotOrderCache.buildSnapshotInternal# 批量查询广告位详情结果为空 configId={}", configId);
             return DefaultSnapshot.empty();
         }
 
@@ -300,7 +287,7 @@ public class AdSlotOrderCache
             return Collections.emptyList();
         }
 
-        // 3) 组装 VO（showType 每次随机）
+        // 3) 组装 VO
         List<AdSlotOrderVO> result = new ArrayList<>();
         Map<Long, AdSlot> slotMap = snapshot.getSlotMap();
 
@@ -344,9 +331,6 @@ public class AdSlotOrderCache
         }
     }
 
-    /**
-     * 解析单个 level 的广告位ID列表
-     */
     private List<Long> parseAdSlotIds(AdLevel level, Long configId)
     {
         List<Long> res = new ArrayList<>();
@@ -384,16 +368,9 @@ public class AdSlotOrderCache
                     configId, level.getId(), trimmed, e.getMessage());
             }
         }
-        if (res.isEmpty())
-        {
-            log.warn("AdSlotOrderCache.parseAdSlotIds# 配置id={} levelId={} 解析后广告位ID列表为空，已跳过", configId, level.getId());
-        }
         return res;
     }
 
-    /**
-     * 按层级轮询构建广告位ID有序列表
-     */
     private List<Long> buildOrderedSlotIdList(List<List<Long>> levelSlotIdList)
     {
         List<Long> ordered = new ArrayList<>();
@@ -428,9 +405,6 @@ public class AdSlotOrderCache
         return ordered;
     }
 
-    /**
-     * AdSlot -> AdSlotOrderVO 映射
-     */
     private AdSlotOrderVO convertToVo(AdSlot slot)
     {
         if (slot == null)
@@ -442,11 +416,9 @@ public class AdSlotOrderCache
         vo.setId(slot.getAdSlotId());
         vo.setSlotId(slot.getAdnSlotId());
 
-        // showType：当前业务为随机 50/50
         AdShowTypeEnum showTypeEnum = AdShowTypeEnum.random();
         vo.setShowType(showTypeEnum != null ? showTypeEnum.getCode() : null);
 
-        // priceMode & priceFen
         String priceMode = slot.getPriceMode();
         vo.setPriceMode(priceMode);
 
@@ -457,22 +429,13 @@ public class AdSlotOrderCache
             BigDecimal floorPrice = slot.getFloorPrice();
             if (floorPrice != null)
             {
-                // 元 -> 分，理论上是两位小数，这里使用四舍五入兜底
                 BigDecimal fen = floorPrice.multiply(BigDecimal.valueOf(100L));
                 priceFen = fen.setScale(0, BigDecimal.ROUND_HALF_UP).longValue();
-            }
-            else
-            {
-                log.warn("AdSlotOrderCache.convertToVo# 托管类型广告位底价为空，adSlotId={}", slot.getAdSlotId());
             }
         }
         else if (mode == PriceMode.BIDDING)
         {
             priceFen = 0L;
-        }
-        else if (StringUtils.isNotEmpty(priceMode))
-        {
-            log.warn("AdSlotOrderCache.convertToVo# 未知的价格模式，adSlotId={} priceMode={}", slot.getAdSlotId(), priceMode);
         }
 
         vo.setPriceFen(priceFen);

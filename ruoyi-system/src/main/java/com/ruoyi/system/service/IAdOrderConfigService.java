@@ -86,5 +86,14 @@ public interface IAdOrderConfigService
      * @return 已排好序的广告位配置顺序列表（可能为空列表，但不为null）
      */
     List<AdSlotOrderVO> getClientAdSlotOrderList();
+
+    /**
+     * C端查询广告顺序集成信息（基于快应用包名与匹配策略命中目标配置）
+     *
+     * @param appBundle 快应用包名
+     * @param deliveryParams 投放参数
+     * @return 已排好序的广告位配置顺序列表（可能为空列表，但不为null）
+     */
+    List<AdSlotOrderVO> getClientAdSlotOrderListByStrategy(String appBundle, com.ruoyi.system.domain.dto.DeliveryParamsInfo deliveryParams);
 }
 

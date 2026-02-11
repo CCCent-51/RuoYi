@@ -102,13 +102,16 @@ public class QuickAppUserConfigOpenController extends BaseController
             // 3. 判断userType
             Integer userType = determineUserType(deliveryParams, sourceBundle, configMap);
 
-            // todo 谷晶  重要，这里需要增加本地兜底，避免配置错误导致配置获取失败。！！！！
-            // 4. 获取广告位配置列表
-            List<AdSlotOrderVO> slotOrderList = adOrderConfigService.getClientAdSlotOrderList();
-            if (slotOrderList == null || slotOrderList.isEmpty())
+            // 4. 获取广告位配置列表（仅推广用户需要下发广告位配置）
+            List<AdSlotOrderVO> slotOrderList = new ArrayList<>();
+            if (UserTypeEnum.PROMOTION.getCode().equals(userType))
             {
-                log.error("QuickAppUserConfigOpenController.getUserConfig# 广告位配置列表为空，返回空列表");
-                slotOrderList = new ArrayList<>();
+                slotOrderList = adOrderConfigService.getClientAdSlotOrderListByStrategy(appBundle, deliveryParams);
+                if (slotOrderList == null || slotOrderList.isEmpty())
+                {
+                    log.error("QuickAppUserConfigOpenController.getUserConfig# 广告位配置列表为空，返回空列表 appBundle={}, originalDeliveryParams={}", appBundle, originalDeliveryParams);
+                    slotOrderList = new ArrayList<>();
+                }
             }
 
             // 5. 构建slotConfig

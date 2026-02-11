@@ -104,5 +104,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           </if>
     </select>
 
+    <select id="selectValidByAppIdOrderBySequencePage" resultMap="AdMatchStrategyConfigResult">
+        select strategy_id, app_id, config_id, match_condition, sequence
+        from ad_strategy_config
+        where valid = 1
+          and app_id = #{appId}
+        order by sequence asc
+        limit #{limit} offset #{offset}
+    </select>
+
 </mapper>
 

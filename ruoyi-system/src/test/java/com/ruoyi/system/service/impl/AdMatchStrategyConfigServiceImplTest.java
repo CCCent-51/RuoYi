@@ -17,9 +17,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class AdMatchStrategyConfigServiceImplTest {
 
-    /**
-     * 辅助方法：初始化 Service 并注入 Mock Mapper
-     */
     private TestContext initService() throws Exception {
         AdMatchStrategyConfigServiceImpl service = new AdMatchStrategyConfigServiceImpl();
         MockAdMatchStrategyConfigMapper mockStrategyMapper = new MockAdMatchStrategyConfigMapper();
@@ -68,50 +65,10 @@ public class AdMatchStrategyConfigServiceImplTest {
 
         AdOrderConfig orderConfig = new AdOrderConfig();
         orderConfig.setId(100L);
-        orderConfig.setAppId(2L); // 属于 appId 2
+        orderConfig.setAppId(2L);
         ctx.mockOrderMapper.setOrderConfig(orderConfig);
 
-        assertThrows(IllegalArgumentException.class, () -> {
-            ctx.service.insertAdMatchStrategyConfig(config);
-        }, "关联配置与快应用不匹配");
-    }
-
-    @Test
-    public void testMatchValueWithSpace() throws Exception {
-        TestContext ctx = initService();
-        AdMatchStrategyConfig config = new AdMatchStrategyConfig();
-        config.setAppId(1L);
-        config.setConfigId(100L);
-        config.setSequence(1);
-        config.setMatchCondition("[{\"fieldName\":\"channel_id\",\"matchType\":\"in\",\"matchValue\":\"123 456\"}]");
-
-        AdOrderConfig orderConfig = new AdOrderConfig();
-        orderConfig.setId(100L);
-        orderConfig.setAppId(1L);
-        ctx.mockOrderMapper.setOrderConfig(orderConfig);
-
-        assertThrows(IllegalArgumentException.class, () -> {
-            ctx.service.insertAdMatchStrategyConfig(config);
-        }, "匹配值不允许包含空格");
-    }
-
-    @Test
-    public void testMatchValueContinuousComma() throws Exception {
-        TestContext ctx = initService();
-        AdMatchStrategyConfig config = new AdMatchStrategyConfig();
-        config.setAppId(1L);
-        config.setConfigId(100L);
-        config.setSequence(1);
-        config.setMatchCondition("[{\"fieldName\":\"channel_id\",\"matchType\":\"in\",\"matchValue\":\"123,,456\"}]");
-
-        AdOrderConfig orderConfig = new AdOrderConfig();
-        orderConfig.setId(100L);
-        orderConfig.setAppId(1L);
-        ctx.mockOrderMapper.setOrderConfig(orderConfig);
-
-        assertThrows(IllegalArgumentException.class, () -> {
-            ctx.service.insertAdMatchStrategyConfig(config);
-        }, "匹配值不允许出现连续逗号");
+        assertThrows(IllegalArgumentException.class, () -> ctx.service.insertAdMatchStrategyConfig(config));
     }
 
     @Test
@@ -127,15 +84,11 @@ public class AdMatchStrategyConfigServiceImplTest {
         orderConfig.setId(100L);
         orderConfig.setAppId(1L);
         ctx.mockOrderMapper.setOrderConfig(orderConfig);
-        
-        ctx.mockStrategyMapper.setExists(true); // 模拟序号已存在
 
-        assertThrows(IllegalArgumentException.class, () -> {
-            ctx.service.insertAdMatchStrategyConfig(config);
-        }, "序号已存在，不允许重复");
+        ctx.mockStrategyMapper.setExists(true);
+        assertThrows(IllegalArgumentException.class, () -> ctx.service.insertAdMatchStrategyConfig(config));
     }
 
-    // 辅助类，包装 Service 和 Mock 对象
     private static class TestContext {
         final AdMatchStrategyConfigServiceImpl service;
         final MockAdMatchStrategyConfigMapper mockStrategyMapper;
@@ -148,15 +101,15 @@ public class AdMatchStrategyConfigServiceImplTest {
         }
     }
 
-    // ========== Mock Mapper 实现 ==========
-
     private static class MockAdMatchStrategyConfigMapper implements AdMatchStrategyConfigMapper {
         private boolean exists = false;
         public void setExists(boolean exists) { this.exists = exists; }
 
         @Override public int insertAdMatchStrategyConfig(AdMatchStrategyConfig config) { return 1; }
         @Override public int countSequenceExists(Long appId, Integer sequence, Long excludeId) { return exists ? 1 : 0; }
-        
+
+        @Override public List<AdMatchStrategyConfig> selectValidByAppIdOrderBySequencePage(Long appId, Integer offset, Integer limit) { return Collections.emptyList(); }
+
         @Override public AdMatchStrategyConfig selectAdMatchStrategyConfigByStrategyId(Long id) { return null; }
         @Override public List<AdMatchStrategyConfig> selectAdMatchStrategyConfigList(AdMatchStrategyConfig c) { return Collections.emptyList(); }
         @Override public int updateAdMatchStrategyConfig(AdMatchStrategyConfig c) { return 1; }

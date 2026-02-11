@@ -69,4 +69,14 @@ public interface AdMatchStrategyConfigMapper
      * @return 数量
      */
     int countSequenceExists(@Param("appId") Long appId, @Param("sequence") Integer sequence, @Param("excludeStrategyId") Long excludeStrategyId);
+
+    /**
+     * C端策略匹配专用：按 appId 分页查询有效记录，按 sequence 升序
+     *
+     * @param appId 快应用ID
+     * @param offset 偏移量
+     * @param limit  分页大小
+     * @return 策略列表
+     */
+    List<AdMatchStrategyConfig> selectValidByAppIdOrderBySequencePage(@Param("appId") Long appId, @Param("offset") Integer offset, @Param("limit") Integer limit);
 }
