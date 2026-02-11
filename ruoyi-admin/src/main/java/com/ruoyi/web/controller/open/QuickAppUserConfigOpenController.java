@@ -83,7 +83,8 @@ public class QuickAppUserConfigOpenController extends BaseController
     public R<QuickAppUserConfigResponse> getUserConfig(
         @RequestParam(required = false) String sourceBundle,
         @RequestParam(required = false) String originalDeliveryParams,
-        @RequestParam(required = false) String deviceID)
+        @RequestParam(required = false) String deviceID,
+        @RequestParam(required = false, defaultValue = "com.hb.zytj.dailystar.ry") String appBundle)
     {
         try
         {

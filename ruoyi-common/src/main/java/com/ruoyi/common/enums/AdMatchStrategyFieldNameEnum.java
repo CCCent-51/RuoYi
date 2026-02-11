@@ -9,7 +9,6 @@ package com.ruoyi.common.enums;
 public enum AdMatchStrategyFieldNameEnum
 {
     CHANNEL_ID("channel_id", "渠道ID"),
-    APP_BUNDLE("app_bundle", "包名"),
     LINK_ID("link_id", "链接ID");
 
     private final String code;
