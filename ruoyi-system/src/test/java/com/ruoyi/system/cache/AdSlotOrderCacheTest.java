@@ -473,6 +473,8 @@ public class AdSlotOrderCacheTest
         @Override
         public List<AdOrderConfig> selectTop3MinIdConfigs() { return null; }
         @Override
+        public List<AdOrderConfig> selectAdOrderConfigByIds(List<Long> ids) { return null; }
+        @Override
         public int insertAdOrderConfig(AdOrderConfig adOrderConfig) { return 0; }
         @Override
         public int updateAdOrderConfig(AdOrderConfig adOrderConfig) { return 0; }

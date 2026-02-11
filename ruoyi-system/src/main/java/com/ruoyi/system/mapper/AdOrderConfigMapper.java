@@ -1,6 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.system.domain.AdOrderConfig;
 
 /**
@@ -72,5 +73,12 @@ public interface AdOrderConfigMapper
      * @return 结果
      */
     int deleteAdOrderConfigByIds(Long[] ids);
+    /**
+     * 批量查询广告顺序配置
+     * 
+     * @param ids ID集合
+     * @return 结果
+     */
+    List<AdOrderConfig> selectAdOrderConfigByIds(@Param("ids") List<Long> ids);
 }
 

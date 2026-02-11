@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Button, message, Modal, Input, Layout, Menu, Spin, Tooltip } from 'antd';
+import { Button, message, Modal, Input, Layout, Menu, Spin, Tooltip, Divider } from 'antd';
 import { ActionType, PageContainer, ProColumns, ProTable } from '@ant-design/pro-components';
 import { PlusOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from '@umijs/max';
@@ -9,8 +9,17 @@ import {
   addAdOrderConfig, 
   updateAdOrderConfig
 } from '@/services/adconfig';
+import { 
+  getAdMatchStrategyList, 
+  removeAdMatchStrategy 
+} from '@/services/adconfig/matchStrategy';
 import { getQuickAppList } from '@/services/baseconfig/quickapp';
+import { 
+  AdMatchStrategyFieldNameLabelMap, 
+  AdMatchStrategyMatchTypeLabelMap 
+} from '@/enums/adMatchStrategy';
 import UpdateForm from './edit';
+import MatchStrategyUpdateForm from './MatchStrategy/edit';
 
 const { Sider, Content } = Layout;
 
@@ -23,6 +32,11 @@ const AdOrderConfigList: React.FC = () => {
   const [currentRow, setCurrentRow] = useState<API.AdOrderConfig>();
   const [configName, setConfigName] = useState<string>('');
   const actionRef = useRef<ActionType>();
+
+  // 匹配策略相关状态
+  const [strategyModalVisible, setStrategyModalVisible] = useState<boolean>(false);
+  const [currentStrategy, setCurrentStrategy] = useState<API.AdMatchStrategyConfig>();
+  const strategyActionRef = useRef<ActionType>();
 
   const [appList, setAppList] = useState<API.QuickApp[]>([]);
   const [activeAppId, setActiveAppId] = useState<number | undefined>(urlAppId ? Number(urlAppId) : undefined);
@@ -61,6 +75,7 @@ const AdOrderConfigList: React.FC = () => {
   useEffect(() => {
     if (activeAppId) {
       actionRef.current?.reload();
+      strategyActionRef.current?.reload();
     }
   }, [activeAppId]);
 
@@ -149,28 +164,48 @@ const AdOrderConfigList: React.FC = () => {
       title: '配置名称',
       dataIndex: 'configName',
       valueType: 'text',
+      width: 200,
       ellipsis: true,
     },
     {
       title: '创建时间',
       dataIndex: 'createTime',
       valueType: 'dateTime',
-
+      width: 180,
       sorter: true,
     },
     {
       title: '更新时间',
       dataIndex: 'updateTime',
       valueType: 'dateTime',
-
+      width: 180,
       sorter: true,
     },
     {
       title: '备注',
       dataIndex: 'remark',
       valueType: 'text',
-
+      width: 200,
       ellipsis: true,
+      render: (text) => {
+        const value = (text as string) || '-';
+        return (
+          <Tooltip title={value}>
+            <span
+              style={{
+                display: 'inline-block',
+                maxWidth: 180,
+                overflow: 'hidden',
+                whiteSpace: 'nowrap',
+                textOverflow: 'ellipsis',
+                verticalAlign: 'bottom',
+              }}
+            >
+              {value}
+            </span>
+          </Tooltip>
+        );
+      },
     },
     {
       title: '操作',
@@ -231,6 +266,101 @@ const AdOrderConfigList: React.FC = () => {
     },
   ];
 
+  const strategyColumns: ProColumns<API.AdMatchStrategyConfig>[] = [
+    {
+      title: '策略ID',
+      dataIndex: 'strategyId',
+      width: 100,
+    },
+    {
+      title: '关联配置',
+      dataIndex: 'configName',
+      ellipsis: true,
+      render: (text, record) => (
+        <Tooltip title={`配置ID: ${record.configId}`}>
+          {text || '-'}
+        </Tooltip>
+      ),
+    },
+    {
+      title: '序号',
+      dataIndex: 'sequence',
+      width: 80,
+    },
+    {
+      title: '匹配条件',
+      dataIndex: 'matchCondition',
+      render: (text) => {
+        try {
+          const conditions = JSON.parse(text as string);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {conditions.map((item: any, index: number) => (
+                <div key={index} style={{ fontSize: '12px' }}>
+                  <span style={{ color: '#1890ff', fontWeight: 'bold' }}>
+                    【{AdMatchStrategyFieldNameLabelMap[item.fieldName] || item.fieldName}
+                  </span>
+                  <span style={{ color: '#fa8c16', margin: '0 4px' }}>
+                    {AdMatchStrategyMatchTypeLabelMap[item.matchType] || item.matchType}
+                  </span>
+                  <span style={{ color: '#52c41a' }}>{item.matchValue}】</span>
+                </div>
+              ))}
+            </div>
+          );
+        } catch (e) {
+          return text;
+        }
+      },
+    },
+    {
+      title: '操作',
+      valueType: 'option',
+      width: 120,
+      fixed: 'right',
+      render: (_, record) => [
+        <Button
+          type="link"
+          key="edit"
+          style={{ padding: '0 4px' }}
+          onClick={() => {
+            setCurrentStrategy(record);
+            setStrategyModalVisible(true);
+          }}
+        >
+          变更
+        </Button>,
+        <Button
+          type="link"
+          danger
+          key="remove"
+          style={{ padding: '0 4px' }}
+          onClick={() => {
+            Modal.confirm({
+              title: '删除策略',
+              icon: <ExclamationCircleOutlined />,
+              content: '确认删除该匹配策略吗？',
+              okText: '确认删除',
+              cancelText: '取消',
+              okType: 'danger',
+              onOk: async () => {
+                const resp = await removeAdMatchStrategy({ ids: String(record.strategyId) });
+                if (resp.code === 200) {
+                  message.success('删除成功');
+                  strategyActionRef.current?.reload();
+                } else {
+                  message.error(resp.msg);
+                }
+              },
+            });
+          }}
+        >
+          删除
+        </Button>,
+      ],
+    },
+  ];
+
   const activeApp = appList.find((a) => a.appId === activeAppId);
 
   return (
@@ -263,66 +393,109 @@ const AdOrderConfigList: React.FC = () => {
                 setSearchParams({ appId: e.key });
                 setConfigName('');
                 actionRef.current?.reload();
+                strategyActionRef.current?.reload();
               }}
             />
           </Spin>
         </Sider>
 
-        <Content style={{ paddingLeft: 16, overflow: 'hidden' }}>
-          <ProTable<API.AdOrderConfig>
-            headerTitle="广告顺序配置"
-            actionRef={actionRef}
-            rowKey="id"
-            search={false}
-            scroll={{ x: 'max-content' }}
-            toolBarRender={() => [
-              <Input.Search
-                key="configName"
-                placeholder="请输入配置名称"
-                allowClear
-                value={configName}
-                onChange={(e) => {
-                  setConfigName(e.target.value);
-                }}
-                onSearch={() => {
-                  actionRef.current?.reload();
-                }}
-                style={{ width: 320 }}
-              />,
-              <Button
-                type="primary"
-                key="add"
-                disabled={!activeAppId}
-                onClick={() => {
-                  setCurrentRow(undefined);
-                  setModalVisible(true);
-                }}
-              >
-                <PlusOutlined /> 新建配置
-              </Button>,
-            ]}
-            request={async (params) => {
-              if (!activeAppId) {
+        <Content style={{ paddingLeft: 16 }}>
+          <div style={{ marginBottom: 12 }}>
+            <ProTable<API.AdOrderConfig>
+              headerTitle="广告顺序配置"
+              size="small"
+              actionRef={actionRef}
+              rowKey="id"
+              search={false}
+              pagination={{ defaultPageSize: 10 }}
+              scroll={{ x: 'max-content' }}
+              toolBarRender={() => [
+                <Input.Search
+                  key="configName"
+                  placeholder="请输入配置名称"
+                  allowClear
+                  value={configName}
+                  onChange={(e) => {
+                    setConfigName(e.target.value);
+                  }}
+                  onSearch={() => {
+                    actionRef.current?.reload();
+                  }}
+                  style={{ width: 240 }}
+                />,
+                <Button
+                  type="primary"
+                  key="add"
+                  disabled={!activeAppId}
+                  onClick={() => {
+                    setCurrentRow(undefined);
+                    setModalVisible(true);
+                  }}
+                >
+                  <PlusOutlined /> 新建配置
+                </Button>,
+              ]}
+              request={async (params) => {
+                if (!activeAppId) {
+                  return { data: [], success: true, total: 0 };
+                }
+                const response = await getAdOrderConfigList({
+                  pageNum: params.current,
+                  pageSize: params.pageSize,
+                  configName: configName,
+                  appId: activeAppId,
+                });
                 return {
-                  data: [],
+                  data: response.rows || [],
                   success: true,
-                  total: 0,
+                  total: response.total || 0,
                 };
-              }
-              const response = await getAdOrderConfigList({
-                pageNum: params.current,
-                pageSize: params.pageSize,
-                configName: configName,
-                appId: activeAppId,
-              });
-              return {
-                data: response.rows || [],
-                success: true,
-                total: response.total || 0,
-              };
-            }}
-            columns={columns}
-          />
+              }}
+              columns={columns}
+            />
+          </div>
+
+          <Divider style={{ margin: '8px 0' }} />
+
+          <div style={{ marginBottom: 12 }}>
+            <ProTable<API.AdMatchStrategyConfig>
+              headerTitle="匹配策略"
+              actionRef={strategyActionRef}
+              rowKey="strategyId"
+              search={false}
+              pagination={{ defaultPageSize: 10 }}
+              scroll={{ x: 'max-content' }}
+              toolBarRender={() => [
+                <Button
+                  type="primary"
+                  key="addStrategy"
+                  disabled={!activeAppId}
+                  onClick={() => {
+                    setCurrentStrategy(undefined);
+                    setStrategyModalVisible(true);
+                  }}
+                >
+                  <PlusOutlined /> 新建策略
+                </Button>,
+              ]}
+              request={async (params) => {
+                if (!activeAppId) {
+                  return { data: [], success: true, total: 0 };
+                }
+                const response = await getAdMatchStrategyList({
+                  pageNum: params.current,
+                  pageSize: params.pageSize,
+                  appId: activeAppId,
+                });
+                return {
+                  data: response.rows || [],
+                  success: true,
+                  total: response.total || 0,
+                };
+              }}
+              columns={strategyColumns}
+            />
+          </div>
 
           <UpdateForm
             activeApp={activeApp}
@@ -347,6 +520,22 @@ const AdOrderConfigList: React.FC = () => {
             }}
             updateModalVisible={modalVisible}
             values={currentRow || {}}
+          />
+
+          <MatchStrategyUpdateForm
+            activeApp={activeApp}
+            activeAppId={activeAppId}
+            updateModalVisible={strategyModalVisible}
+            values={currentStrategy || {}}
+            onOk={() => {
+              setStrategyModalVisible(false);
+              setCurrentStrategy(undefined);
+              strategyActionRef.current?.reload();
+            }}
+            onCancel={() => {
+              setStrategyModalVisible(false);
+              setCurrentStrategy(undefined);
+            }}
           />
         </Content>
       </Layout>

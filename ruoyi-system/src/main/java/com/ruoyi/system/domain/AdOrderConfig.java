@@ -29,6 +29,12 @@ public class AdOrderConfig extends BaseEntity
     /** 是否有效（1有效 null删除） */
     private Integer valid;
 
+    /** 搜索关键字（模糊匹配名称或精确ID） */
+    private String keyword;
+
+    /** 搜索关键字ID（keyword为纯数字时使用） */
+    private Long keywordId;
+
     public void setId(Long id) 
     {
         this.id = id;
@@ -69,6 +75,26 @@ public class AdOrderConfig extends BaseEntity
         return valid;
     }
 
+    public void setKeyword(String keyword)
+    {
+        this.keyword = keyword;
+    }
+
+    public String getKeyword()
+    {
+        return keyword;
+    }
+
+    public void setKeywordId(Long keywordId)
+    {
+        this.keywordId = keywordId;
+    }
+
+    public Long getKeywordId()
+    {
+        return keywordId;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
@@ -76,6 +102,7 @@ public class AdOrderConfig extends BaseEntity
             .append("appId", getAppId())
             .append("configName", getConfigName())
             .append("valid", getValid())
+            .append("keyword", getKeyword())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

@@ -198,6 +198,33 @@ declare namespace API {
     updateTimeUnix?: number;
   }
 
+  export interface AdMatchStrategyConfig {
+    strategyId?: number;
+    appId?: number;
+    configId?: number;
+    configName?: string;
+    matchCondition?: string;
+    sequence?: number;
+    valid?: number;
+    createTimeUnix?: number;
+    updateTimeUnix?: number;
+    createBy?: string;
+    updateBy?: string;
+  }
+
+  export interface AdMatchStrategyPageResult {
+    code: number;
+    msg: string;
+    rows: AdMatchStrategyConfig[];
+    total: number;
+  }
+
+  export interface AdMatchStrategyInfoResult {
+    code: number;
+    msg: string;
+    data: AdMatchStrategyConfig;
+  }
+
   export interface QuickAppPageResult {
     total?: number;
     rows?: QuickApp[];

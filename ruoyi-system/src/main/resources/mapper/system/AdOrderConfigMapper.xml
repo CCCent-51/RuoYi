@@ -33,7 +33,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="appId != null">
                 AND app_id = #{appId}
             </if>
-            <if test="configName != null and configName != ''">
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    config_name like concat('%', #{keyword}, '%')
+                    <if test="keywordId != null">
+                        OR id = #{keywordId}
+                    </if>
+                )
+            </if>
+            <if test="(keyword == null or keyword == '') and configName != null and configName != ''">
                 AND config_name like concat('%', #{configName}, '%')
             </if>
         </where>
@@ -52,6 +60,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where valid = 1
         order by id asc
         limit 3
+    </select>
+
+    <select id="selectAdOrderConfigByIds" resultMap="AdOrderConfigResult">
+        <include refid="selectAdOrderConfigVo"/>
+        where valid = 1
+          and id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
     </select>
     
     <insert id="insertAdOrderConfig" parameterType="AdOrderConfig" useGeneratedKeys="true" keyProperty="id">

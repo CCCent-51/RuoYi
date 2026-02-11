@@ -42,6 +42,9 @@ public class AdOrderConfigController extends BaseController
     public TableDataInfo list(AdOrderConfig adOrderConfig)
     {
         startPage();
+        if (adOrderConfig.getKeyword() != null && adOrderConfig.getKeyword().matches("\\d+")) {
+            adOrderConfig.setKeywordId(Long.parseLong(adOrderConfig.getKeyword()));
+        }
         List<AdOrderConfig> list = adOrderConfigService.selectAdOrderConfigList(adOrderConfig);
         return getDataTable(list);
     }
