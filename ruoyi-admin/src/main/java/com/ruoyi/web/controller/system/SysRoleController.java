@@ -128,14 +128,14 @@ public class SysRoleController extends BaseController
         
         if (roleService.updateRole(role) > 0)
         {
-            // 更新缓存用户权限
-            LoginUser loginUser = getLoginUser();
-            if (StringUtils.isNotNull(loginUser.getUser()) && !loginUser.getUser().isAdmin())
-            {
-                loginUser.setUser(userService.selectUserByUserName(loginUser.getUser().getUserName()));
-                loginUser.setPermissions(permissionService.getMenuPermission(loginUser.getUser()));
-                tokenService.setLoginUser(loginUser);
+            // 清除所有拥有该角色的用户权限缓存
+            SysUser userQuery = new SysUser();
+            userQuery.setRoleId(role.getRoleId());
+            List<SysUser> users = userService.selectAllocatedList(userQuery);
+            for (SysUser user : users) {
+                tokenService.clearUserPermissionCache(user.getUserName());
             }
+            
             return success();
         }
         return error("修改角色'" + role.getRoleName() + "'失败，请联系管理员");
@@ -151,7 +151,19 @@ public class SysRoleController extends BaseController
     {
         roleService.checkRoleAllowed(role);
         roleService.checkRoleDataScope(role.getRoleId());
-        return toAjax(roleService.authDataScope(role));
+        
+        int result = roleService.authDataScope(role);
+        if (result > 0) {
+            // 清除所有拥有该角色的用户权限缓存
+            SysUser userQuery = new SysUser();
+            userQuery.setRoleId(role.getRoleId());
+            List<SysUser> users = userService.selectAllocatedList(userQuery);
+            for (SysUser user : users) {
+                tokenService.clearUserPermissionCache(user.getUserName());
+            }
+        }
+        
+        return toAjax(result);
     }
 
     /**
@@ -176,7 +188,19 @@ public class SysRoleController extends BaseController
     @DeleteMapping("/{roleIds}")
     public AjaxResult remove(@PathVariable Long[] roleIds)
     {
-        return toAjax(roleService.deleteRoleByIds(roleIds));
+        int result = roleService.deleteRoleByIds(roleIds);
+        if (result > 0) {
+            // 清除所有拥有被删除角色的用户权限缓存
+            for (Long roleId : roleIds) {
+                SysUser userQuery = new SysUser();
+                userQuery.setRoleId(roleId);
+                List<SysUser> users = userService.selectAllocatedList(userQuery);
+                for (SysUser user : users) {
+                    tokenService.clearUserPermissionCache(user.getUserName());
+                }
+            }
+        }
+        return toAjax(result);
     }
 
     /**
@@ -221,7 +245,15 @@ public class SysRoleController extends BaseController
     @PutMapping("/authUser/cancel")
     public AjaxResult cancelAuthUser(@RequestBody SysUserRole userRole)
     {
-        return toAjax(roleService.deleteAuthUser(userRole));
+        int result = roleService.deleteAuthUser(userRole);
+        if (result > 0) {
+            // 清除被取消授权用户的权限缓存
+            SysUser user = userService.selectUserById(userRole.getUserId());
+            if (user != null) {
+                tokenService.clearUserPermissionCache(user.getUserName());
+            }
+        }
+        return toAjax(result);
     }
 
     /**
@@ -232,7 +264,17 @@ public class SysRoleController extends BaseController
     @PutMapping("/authUser/cancelAll")
     public AjaxResult cancelAuthUserAll(Long roleId, Long[] userIds)
     {
-        return toAjax(roleService.deleteAuthUsers(roleId, userIds));
+        int result = roleService.deleteAuthUsers(roleId, userIds);
+        if (result > 0) {
+            // 清除被取消授权用户的权限缓存
+            for (Long userId : userIds) {
+                SysUser user = userService.selectUserById(userId);
+                if (user != null) {
+                    tokenService.clearUserPermissionCache(user.getUserName());
+                }
+            }
+        }
+        return toAjax(result);
     }
 
     /**
@@ -244,7 +286,17 @@ public class SysRoleController extends BaseController
     public AjaxResult selectAuthUserAll(Long roleId, Long[] userIds)
     {
         roleService.checkRoleDataScope(roleId);
-        return toAjax(roleService.insertAuthUsers(roleId, userIds));
+        int result = roleService.insertAuthUsers(roleId, userIds);
+        if (result > 0) {
+            // 清除被授权用户的权限缓存
+            for (Long userId : userIds) {
+                SysUser user = userService.selectUserById(userId);
+                if (user != null) {
+                    tokenService.clearUserPermissionCache(user.getUserName());
+                }
+            }
+        }
+        return toAjax(result);
     }
 
     /**

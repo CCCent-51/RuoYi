@@ -4,14 +4,18 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import javax.servlet.http.HttpServletRequest;
+
+import com.ruoyi.common.constant.CacheConstants;
+import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.system.service.ISysUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.model.TokenInfo;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -54,6 +58,12 @@ public class TokenService
     @Autowired
     private RedisCache redisCache;
 
+    @Autowired
+    private ISysUserService userService;
+
+    @Autowired
+    private SysPermissionService permissionService;
+
     /**
      * 获取用户身份信息
      * 
@@ -70,8 +80,19 @@ public class TokenService
                 Claims claims = parseToken(token);
                 // 解析对应的权限以及用户信息
                 String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
-                String userKey = getTokenKey(uuid);
-                LoginUser user = redisCache.getCacheObject(userKey);
+                String tokenKey = getTokenKey(uuid);
+                
+                // 从token缓存中获取登录信息
+                TokenInfo tokenInfo = redisCache.getCacheObject(tokenKey);
+                if (tokenInfo == null) {
+                    return null;
+                }
+                
+                // 从用户权限缓存中获取权限信息
+                String username = tokenInfo.getUsername();
+                LoginUser user = getUser(username);
+                user.setTokenInfo(tokenInfo);
+                
                 return user;
             }
             catch (Exception e)
@@ -83,13 +104,58 @@ public class TokenService
     }
 
     /**
-     * 设置用户身份信息
+     * 加载用户权限信息
+     * 
+     * @param username 用户名
+     * @return 用户权限信息
      */
-    public void setLoginUser(LoginUser loginUser)
-    {
-        if (StringUtils.isNotNull(loginUser) && StringUtils.isNotEmpty(loginUser.getToken()))
-        {
-            refreshToken(loginUser);
+    private LoginUser getUser(String username) {
+
+        String permissionKey = getUserPermissionKey(username);
+        LoginUser user = redisCache.getCacheObject(permissionKey);
+
+        // 如果权限缓存不存在，重新加载
+        if (user == null) {
+            user = refreshUserPermissionCache(username);
+        }
+        return user;
+    }
+
+    public LoginUser refreshUserPermissionCache(String username) {
+        LoginUser loginUser = null;
+        try {
+            String permissionKey = getUserPermissionKey(username);
+            SysUser user = userService.selectUserByUserName(username);
+            loginUser = new LoginUser(user.getUserId(), user.getDeptId(), user, permissionService.getMenuPermission(user));
+            redisCache.setCacheObject(permissionKey, loginUser, expireTime, TimeUnit.MINUTES);
+        } catch (Exception e) {
+            log.error("刷新用户权限缓存异常'{}'", e.getMessage());
+        }
+        return loginUser;
+    }
+
+    /**
+     * 获取用户权限缓存键
+     * 
+     * @param username 用户名
+     * @return 缓存键
+     */
+    private String getUserPermissionKey(String username) {
+        return CacheConstants.USER_PERMISSION_KEY + username;
+    }
+
+    /**
+     * 清除用户权限缓存
+     * 
+     * @param username 用户名
+     */
+    public void clearUserPermissionCache(String username) {
+        try {
+            String permissionKey = getUserPermissionKey(username);
+            redisCache.deleteObject(permissionKey);
+            log.info("清除用户权限缓存成功，用户名: {}", username);
+        } catch (Exception e) {
+            log.error("清除用户权限缓存异常'{}'", e.getMessage());
         }
     }
 
@@ -114,9 +180,14 @@ public class TokenService
     public String createToken(LoginUser loginUser)
     {
         String token = IdUtils.fastUUID();
-        loginUser.setToken(token);
-        setUserAgent(loginUser);
-        refreshToken(loginUser);
+        TokenInfo tokenInfo = new TokenInfo();
+        tokenInfo.setToken(token);
+        tokenInfo.setUsername(loginUser.getUsername());
+        setUserAgent(tokenInfo);
+        refreshToken(tokenInfo);
+
+        String permissionKey = getUserPermissionKey(loginUser.getUsername());
+        redisCache.setCacheObject(permissionKey, loginUser, expireTime, TimeUnit.MINUTES);
 
         Map<String, Object> claims = new HashMap<>();
         claims.put(Constants.LOGIN_USER_KEY, token);
@@ -126,47 +197,53 @@ public class TokenService
 
     /**
      * 验证令牌有效期，相差不足20分钟，自动刷新缓存
-     * 
-     * @param loginUser 登录信息
+     *
      * @return 令牌
      */
-    public void verifyToken(LoginUser loginUser)
+    public void verifyToken(TokenInfo tokenInfo)
     {
-        long expireTime = loginUser.getExpireTime();
+        long expireTime = tokenInfo.getExpireTime();
         long currentTime = System.currentTimeMillis();
         if (expireTime - currentTime <= MILLIS_MINUTE_TWENTY)
         {
-            refreshToken(loginUser);
+            refreshToken(tokenInfo);
         }
     }
 
     /**
      * 刷新令牌有效期
-     * 
-     * @param loginUser 登录信息
+     *
      */
-    public void refreshToken(LoginUser loginUser)
+    public void refreshToken(TokenInfo tokenInfo)
     {
-        loginUser.setLoginTime(System.currentTimeMillis());
-        loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_MINUTE);
-        // 根据uuid将loginUser缓存
-        String userKey = getTokenKey(loginUser.getToken());
-        redisCache.setCacheObject(userKey, loginUser, expireTime, TimeUnit.MINUTES);
+        tokenInfo.setLoginTime(System.currentTimeMillis());
+        tokenInfo.setExpireTime(tokenInfo.getLoginTime() + expireTime * MILLIS_MINUTE);
+        
+        // 缓存token信息
+        String tokenKey = getTokenKey(tokenInfo.getToken());
+        redisCache.setCacheObject(tokenKey, tokenInfo, expireTime, TimeUnit.MINUTES);
     }
 
     /**
      * 设置用户代理信息
-     * 
-     * @param loginUser 登录信息
+     *
      */
-    public void setUserAgent(LoginUser loginUser)
+    public void setUserAgent(TokenInfo tokenInfo)
     {
-        String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
-        String ip = IpUtils.getIpAddr();
-        loginUser.setIpaddr(ip);
-        loginUser.setLoginLocation(AddressUtils.getRealAddressByIP(ip));
-        loginUser.setBrowser(UserAgentUtils.getBrowser(userAgent));
-        loginUser.setOs(UserAgentUtils.getOperatingSystem(userAgent));
+        try {
+            String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
+            String ip = IpUtils.getIpAddr();
+            tokenInfo.setIpaddr(ip);
+            tokenInfo.setLoginLocation(AddressUtils.getRealAddressByIP(ip));
+            tokenInfo.setBrowser(UserAgentUtils.getBrowser(userAgent));
+            tokenInfo.setOs(UserAgentUtils.getOperatingSystem(userAgent));
+        } catch (Exception e) {
+            // 如果获取请求信息失败，使用默认值
+            tokenInfo.setIpaddr("127.0.0.1");
+            tokenInfo.setLoginLocation("本地");
+            tokenInfo.setBrowser("Unknown");
+            tokenInfo.setOs("Unknown");
+        }
     }
 
     /**
@@ -195,18 +272,6 @@ public class TokenService
                 .setSigningKey(secret)
                 .parseClaimsJws(token)
                 .getBody();
-    }
-
-    /**
-     * 从令牌中获取用户名
-     *
-     * @param token 令牌
-     * @return 用户名
-     */
-    public String getUsernameFromToken(String token)
-    {
-        Claims claims = parseToken(token);
-        return claims.getSubject();
     }
 
     /**
