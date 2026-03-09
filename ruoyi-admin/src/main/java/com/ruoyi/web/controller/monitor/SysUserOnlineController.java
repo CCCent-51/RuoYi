@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import com.ruoyi.common.core.domain.model.TokenInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -46,22 +48,22 @@ public class SysUserOnlineController extends BaseController
         List<SysUserOnline> userOnlineList = new ArrayList<SysUserOnline>();
         for (String key : keys)
         {
-            LoginUser user = redisCache.getCacheObject(key);
+            TokenInfo tokenInfo = redisCache.getCacheObject(key);
             if (StringUtils.isNotEmpty(ipaddr) && StringUtils.isNotEmpty(userName))
             {
-                userOnlineList.add(userOnlineService.selectOnlineByInfo(ipaddr, userName, user));
+                userOnlineList.add(userOnlineService.selectOnlineByInfo(ipaddr, userName, tokenInfo));
             }
             else if (StringUtils.isNotEmpty(ipaddr))
             {
-                userOnlineList.add(userOnlineService.selectOnlineByIpaddr(ipaddr, user));
+                userOnlineList.add(userOnlineService.selectOnlineByIpaddr(ipaddr, tokenInfo));
             }
-            else if (StringUtils.isNotEmpty(userName) && StringUtils.isNotNull(user.getUser()))
+            else if (StringUtils.isNotEmpty(userName))
             {
-                userOnlineList.add(userOnlineService.selectOnlineByUserName(userName, user));
+                userOnlineList.add(userOnlineService.selectOnlineByUserName(userName, tokenInfo));
             }
             else
             {
-                userOnlineList.add(userOnlineService.loginUserToUserOnline(user));
+                userOnlineList.add(userOnlineService.loginUserToUserOnline(tokenInfo));
             }
         }
         Collections.reverse(userOnlineList);

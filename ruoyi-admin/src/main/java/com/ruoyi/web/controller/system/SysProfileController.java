@@ -79,7 +79,7 @@ public class SysProfileController extends BaseController
         if (userService.updateUserProfile(currentUser) > 0)
         {
             // 更新缓存用户信息
-            tokenService.setLoginUser(loginUser);
+            tokenService.clearUserPermissionCache(loginUser.getUsername());
             return success();
         }
         return error("修改个人信息异常，请联系管理员");
@@ -112,7 +112,7 @@ public class SysProfileController extends BaseController
             // 更新缓存用户密码&密码最后更新时间
             loginUser.getUser().setPwdUpdateDate(DateUtils.getNowDate());
             loginUser.getUser().setPassword(newPassword);
-            tokenService.setLoginUser(loginUser);
+            tokenService.clearUserPermissionCache(loginUser.getUsername());
             return success();
         }
         return error("修改密码异常，请联系管理员");
@@ -140,7 +140,7 @@ public class SysProfileController extends BaseController
                 ajax.put("imgUrl", avatar);
                 // 更新缓存用户头像
                 loginUser.getUser().setAvatar(avatar);
-                tokenService.setLoginUser(loginUser);
+                tokenService.clearUserPermissionCache(loginUser.getUsername());
                 return ajax;
             }
         }
