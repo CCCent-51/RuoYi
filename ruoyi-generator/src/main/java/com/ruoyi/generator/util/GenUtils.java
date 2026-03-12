@@ -1,7 +1,11 @@
 package com.ruoyi.generator.util;
 
 import java.util.Arrays;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.apache.commons.lang3.RegExUtils;
+
 import com.ruoyi.common.constant.GenConstants;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.generator.config.GenConfig;
@@ -191,7 +195,7 @@ public class GenUtils
      * 
      * @param replacementm 替换值
      * @param searchList 替换列表
-     * @return
+     * @return 替换前缀后的值
      */
     public static String replaceFirst(String replacementm, String[] searchList)
     {
@@ -244,13 +248,15 @@ public class GenUtils
      */
     public static Integer getColumnLength(String columnType)
     {
-        if (StringUtils.indexOf(columnType, "(") > 0)
-        {
-            String length = StringUtils.substringBetween(columnType, "(", ")");
-            return Integer.valueOf(length);
-        }
-        else
-        {
+        // 正则匹配
+        Pattern pattern = Pattern.compile("\\((\\d+)(?:,(\\d+))?\\)");
+        Matcher matcher = pattern.matcher(columnType);
+        if (matcher.find()) {
+            // 提取精度部分（如：10）：matcher.group(1)
+            // 提取小数位数（如：2）: (matcher.groupCount() > 1 && matcher.group(2) != null) ? matcher.group(2) : 0
+            return Integer.parseInt(matcher.group(1));
+        } else {
+            // 未匹配到
             return 0;
         }
     }
