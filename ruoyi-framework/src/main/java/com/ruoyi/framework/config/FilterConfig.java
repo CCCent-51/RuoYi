@@ -3,6 +3,7 @@ package com.ruoyi.framework.config;
 import java.util.HashMap;
 import java.util.Map;
 import javax.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -12,6 +13,9 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.filter.RefererFilter;
 import com.ruoyi.common.filter.RepeatableFilter;
 import com.ruoyi.common.filter.XssFilter;
+import com.ruoyi.common.flood.filter.IpBlacklistFilter;
+import com.ruoyi.common.flood.filter.RequestSignatureFilter;
+import com.ruoyi.common.flood.filter.UserAgentFilter;
 import com.ruoyi.common.utils.StringUtils;
 
 /**
@@ -74,6 +78,65 @@ public class FilterConfig
         registration.addUrlPatterns("/*");
         registration.setName("repeatableFilter");
         registration.setOrder(FilterRegistrationBean.LOWEST_PRECEDENCE);
+        return registration;
+    }
+
+    // ==================== 防洪防御体系过滤器 ====================
+
+    @Autowired
+    private IpBlacklistFilter ipBlacklistFilter;
+
+    @Autowired
+    private UserAgentFilter userAgentFilter;
+
+    @Autowired
+    private RequestSignatureFilter requestSignatureFilter;
+
+    /**
+     * IP 黑名单过滤器
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Bean
+    @ConditionalOnProperty(value = "flood.prevention.ip-blacklist.enabled", havingValue = "true", matchIfMissing = true)
+    public FilterRegistrationBean ipBlacklistFilterRegistration()
+    {
+        FilterRegistrationBean registration = new FilterRegistrationBean();
+        registration.setFilter(ipBlacklistFilter);
+        registration.addUrlPatterns("/*");
+        registration.setName("ipBlacklistFilter");
+        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE + 10);
+        return registration;
+    }
+
+    /**
+     * User-Agent 过滤器
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Bean
+    @ConditionalOnProperty(value = "flood.prevention.user-agent.enabled", havingValue = "true", matchIfMissing = true)
+    public FilterRegistrationBean userAgentFilterRegistration()
+    {
+        FilterRegistrationBean registration = new FilterRegistrationBean();
+        registration.setFilter(userAgentFilter);
+        registration.addUrlPatterns("/*");
+        registration.setName("userAgentFilter");
+        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE + 20);
+        return registration;
+    }
+
+    /**
+     * 请求签名过滤器
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Bean
+    @ConditionalOnProperty(value = "flood.prevention.signature.enabled", havingValue = "true")
+    public FilterRegistrationBean requestSignatureFilterRegistration()
+    {
+        FilterRegistrationBean registration = new FilterRegistrationBean();
+        registration.setFilter(requestSignatureFilter);
+        registration.addUrlPatterns("/api/*");
+        registration.setName("requestSignatureFilter");
+        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE + 30);
         return registration;
     }
 

@@ -80,6 +80,52 @@
             <version>3.0.0</version>
             <scope>compile</scope>
         </dependency>
+        
+        <!--
+        ==================== 防洪防御体系依赖 ====================
+        注意：以下依赖暂时注释，如需使用请取消注释
+        如果遇到 Maven 代理问题，请先配置直连或更换仓库
+
+        Sentinel 核心库
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-core</artifactId>
+        </dependency>
+
+        Sentinel Spring MVC 适配器
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-spring-webmvc-adapter</artifactId>
+        </dependency>
+
+        Sentinel 注解支持
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-annotation-aspectj</artifactId>
+        </dependency>
+
+        Sentinel 热点参数限流
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-parameter-flow-control</artifactId>
+        </dependency>
+
+        Resilience4j 熔断限流
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot2</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-ratelimiter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+        </dependency>
+        -->
 
     </dependencies>
 

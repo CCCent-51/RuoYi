@@ -1,7 +1,11 @@
 package com.ruoyi.web.core.config.interceptor;
 
+import com.ruoyi.common.flood.enums.BlockType;
+import com.ruoyi.common.flood.service.BlackListService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;
@@ -20,17 +24,34 @@ public class TrackerHandshakeInterceptor extends HttpSessionHandshakeInterceptor
 
     private static final Logger log = LoggerFactory.getLogger(TrackerHandshakeInterceptor.class);
 
+    @Autowired
+    private BlackListService blackListService;
+
+    @Value("${flood.prevention.enabled:true}")
+    private boolean floodPreventionEnabled;
+
+    @Value("${flood.prevention.ip-blacklist.enabled:true}")
+    private boolean ipBlacklistEnabled;
+
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) throws Exception {
 
-        super.beforeHandshake(request, response, wsHandler, attributes);
-
         if (request instanceof ServletServerHttpRequest) {
             HttpServletRequest httpServletRequest = ((ServletServerHttpRequest) request).getServletRequest();
 
-            // 1. 获取 IP
-            attributes.put(HTTP_IP_KEY, getClientIp(httpServletRequest));
+            String clientIp = getClientIp(httpServletRequest);
+
+            if (floodPreventionEnabled && ipBlacklistEnabled) {
+                if (blackListService.isInBlackList(clientIp, BlockType.IP)) {
+                    log.warn("WebSocket 握手拦截：IP {} 在黑名单中，拒绝连接", clientIp);
+                    return false;
+                }
+            }
+
+            super.beforeHandshake(request, response, wsHandler, attributes);
+
+            attributes.put(HTTP_IP_KEY, clientIp);
 
             attributes.put(DOMAIN_URL, getDomainUrl(httpServletRequest));
 
@@ -40,30 +61,25 @@ public class TrackerHandshakeInterceptor extends HttpSessionHandshakeInterceptor
             }
             attributes.put(USER_AGENT_KEY, userAgent);
 
-            // 2. 🚨 多维度获取 Session ID
-            // URL 参数 (标准做法)
             String sessionId = UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams().getFirst(SESSION_ID_KEY);
             if (sessionId == null || sessionId.isEmpty()) {
                 sessionId = httpServletRequest.getHeader("X-Session-Id");
             }
 
-            // TrackerHandshakeInterceptor.java
             if (sessionId != null && !sessionId.isEmpty()) {
                 attributes.put(SESSION_ID_KEY, sessionId);
                 log.info("握手阶段成功识别 ID: {}", sessionId);
             } else {
-                // 💡 重点：如果是管理后台（带有 Admin-Token），赋予特殊标识，否则保持为 null 即可
                 String cookie = httpServletRequest.getHeader("cookie");
                 if (cookie != null && cookie.contains("Admin-Token")) {
                     attributes.put(SESSION_ID_KEY, "ADMIN_CONSOLE");
                 } else {
-                    // 这里改用 debug，或者干脆不打印，因为我们有兜底方案
-                    log.debug("握手阶段未获取到业务 ID，等待消息帧绑定。IP: {}", getClientIp(httpServletRequest));
+                    log.debug("握手阶段未获取到业务 ID，等待消息帧绑定。IP: {}", clientIp);
                 }
             }
-            return true; // 始终允许握手，不要拦截
+            return true;
         }
-        return true;
+        return super.beforeHandshake(request, response, wsHandler, attributes);
     }
 
     private String getDomainUrl(HttpServletRequest httpServletRequest) {

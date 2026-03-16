@@ -18,6 +18,7 @@ ruoyi:
   license:
     publicKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwgmiudF2mFnwc8JcPBKDctFwbQTfCS44jzE+1SrymGhzLN7KDahFBrzWNnFLLKdyfuPky1pWQt//Tr4b5TZInLHVJ09c5w8rATcmN3tHNX/tiX+otV1NZdUeEnELirwoowmKRD5yYm1QXdve06ogG1ampBqkxatVIrPmbZkks3J+KYIRjltaSiw5w8KAM6QtstGwLrb2nMi3uefb0OCNF2B4hYMldim1qdevO/OSlKu2RNQkDrqiAdd6qxpavw5TIV6DSJQs0LBGJY1dkmxAQwuHu6HbRDqtzABN0Tc9YfMzzHtvvU0VGMhi6vTtX5MYXDld7ww58njZLR1j2rr/4wIDAQAB
     privateKey: MIIEugIBADANBgkqhkiG9w0BAQEFAASCBKQwggSgAgEAAoIBAQDCCaK50XaYWfBzwlw8EoNy0XBtBN8JLjiPMT7VKvKYaHMs3soNqEUGvNY2cUssp3J+4+TLWlZC3/9OvhvlNkicsdUnT1znDysBNyY3e0c1f+2Jf6i1XU1l1R4ScQuKvCijCYpEPnJibVBd297TqiAbVqakGqTFq1Uis+ZtmSSzcn4pghGOW1pKLDnDwoAzpC2y0bAutvacyLe559vQ4I0XYHiFgyV2KbWp168785KUq7ZE1CQOuqIB13qrGlq/DlMhXoNIlCzQsEYljV2SbEBDC4e7odtEOq3MAE3RNz1h8zPMe2+9TRUYyGLq9O1fkxhcOV3vDDnyeNktHWPauv/jAgMBAAECgf8hRVqbVHQHvVUHtH/nAkMf4swy04/91qROJhqo340SIvpJHf66CjNXL/rKeW/5oVnKD3m65exbu1jm5GsrDCeXYwo/GfX2T+k0lGJ5LZ7WvwM8jyShqIKyfXwCASXuF1BDVdpePB8rrRukzsPcT5zT91eCMWWJHILMccgFscvmiUxB0oGyZoIk6/3KwN9tKVnPNSoi4NMRpBdnJ9rLARJFg82g4/mq5ZB3a+xQrarqshI38boEjfP1cyB6/Zp3MKSnjr1ShmK97eR2wal7R3fQs2JJ32F3F9Sp4ay9PpICmqPJojVLokx6dH9QxJnkL81UbmaTD8Pzz2houlZvc8ECgYEAyuO5fxjYSV9YlyFjvRErfvtV+B1aHhGRJ9HvC6raame9py8nVIyPD37zkArOaKRd/jzGb4/IybIpHbZ823+PjsjElIKiFp9dsePDyYSRnxF4TYqxSxsqEGPPjYyIvS367kLXO7YxWW7XnqhTSETn1xCN+G2fDbiFM5Y/SsLS0kECgYEA9NS3YsSGkzZFB5c97XqsvK/Hr6cZK4n5kJLkK04kB1M1IiYcapnbpHt3SVlZHd01gjJnd68MztJe5qyAtu+ShAEMVN5jHbsTzzMeVMuIlVNaDkhyME04SkqZ47XlBdXBucToOBRFKY5jwf1LfSuN5B5lVs5FOZlOE+0X7nOWASMCgYAKKRFXDhV2xzGWj/OAumVlPIz3mfCzZMnSJq9D9FBv17YlszTTBR789ayY4BGqJ+EVJFIDsD2r7CIm/MaP73lu+xrtHQWlAGIe0HszklIAl01hBLsQOdIHdBgmzIzkfHL+j5ZbxSn/go+FwIQ7MEgz+v5BHKxEcaMqDDIrOkp4gQKBgFcj9vmidTukT0F6ZUJHLYAjGHG+icjjXP5GKgv3zf8FcJ3s7qRKitCqWTS0JnHosAjdI9KHbYmXesujjlSORJnTPa5fUOveEBjpWtxXbQ+pER6QToQ+l9BpaQiRTyiagk86dGSxYkR+N6duHhY5EFGnN+6DkEQF+rJA6wml/jf9AoGACvLA7+QH/7G8WN1FgxrB5JgNYDHCXkThWQ05VyoC2sH438cLw02/mcGEbeS8C31eAiFZikLQ7wvr89/WI3rNQpdTTX7V2xkbp+1lnLRFc5cksbkEOyKaQzq70+PHi1ZfggeqTtl+54VAbIc+qWA0A/HhIGRCjH+Esytz/BHxpdo=
+# 验证码配置
 aj:
   captcha:
     # 验证码类型：blockPuzzle（滑块）、clickWord（文字点选）
@@ -34,6 +35,7 @@ aj:
     jigsaw:
       original-path: classpath:images/jigsaw/original
       sliding-block-path: classpath:images/jigsaw/slidingBlock
+
 # 开发环境配置
 server:
   # 服务器的HTTP端口，默认为8080
@@ -118,6 +120,14 @@ spring:
       matching-strategy: ant_path_matcher
   main:
     allow-circular-references: true
+  # 注意：Sentinel 配置暂时注释，如需使用请先添加 Sentinel 依赖
+  # cloud:
+  #   sentinel:
+  #     transport:
+  #       dashboard: localhost:8858
+  #       port: 8719
+  #     web-context-unify: false
+
 # token配置
 token:
   # 令牌自定义标识
@@ -170,3 +180,83 @@ xss:
   excludes: /system/notice
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*
+
+# ==================== 防洪防御体系配置 ====================
+flood:
+  prevention:
+    # 总开关
+    enabled: true
+    
+    # IP 黑名单配置
+    ip-blacklist:
+      enabled: true
+      # 白名单 IP（逗号分隔）
+      ip-whitelist: 127.0.0.1,localhost
+      # 最大失败次数（触发自动封禁）
+      max-fail-count: 10
+      # 封禁时长（秒）
+      ban-duration: 3600
+    
+    # User-Agent 过滤配置
+    user-agent:
+      enabled: true
+      # 是否拦截空 User-Agent
+      block-empty: true
+      # 自定义拦截模式（正则，逗号分隔）
+      block-patterns: 
+      # 自定义允许模式（正则，逗号分隔）
+      allow-patterns: 
+    
+    # 请求签名配置（防重放攻击）
+    signature:
+      enabled: false
+      # 应用密钥（生产环境请修改）
+      app-secret: your-secret-key-here
+      # 签名过期时间（秒）
+      expire-time: 300
+      # 排除路径（逗号分隔）
+      exclude-paths: /login,/register,/captcha,/swagger
+    
+    # 限流配置
+    rate-limit:
+      # 默认时间窗口（秒）
+      time-window: 60
+      # 默认最大请求数
+      max-count: 100
+      # 是否自动封禁
+      auto-block: true
+      # 自动封禁阈值
+      block-threshold: 10
+      # 自动封禁时长（秒）
+      block-duration: 3600
+
+# Resilience4j 配置
+resilience4j:
+  ratelimiter:
+    instances:
+      default:
+        # 限流周期（毫秒）
+        limitForPeriod: 100
+        # 周期时长（毫秒）
+        limitRefreshPeriod: 1000
+        # 超时时间（毫秒）
+        timeoutDuration: 0
+  circuitbreaker:
+    instances:
+      default:
+        # 失败率阈值（百分比）
+        failureRateThreshold: 50
+        # 慢调用阈值（百分比）
+        slowCallRateThreshold: 80
+        # 慢调用时间阈值（秒）
+        slowCallDurationThreshold: 60
+        # 熔断持续时间（秒）
+        waitDurationInOpenState: 60
+        # 半开状态允许请求数
+        permittedNumberOfCallsInHalfOpenState: 10
+        # 滑动窗口大小
+        slidingWindowSize: 100
+        # 最小调用次数
+        minimumNumberOfCalls: 10
+abuseipdb:
+  api-key: 123

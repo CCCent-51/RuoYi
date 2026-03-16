@@ -55,6 +55,8 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     @Autowired
     private ISysUserConfigService sysUserConfigService;
     @Autowired
+    private AbuseIpService abuseIpService;
+    @Autowired
     private SysDictDataMapper sysDictDataMapper;
 
     /**
@@ -202,6 +204,16 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
         boolean useCustomRules = Boolean.getBoolean(antiRedConfig.get("useCustomRules").toString());
         // 判断是否启用IPregistry API
         Integer openIpregistry = ObjectUtils.defaultIfNull(config.getOpenIpregistry(), 0);
+
+        int scoreThreshold = Integer.parseInt(antiRedConfig.getOrDefault("abuseScoreThreshold", "80").toString());
+
+        // 2. 调用 AbuseIPDB 逻辑
+        Integer abuseScore = abuseIpService.getAbuseScore(ip);
+
+        if (abuseScore >= scoreThreshold) {
+            log.warn("IP [{}] 滥用评分过高: {}, 触发拦截", ip, abuseScore);
+            throw new ServiceException("检测到异常访问源，请稍后再试", 403);
+        }
         if (useCustomRules && openIpregistry == 1) {
             List<SysDictData> ipDictList = sysDictDataMapper.selectDictDataByType("ip_type");
             // 启用API时的IP类型校验
