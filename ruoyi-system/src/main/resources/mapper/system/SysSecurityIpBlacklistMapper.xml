@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysSecurityIpBlacklistMapper">
+
+
+    <insert id="batchUpsert">
+        INSERT INTO sys_security_ip_blacklist (
+        ip_or_cidr,
+        match_type,
+        threat_type,
+        risk_level,
+        source,
+        expire_time,
+        status,
+        create_by,
+        create_time,
+        update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.ipOrCidr},
+            #{item.matchType},
+            #{item.threatType},
+            #{item.riskLevel},
+            #{item.source},
+            #{item.expireTime},
+            #{item.status},
+            #{item.createBy},
+            NOW(),
+            NOW()
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        expire_time = VALUES(expire_time),
+        threat_type = VALUES(threat_type),
+        source = VALUES(source),
+        status = VALUES(status),
+        update_time = NOW()
+    </insert>
+</mapper>

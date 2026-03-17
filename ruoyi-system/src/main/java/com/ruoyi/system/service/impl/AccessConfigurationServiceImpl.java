@@ -17,6 +17,7 @@ import com.ruoyi.system.domain.vo.AccessConfigVO;
 import com.ruoyi.system.domain.vo.SysUserConfigVO;
 import com.ruoyi.system.mapper.*;
 import com.ruoyi.system.service.AccessConfigurationService;
+import com.ruoyi.system.service.ISecurityIpService;
 import com.ruoyi.system.service.ISysUserConfigService;
 import com.ruoyi.system.utils.IpCountryUtil;
 import com.ruoyi.system.utils.IpRegistryClient;
@@ -58,6 +59,8 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
     private AbuseIpService abuseIpService;
     @Autowired
     private SysDictDataMapper sysDictDataMapper;
+    @Autowired
+    private ISecurityIpService securityIpService;
 
     /**
      * 访问拦截校验（修复：调整域名存在性校验逻辑，无配置默认放行）
@@ -194,6 +197,17 @@ public class AccessConfigurationServiceImpl implements AccessConfigurationServic
                 .collect(Collectors.toList());
         if (CollectionUtils.isEmpty(ipTypeList)) {
             return;
+        }
+        // ==========================================
+        // 👇 新增核心逻辑：本地高危情报库极速拦截 (Redis + 本地内存树)
+        // 拦截代理、VPN、Tor、云服务商及已知的恶意网段
+        // ==========================================
+        try {
+            securityIpService.checkIpSecurity(ip);
+        } catch (Exception e) {
+            // 如果该IP已经被识别为高危（如Tor节点），直接在这里记录一次恶意行为，并抛出异常拦截
+            securityIpService.recordAbuseBehavior(ip);
+            throw e;
         }
         String username = "sys";
         SysUserConfigVO userConfig = sysUserConfigService.getUserConfig(username);
