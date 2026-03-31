@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@riophae/vue-treeselect": "0.4.0",
+    "@work-zhanguo/light-file-preview": "^0.0.16",
     "axios": "0.30.3",
     "clipboard": "2.0.8",
     "core-js": "3.37.1",
