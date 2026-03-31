@@ -38,7 +38,12 @@ public class ${ClassName} extends ${Entity}
 #set($comment=$column.columnComment)
 #end
 #if($parentheseIndex != -1)
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+#set($readConverterExp = $column.readConverterExp())
+#if($readConverterExp != "")
+    @Excel(name = "${comment}", readConverterExp = "$readConverterExp")
+#else
+    @Excel(name = "${comment}")
+#end
 #elseif($column.javaType == 'Date')
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Excel(name = "${comment}", width = 30, dateFormat = "yyyy-MM-dd")

@@ -351,23 +351,21 @@ public class GenTableColumn extends BaseEntity
     public String readConverterExp()
     {
         String remarks = StringUtils.substringBetween(this.columnComment, "（", "）");
-        StringBuffer sb = new StringBuffer();
-        if (StringUtils.isNotEmpty(remarks))
+        if (StringUtils.isNotEmpty(remarks) && remarks.contains("="))
         {
+            StringBuffer sb = new StringBuffer();
             for (String value : remarks.split(" "))
             {
-                if (StringUtils.isNotEmpty(value))
+                if (StringUtils.isNotEmpty(value) && value.contains("="))
                 {
-                    Object startStr = value.subSequence(0, 1);
-                    String endStr = value.substring(1);
-                    sb.append("").append(startStr).append("=").append(endStr).append(",");
+                    sb.append(value).append(",");
                 }
             }
-            return sb.deleteCharAt(sb.length() - 1).toString();
+            if (sb.length() > 0)
+            {
+                return sb.deleteCharAt(sb.length() - 1).toString();
+            }
         }
-        else
-        {
-            return this.columnComment;
-        }
+        return "";
     }
 }
