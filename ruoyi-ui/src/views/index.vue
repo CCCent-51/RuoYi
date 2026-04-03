@@ -66,6 +66,65 @@
       </el-col>
     </el-row>
     <el-divider />
+    <el-row :gutter="20" class="preview-demo-row">
+      <el-col :xs="24" :lg="24">
+        <el-card class="update-log preview-demo-card">
+          <div slot="header" class="clearfix">
+            <span>文件预览示例</span>
+          </div>
+          <el-row :gutter="20">
+            <el-col :xs="24" :md="14">
+              <div class="preview-demo-block">
+                <div class="preview-demo-title">组件内嵌预览</div>
+                <div class="preview-demo-desc">
+                  直接使用全局组件 <code>&lt;FilePreview /&gt;</code>，传入文件地址即可预览。
+                </div>
+                <div class="preview-demo-inline">
+                  <FilePreview
+                    mode="inline"
+                    :source="previewExamples.docx.url"
+                    :file-name="previewExamples.docx.fileName"
+                    title="DOCX 文件预览"
+                  />
+                </div>
+              </div>
+            </el-col>
+            <el-col :xs="24" :md="10">
+              <div class="preview-demo-block">
+                <div class="preview-demo-title">弹窗预览调用</div>
+                <div class="preview-demo-desc">
+                  支持组件方式和 <code>this.$filePreview.open(...)</code> 服务方式快速调用。
+                </div>
+                <div class="preview-demo-actions">
+                  <el-button type="primary" size="mini" @click="openComponentPreview">
+                    组件方式预览 PDF
+                  </el-button>
+                  <el-button size="mini" @click="openServicePreview">
+                    服务方式预览 DOCX
+                  </el-button>
+                </div>
+                <div class="preview-demo-tip">
+                  当前示例使用公开演示文件，方便在首页直接验证组件效果。
+                </div>
+                <div class="preview-demo-code">
+                  <p>模板调用：</p>
+                  <pre>&lt;FilePreview :visible.sync="open" url="/profile/upload/demo.pdf" file-name="demo.pdf" /&gt;</pre>
+                  <p>脚本调用：</p>
+                  <pre>this.$filePreview.open({ url: row.fileUrl, fileName: row.fileName })</pre>
+                </div>
+              </div>
+            </el-col>
+          </el-row>
+          <FilePreview
+            :visible.sync="previewVisible"
+            :source="currentPreview.url"
+            :file-name="currentPreview.fileName"
+            :title="currentPreview.title"
+          />
+        </el-card>
+      </el-col>
+    </el-row>
+    <el-divider />
     <el-row :gutter="20">
       <el-col :xs="24" :sm="24" :md="12" :lg="8">
         <el-card class="update-log">
@@ -1131,12 +1190,37 @@ export default {
   data() {
     return {
       // 版本号
-      version: "3.9.2"
+      version: "3.9.2",
+      previewVisible: false,
+      currentPreview: {
+        url: "",
+        fileName: "",
+        title: ""
+      },
+      previewExamples: {
+        docx: {
+          url: "https://501351981.github.io/vue-office/examples/dist/static/test-files/test.docx",
+          fileName: "test.docx",
+          title: "DOCX 文件预览"
+        },
+        pdf: {
+          url: "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf",
+          fileName: "compressed.tracemonkey-pldi-09.pdf",
+          title: "PDF 文件预览"
+        }
+      }
     }
   },
   methods: {
     goTarget(href) {
       window.open(href, "_blank")
+    },
+    openComponentPreview() {
+      this.currentPreview = { ...this.previewExamples.pdf }
+      this.previewVisible = true
+    },
+    openServicePreview() {
+      this.$filePreview.open({ ...this.previewExamples.docx })
     }
   }
 }
@@ -1201,6 +1285,58 @@ export default {
       margin-inline-start: 0;
       margin-inline-end: 0;
       padding-inline-start: 40px;
+    }
+  }
+
+  .preview-demo-card {
+    .preview-demo-block {
+      min-height: 100%;
+    }
+
+    .preview-demo-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #303133;
+    }
+
+    .preview-demo-desc,
+    .preview-demo-tip {
+      margin-top: 10px;
+      line-height: 1.8;
+      color: #606266;
+    }
+
+    .preview-demo-inline {
+      margin-top: 12px;
+      max-height: 520px;
+      overflow: auto;
+      border: 1px solid #ebeef5;
+      border-radius: 4px;
+      background: #fafafa;
+    }
+
+    .preview-demo-actions {
+      margin-top: 16px;
+    }
+
+    .preview-demo-code {
+      margin-top: 16px;
+      p {
+        margin-bottom: 8px;
+        color: #303133;
+      }
+
+      pre {
+        margin: 0 0 12px;
+        padding: 12px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+        border-radius: 4px;
+        background: #f5f7fa;
+        color: #606266;
+        line-height: 1.6;
+      }
     }
   }
 }
