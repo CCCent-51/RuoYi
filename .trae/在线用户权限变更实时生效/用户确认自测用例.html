@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>用户确认自测用例</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-family: Arial, sans-serif;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .case-name {
+            width: 30%;
+        }
+        .precondition {
+            width: 25%;
+        }
+        .steps {
+            width: 35%;
+        }
+        .expected {
+            width: 20%;
+        }
+        .pass {
+            width: 10%;
+        }
+    </style>
+</head>
+<body>
+    <h1>用户确认自测用例</h1>
+    <table>
+        <tr>
+            <th class="case-name">用例名称</th>
+            <th class="precondition">前置条件</th>
+            <th class="steps">操作步骤</th>
+            <th class="expected">预期结果</th>
+            <th class="pass">是否通过</th>
+        </tr>
+        <tr>
+            <td>为用户分配角色并验证权限生效</td>
+            <td>系统运行正常，管理员已登录，普通用户test_user已存在</td>
+            <td>1. 管理员进入用户管理页面<br>2. 选择目标用户test_user<br>3. 点击"分配角色"按钮<br>4. 选择"测试角色"（包含用户管理权限）<br>5. 点击"确定"按钮<br>6. 普通用户test_user访问用户管理功能</td>
+            <td>普通用户能够成功访问用户管理功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>从用户移除角色并验证权限移除</td>
+            <td>系统运行正常，管理员已登录，普通用户test_user已分配测试角色</td>
+            <td>1. 管理员进入用户管理页面<br>2. 选择用户test_user<br>3. 点击"分配角色"按钮<br>4. 取消选择"测试角色"<br>5. 点击"确定"按钮<br>6. 普通用户test_user尝试访问用户管理功能</td>
+            <td>普通用户无法访问用户管理功能，权限验证失败</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>批量为用户分配角色并验证权限生效</td>
+            <td>系统运行正常，管理员已登录，多个普通用户已存在</td>
+            <td>1. 管理员进入用户管理页面<br>2. 勾选多个目标用户（test_user1, test_user2）<br>3. 点击"批量操作"按钮<br>4. 选择"分配角色"<br>5. 选择"测试角色"<br>6. 点击"确定"按钮<br>7. 普通用户test_user1访问用户管理功能</td>
+            <td>普通用户能够成功访问用户管理功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>修改用户角色信息并验证权限生效</td>
+            <td>系统运行正常，管理员已登录，普通用户test_user已存在</td>
+            <td>1. 管理员进入用户管理页面<br>2. 选择用户test_user<br>3. 点击"修改"按钮<br>4. 在角色选择中修改角色分配<br>5. 点击"确定"按钮<br>6. 普通用户test_user访问新角色对应的功能</td>
+            <td>普通用户能够成功访问新角色对应的功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>编辑角色权限并验证权限生效</td>
+            <td>系统运行正常，管理员已登录，存在测试角色，普通用户test_user已分配该角色</td>
+            <td>1. 管理员进入角色管理页面<br>2. 选择"测试角色"<br>3. 点击"修改"按钮<br>4. 修改角色权限（添加角色管理权限）<br>5. 点击"确定"按钮<br>6. 普通用户test_user访问角色管理功能</td>
+            <td>普通用户能够成功访问角色管理功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>删除角色并验证权限失效</td>
+            <td>系统运行正常，管理员已登录，存在测试角色，普通用户test_user已分配该角色</td>
+            <td>1. 管理员进入角色管理页面<br>2. 选择"测试角色"<br>3. 点击"删除"按钮<br>4. 确认删除<br>5. 普通用户test_user尝试访问原测试角色对应的功能</td>
+            <td>普通用户无法访问原测试角色对应的功能，权限验证失败</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>编辑用户数据权限并验证生效</td>
+            <td>系统运行正常，管理员已登录，普通用户test_user已存在</td>
+            <td>1. 管理员进入用户管理页面<br>2. 选择用户test_user<br>3. 点击"修改"按钮<br>4. 修改用户数据权限配置<br>5. 点击"确定"按钮<br>6. 普通用户test_user访问数据权限相关功能</td>
+            <td>普通用户能够按照新的数据权限访问功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>编辑角色数据权限并验证生效</td>
+            <td>系统运行正常，管理员已登录，存在测试角色，普通用户test_user已分配该角色</td>
+            <td>1. 管理员进入角色管理页面<br>2. 选择"测试角色"<br>3. 点击"修改"按钮<br>4. 修改角色数据权限配置<br>5. 点击"确定"按钮<br>6. 普通用户test_user访问数据权限相关功能</td>
+            <td>普通用户能够按照新的数据权限访问功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>编辑用户时修改用户角色</td>
+            <td>系统运行正常，管理员已登录，普通用户test_user已存在</td>
+            <td>1. 管理员进入用户管理页面<br>2. 选择用户test_user<br>3. 点击"修改"按钮<br>4. 在角色选择中修改角色分配<br>5. 点击"确定"按钮<br>6. 普通用户test_user访问新角色对应的功能</td>
+            <td>普通用户能够成功访问新角色对应的功能，权限变更实时生效</td>
+            <td></td>
+        </tr>
+    </table>
+</body>
+</html>
