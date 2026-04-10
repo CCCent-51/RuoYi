@@ -1,0 +1,494 @@
+<template>
+  <div class="analytics-dashboard">
+    <!-- 时间范围选择器 -->
+    <el-card class="filter-card" shadow="never">
+      <el-radio-group v-model="timeRange" size="small" @change="handleTimeRangeChange">
+        <el-radio-button label="today">今日</el-radio-button>
+        <el-radio-button label="week">本周</el-radio-button>
+        <el-radio-button label="month">本月</el-radio-button>
+      </el-radio-group>
+      <el-button
+        icon="el-icon-refresh"
+        size="small"
+        style="margin-left: 10px"
+        @click="refreshData"
+      >刷新</el-button>
+    </el-card>
+
+    <!-- 核心指标卡片 -->
+    <el-row :gutter="20" class="stat-cards">
+      <el-col :span="6">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <i class="el-icon-user"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-title">总登录次数</div>
+            <div class="stat-value">{{ overview.loginStats.totalLogins || 0 }}</div>
+            <div class="stat-compare" :class="getCompareClass(overview.loginStats.compareLastPeriod.totalLogins)">
+              <i :class="getCompareIcon(overview.loginStats.compareLastPeriod.totalLogins)"></i>
+              {{ overview.loginStats.compareLastPeriod.totalLogins || '-' }}
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+
+      <el-col :span="6">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <i class="el-icon-success"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-title">登录成功率</div>
+            <div class="stat-value">{{ overview.loginStats.successRate || 0 }}%</div>
+            <div class="stat-compare" :class="getCompareClass(overview.loginStats.compareLastPeriod.successRate)">
+              <i :class="getCompareIcon(overview.loginStats.compareLastPeriod.successRate)"></i>
+              {{ overview.loginStats.compareLastPeriod.successRate || '-' }}
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+
+      <el-col :span="6">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <i class="el-icon-user-solid"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-title">活跃用户数</div>
+            <div class="stat-value">{{ overview.loginStats.activeUsers || 0 }}</div>
+            <div class="stat-compare" :class="getCompareClass(overview.loginStats.compareLastPeriod.activeUsers)">
+              <i :class="getCompareIcon(overview.loginStats.compareLastPeriod.activeUsers)"></i>
+              {{ overview.loginStats.compareLastPeriod.activeUsers || '-' }}
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+
+      <el-col :span="6">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+            <i class="el-icon-document"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-title">总操作数</div>
+            <div class="stat-value">{{ overview.operationStats.totalOperations || 0 }}</div>
+            <div class="stat-compare" :class="getCompareClass(overview.operationStats.compareLastPeriod.totalOperations)">
+              <i :class="getCompareIcon(overview.operationStats.compareLastPeriod.totalOperations)"></i>
+              {{ overview.operationStats.compareLastPeriod.totalOperations || '-' }}
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- 图表区域 -->
+    <el-row :gutter="20" class="chart-row">
+      <!-- 登录趋势图 -->
+      <el-col :span="16">
+        <el-card shadow="never">
+          <div slot="header">
+            <span>登录趋势</span>
+          </div>
+          <div ref="loginTrendChart" style="height: 350px"></div>
+        </el-card>
+      </el-col>
+
+      <!-- 实时操作流 -->
+      <el-col :span="8">
+        <el-card shadow="never">
+          <div slot="header">
+            <span>实时操作</span>
+          </div>
+          <div class="operation-list">
+            <el-timeline>
+              <el-timeline-item
+                v-for="(item, index) in recentOperations"
+                :key="index"
+                :timestamp="item.operTime"
+                placement="top"
+                :color="item.status === '成功' ? '#67C23A' : '#F56C6C'"
+              >
+                <div class="operation-item">
+                  <div class="operation-user">{{ item.operName }}</div>
+                  <div class="operation-detail">
+                    {{ item.title }} - {{ item.businessType }}
+                  </div>
+                  <div class="operation-time-cost">耗时: {{ item.costTime }}ms</div>
+                </div>
+              </el-timeline-item>
+            </el-timeline>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- 地理分布图 -->
+    <el-row :gutter="20">
+      <el-col :span="24">
+        <el-card shadow="never">
+          <div slot="header">
+            <span>登录地理分布</span>
+          </div>
+          <div ref="geoChart" style="height: 450px"></div>
+        </el-card>
+      </el-col>
+    </el-row>
+  </div>
+</template>
+
+<script>
+import { getOverview, getLoginTrend, getGeoDistribution, getRecentOperations } from '@/api/analytics/dashboard'
+import * as echarts from 'echarts'
+import chinaMap from '@/assets/map/china.json' // 需要准备中国地图数据
+
+export default {
+  name: 'AnalyticsDashboard',
+  data() {
+    return {
+      timeRange: 'today',
+      loading: false,
+      overview: {
+        loginStats: {
+          totalLogins: 0,
+          successRate: 0,
+          activeUsers: 0,
+          failedLogins: 0,
+          compareLastPeriod: {}
+        },
+        operationStats: {
+          totalOperations: 0,
+          successRate: 0,
+          avgResponseTime: 0,
+          abnormalCount: 0,
+          compareLastPeriod: {}
+        }
+      },
+      loginTrendData: {
+        xAxis: [],
+        series: []
+      },
+      geoData: {
+        provinceData: []
+      },
+      recentOperations: [],
+      // ECharts 实例
+      loginTrendChart: null,
+      geoChart: null
+    }
+  },
+  mounted() {
+    this.initCharts()
+    this.loadData()
+    // 定时刷新实时操作
+    this.timer = setInterval(() => {
+      this.loadRecentOperations()
+    }, 10000) // 每10秒刷新一次
+  },
+  beforeDestroy() {
+    if (this.timer) {
+      clearInterval(this.timer)
+    }
+    if (this.loginTrendChart) {
+      this.loginTrendChart.dispose()
+    }
+    if (this.geoChart) {
+      this.geoChart.dispose()
+    }
+  },
+  methods: {
+    // 初始化图表
+    initCharts() {
+      this.loginTrendChart = echarts.init(this.$refs.loginTrendChart)
+      this.geoChart = echarts.init(this.$refs.geoChart)
+      
+      // 注册中国地图
+      echarts.registerMap('china', chinaMap)
+      
+      // 监听窗口变化
+      window.addEventListener('resize', this.handleResize)
+    },
+    
+    // 加载所有数据
+    async loadData() {
+      this.loading = true
+      try {
+        await Promise.all([
+          this.loadOverview(),
+          this.loadLoginTrend(),
+          this.loadGeoDistribution(),
+          this.loadRecentOperations()
+        ])
+      } finally {
+        this.loading = false
+      }
+    },
+    
+    // 加载概览统计
+    async loadOverview() {
+      const res = await getOverview({ timeRange: this.timeRange })
+      if (res.code === 200) {
+        this.overview = res.data
+      }
+    },
+    
+    // 加载登录趋势
+    async loadLoginTrend() {
+      const res = await getLoginTrend({ timeRange: this.timeRange, granularity: 'day' })
+      if (res.code === 200) {
+        this.loginTrendData = res.data
+        this.renderLoginTrendChart()
+      }
+    },
+    
+    // 加载地理分布
+    async loadGeoDistribution() {
+      const res = await getGeoDistribution({ timeRange: this.timeRange })
+      if (res.code === 200) {
+        this.geoData = res.data
+        this.renderGeoChart()
+      }
+    },
+    
+    // 加载实时操作
+    async loadRecentOperations() {
+      const res = await getRecentOperations({ limit: 10 })
+      if (res.code === 200) {
+        this.recentOperations = res.data.operations || []
+      }
+    },
+    
+    // 渲染登录趋势图
+    renderLoginTrendChart() {
+      const option = {
+        tooltip: {
+          trigger: 'axis'
+        },
+        legend: {
+          data: ['成功登录', '失败登录']
+        },
+        grid: {
+          left: '3%',
+          right: '4%',
+          bottom: '3%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: this.loginTrendData.xAxis
+        },
+        yAxis: {
+          type: 'value'
+        },
+        series: [
+          {
+            name: '成功登录',
+            type: 'line',
+            smooth: true,
+            data: this.loginTrendData.series[0]?.data || [],
+            itemStyle: {
+              color: '#67C23A'
+            },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(103, 194, 58, 0.3)' },
+                { offset: 1, color: 'rgba(103, 194, 58, 0.05)' }
+              ])
+            }
+          },
+          {
+            name: '失败登录',
+            type: 'line',
+            smooth: true,
+            data: this.loginTrendData.series[1]?.data || [],
+            itemStyle: {
+              color: '#F56C6C'
+            },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(245, 108, 108, 0.3)' },
+                { offset: 1, color: 'rgba(245, 108, 108, 0.05)' }
+              ])
+            }
+          }
+        ]
+      }
+      this.loginTrendChart.setOption(option)
+    },
+    
+    // 渲染地理分布图
+    renderGeoChart() {
+      const option = {
+        tooltip: {
+          trigger: 'item',
+          formatter: '{b}: {c} 次'
+        },
+        visualMap: {
+          min: 0,
+          max: Math.max(...this.geoData.provinceData.map(item => item.value)) || 100,
+          text: ['高', '低'],
+          realtime: false,
+          calculable: true,
+          inRange: {
+            color: ['#e0f3f8', '#91bfdb', '#4575b4', '#313695']
+          }
+        },
+        series: [
+          {
+            name: '登录次数',
+            type: 'map',
+            map: 'china',
+            roam: true,
+            itemStyle: {
+              normal: {
+                label: { show: true },
+                borderColor: '#fff'
+              },
+              emphasis: {
+                label: { show: true },
+                areaColor: '#f4e925'
+              }
+            },
+            data: this.geoData.provinceData
+          }
+        ]
+      }
+      this.geoChart.setOption(option)
+    },
+    
+    // 时间范围变化
+    handleTimeRangeChange() {
+      this.loadData()
+    },
+    
+    // 刷新数据
+    refreshData() {
+      this.loadData()
+      this.$message.success('数据已刷新')
+    },
+    
+    // 窗口大小变化
+    handleResize() {
+      this.loginTrendChart?.resize()
+      this.geoChart?.resize()
+    },
+    
+    // 获取对比样式类
+    getCompareClass(value) {
+      if (!value || value === '-') return ''
+      return value.startsWith('+') ? 'compare-up' : 'compare-down'
+    },
+    
+    // 获取对比图标
+    getCompareIcon(value) {
+      if (!value || value === '-') return ''
+      return value.startsWith('+') ? 'el-icon-top' : 'el-icon-bottom'
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.analytics-dashboard {
+  padding: 20px;
+  
+  .filter-card {
+    margin-bottom: 20px;
+  }
+  
+  .stat-cards {
+    margin-bottom: 20px;
+  }
+  
+  .stat-card {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s;
+    
+    &:hover {
+      transform: translateY(-5px);
+    }
+    
+    .stat-icon {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      
+      i {
+        font-size: 36px;
+        color: #fff;
+      }
+    }
+    
+    .stat-content {
+      padding: 10px 0;
+      
+      .stat-title {
+        font-size: 14px;
+        color: #909399;
+        margin-bottom: 10px;
+      }
+      
+      .stat-value {
+        font-size: 28px;
+        font-weight: bold;
+        color: #303133;
+        margin-bottom: 5px;
+      }
+      
+      .stat-compare {
+        font-size: 12px;
+        
+        &.compare-up {
+          color: #67C23A;
+        }
+        
+        &.compare-down {
+          color: #F56C6C;
+        }
+        
+        i {
+          margin-right: 2px;
+        }
+      }
+    }
+  }
+  
+  .chart-row {
+    margin-bottom: 20px;
+  }
+  
+  .operation-list {
+    max-height: 320px;
+    overflow-y: auto;
+    
+    .operation-item {
+      .operation-user {
+        font-weight: bold;
+        color: #303133;
+        margin-bottom: 5px;
+      }
+      
+      .operation-detail {
+        font-size: 13px;
+        color: #606266;
+        margin-bottom: 3px;
+      }
+      
+      .operation-time-cost {
+        font-size: 12px;
+        color: #909399;
+      }
+    }
+  }
+}
+</style>
