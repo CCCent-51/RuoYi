@@ -6,6 +6,7 @@
  * 2. 确保已经导入 Layout 组件
  * 3. 使用懒加载方式导入页面组件
  */
+import Layout from '@/layout'
 
 export const analyticsRoutes = {
   path: '/analytics',

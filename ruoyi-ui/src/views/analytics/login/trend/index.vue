@@ -152,7 +152,7 @@ export default {
     }
     window.removeEventListener('resize', this.handleResize)
   },
-  methods() {
+  methods: {
     // 初始化图表
     initCharts() {
       this.trendChart = echarts.init(this.$refs.trendChart)

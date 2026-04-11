@@ -90,7 +90,13 @@
           <div slot="header">
             <span>登录趋势</span>
           </div>
-          <div ref="loginTrendChart" style="height: 350px"></div>
+          <div
+            ref="loginTrendChart"
+            v-loading="chartLoading.trend"
+            element-loading-text="正在加载趋势数据..."
+            element-loading-spinner="el-icon-loading"
+            style="height: 350px"
+          ></div>
         </el-card>
       </el-col>
 
@@ -100,8 +106,13 @@
           <div slot="header">
             <span>实时操作</span>
           </div>
-          <div class="operation-list">
-            <el-timeline>
+          <div
+            v-loading="chartLoading.operations"
+            element-loading-text="正在加载操作记录..."
+            element-loading-spinner="el-icon-loading"
+            class="operation-list"
+          >
+            <el-timeline v-if="recentOperations.length > 0">
               <el-timeline-item
                 v-for="(item, index) in recentOperations"
                 :key="index"
@@ -118,6 +129,7 @@
                 </div>
               </el-timeline-item>
             </el-timeline>
+            <el-empty v-else description="暂无操作记录" />
           </div>
         </el-card>
       </el-col>
@@ -130,7 +142,13 @@
           <div slot="header">
             <span>登录地理分布</span>
           </div>
-          <div ref="geoChart" style="height: 450px"></div>
+          <div
+            ref="geoChart"
+            v-loading="chartLoading.geo"
+            element-loading-text="正在加载地理数据..."
+            element-loading-spinner="el-icon-loading"
+            style="height: 450px"
+          ></div>
         </el-card>
       </el-col>
     </el-row>
@@ -148,6 +166,11 @@ export default {
     return {
       timeRange: 'today',
       loading: false,
+      chartLoading: {
+        trend: false,
+        geo: false,
+        operations: false
+      },
       overview: {
         loginStats: {
           totalLogins: 0,
@@ -189,12 +212,16 @@ export default {
     if (this.timer) {
       clearInterval(this.timer)
     }
+    if (this.resizeTimer) {
+      clearTimeout(this.resizeTimer)
+    }
     if (this.loginTrendChart) {
       this.loginTrendChart.dispose()
     }
     if (this.geoChart) {
       this.geoChart.dispose()
     }
+    window.removeEventListener('resize', this.handleResize)
   },
   methods: {
     // 初始化图表
@@ -219,42 +246,70 @@ export default {
           this.loadGeoDistribution(),
           this.loadRecentOperations()
         ])
+      } catch (error) {
+        console.error('加载数据失败:', error)
+        this.$message.error('数据加载失败，请检查后端服务是否启动')
       } finally {
         this.loading = false
       }
     },
-    
+
     // 加载概览统计
     async loadOverview() {
-      const res = await getOverview({ timeRange: this.timeRange })
-      if (res.code === 200) {
-        this.overview = res.data
+      try {
+        const res = await getOverview({ timeRange: this.timeRange })
+        if (res.code === 200) {
+          this.overview = res.data
+        }
+      } catch (error) {
+        console.warn('获取概览数据失败')
       }
     },
-    
+
     // 加载登录趋势
     async loadLoginTrend() {
-      const res = await getLoginTrend({ timeRange: this.timeRange, granularity: 'day' })
-      if (res.code === 200) {
-        this.loginTrendData = res.data
-        this.renderLoginTrendChart()
+      this.chartLoading.trend = true
+      try {
+        const res = await getLoginTrend({ timeRange: this.timeRange, granularity: 'day' })
+        if (res.code === 200) {
+          this.loginTrendData = res.data
+          this.renderLoginTrendChart()
+        }
+      } catch (error) {
+        console.warn('获取登录趋势数据失败')
+      } finally {
+        this.chartLoading.trend = false
       }
     },
-    
+
     // 加载地理分布
     async loadGeoDistribution() {
-      const res = await getGeoDistribution({ timeRange: this.timeRange })
-      if (res.code === 200) {
-        this.geoData = res.data
-        this.renderGeoChart()
+      this.chartLoading.geo = true
+      try {
+        const res = await getGeoDistribution({ timeRange: this.timeRange })
+        if (res.code === 200) {
+          this.geoData = res.data
+          this.renderGeoChart()
+        }
+      } catch (error) {
+        console.warn('获取地理分布数据失败')
+      } finally {
+        this.chartLoading.geo = false
       }
     },
-    
+
     // 加载实时操作
     async loadRecentOperations() {
-      const res = await getRecentOperations({ limit: 10 })
-      if (res.code === 200) {
-        this.recentOperations = res.data.operations || []
+      this.chartLoading.operations = true
+      try {
+        const res = await getRecentOperations({ limit: 10 })
+        if (res.code === 200) {
+          this.recentOperations = res.data.operations || []
+        }
+      } catch (error) {
+        console.warn('获取实时操作数据失败')
+      } finally {
+        this.chartLoading.operations = false
       }
     },
     
@@ -368,10 +423,15 @@ export default {
       this.$message.success('数据已刷新')
     },
     
-    // 窗口大小变化
+    // 窗口大小变化（添加防抖处理）
     handleResize() {
-      this.loginTrendChart?.resize()
-      this.geoChart?.resize()
+      if (this.resizeTimer) {
+        clearTimeout(this.resizeTimer)
+      }
+      this.resizeTimer = setTimeout(() => {
+        this.loginTrendChart?.resize()
+        this.geoChart?.resize()
+      }, 100)
     },
     
     // 获取对比样式类
