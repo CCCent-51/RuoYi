@@ -2,7 +2,7 @@
 
 ## 📋 基本信息
 
-**基础路径：** `/api/analytics`  
+**基础路径：** `/analytics`  
 **版本：** v1.0  
 **响应格式：** JSON  
 
@@ -47,9 +47,12 @@
 
 **接口地址：** `GET /dashboard/overview`
 
+**请求参数：**
+- `timeRange`: 时间范围（可选，默认 `today`）
+
 **请求示例：**
 ```http
-GET /api/analytics/dashboard/overview?timeRange=today
+GET /analytics/dashboard/overview?timeRange=today
 ```
 
 **响应示例：**
@@ -84,7 +87,7 @@ GET /api/analytics/dashboard/overview?timeRange=today
 **接口地址：** `GET /dashboard/login-trend`
 
 **请求参数：**
-- `timeRange`: 时间范围（可选）
+- `timeRange`: 时间范围（可选，默认 `week`）
 - `granularity`: 时间粒度（可选）
 
 **响应示例：**
@@ -106,6 +109,9 @@ GET /api/analytics/dashboard/overview?timeRange=today
 ### 1.3 地理分布
 
 **接口地址：** `GET /dashboard/geo-distribution`
+
+**请求参数：**
+- `timeRange`: 时间范围（可选，默认 `week`）
 
 **响应示例：**
 ```json
@@ -157,9 +163,9 @@ GET /api/analytics/dashboard/overview?timeRange=today
 **接口地址：** `GET /login/trend`
 
 **请求参数：**
-- `startDate`: 开始日期
-- `endDate`: 结束日期
-- `granularity`: 时间粒度
+- `startDate`: 开始日期（可选）
+- `endDate`: 结束日期（可选）
+- `granularity`: 时间粒度（可选，默认 `day`）
 
 **响应示例：**
 ```json
@@ -190,7 +196,7 @@ GET /api/analytics/dashboard/overview?timeRange=today
 **接口地址：** `GET /login/heatmap`
 
 **请求参数：**
-- `timeRange`: week/month
+- `timeRange`: week/month（可选，默认 `week`）
 
 **响应示例：**
 ```json
@@ -218,8 +224,8 @@ GET /api/analytics/dashboard/overview?timeRange=today
 **接口地址：** `GET /login/top-users`
 
 **请求参数：**
-- `timeRange`: 时间范围
-- `limit`: 返回条数，默认 10
+- `timeRange`: 时间范围（可选，默认 `week`）
+- `limit`: 返回条数（可选，默认 10）
 
 **响应示例：**
 ```json
@@ -246,6 +252,9 @@ GET /api/analytics/dashboard/overview?timeRange=today
 ### 3.1 地理分布详细
 
 **接口地址：** `GET /login/geo-distribution`
+
+**请求参数：**
+- `timeRange`: 时间范围（可选，默认 `week`）
 
 **响应示例：**
 ```json
@@ -279,6 +288,9 @@ GET /api/analytics/dashboard/overview?timeRange=today
 ### 3.2 异地登录检测
 
 **接口地址：** `GET /login/abnormal-location`
+
+**请求参数：**
+- `timeRange`: 时间范围（可选，默认 `week`）
 
 **响应示例：**
 ```json
@@ -314,7 +326,7 @@ GET /api/analytics/dashboard/overview?timeRange=today
 **接口地址：** `GET /login/device-stats`
 
 **请求参数：**
-- `timeRange`: 时间范围
+- `timeRange`: 时间范围（可选，默认 `month`）
 
 **响应示例：**
 ```json
@@ -355,8 +367,8 @@ GET /api/analytics/dashboard/overview?timeRange=today
 **接口地址：** `GET /login/security-alerts`
 
 **请求参数：**
-- `timeRange`: 时间范围
-- `alertType`: bruteForce/abnormalTime/all
+- `timeRange`: 时间范围（可选，默认 `week`）
+- `alertType`: bruteForce/abnormalTime/all（可选，默认 `all`）
 
 **响应示例：**
 ```json
@@ -401,6 +413,9 @@ GET /api/analytics/dashboard/overview?timeRange=today
 ### 5.2 失败登录分析
 
 **接口地址：** `GET /login/failure-analysis`
+
+**请求参数：**
+- `timeRange`: 时间范围（可选，默认 `week`）
 
 **响应示例：**
 ```json
@@ -662,7 +677,7 @@ ALTER TABLE sys_logininfor ADD INDEX idx_status_time (status, login_time);
 
 **请求：**
 ```http
-GET /api/analytics/dashboard/overview?timeRange=today
+GET /analytics/dashboard/overview?timeRange=today
 ```
 
 **预期响应：**
@@ -679,7 +694,7 @@ GET /api/analytics/dashboard/overview?timeRange=today
 
 **请求：**
 ```http
-GET /api/analytics/login/trend?startDate=1970-01-01&endDate=1970-01-02
+GET /analytics/login/trend?startDate=1970-01-01&endDate=1970-01-02
 ```
 
 **预期响应：**
