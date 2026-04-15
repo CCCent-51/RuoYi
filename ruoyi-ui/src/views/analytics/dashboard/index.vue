@@ -171,6 +171,11 @@ export default {
         geo: false,
         operations: false
       },
+      chartError: {
+        trend: false,
+        geo: false,
+        operations: false
+      },
       overview: {
         loginStats: {
           totalLogins: 0,
@@ -259,10 +264,32 @@ export default {
       try {
         const res = await getOverview({ timeRange: this.timeRange })
         if (res.code === 200) {
-          this.overview = res.data
+          const loginStats = res.data?.loginStats || {}
+          const operationStats = res.data?.operationStats || {}
+
+          // 合并：保留默认结构，避免 compareLastPeriod 丢失导致模板报错
+          this.overview.loginStats = {
+            ...this.overview.loginStats,
+            ...loginStats,
+            compareLastPeriod: {
+              ...(this.overview.loginStats.compareLastPeriod || {}),
+              ...(loginStats.compareLastPeriod || {})
+            }
+          }
+
+          this.overview.operationStats = {
+            ...this.overview.operationStats,
+            ...operationStats,
+            compareLastPeriod: {
+              ...(this.overview.operationStats.compareLastPeriod || {}),
+              ...(operationStats.compareLastPeriod || {})
+            }
+          }
+
+          console.log('[Debug] this.overview updated:', this.overview)
         }
       } catch (error) {
-        console.warn('获取概览数据失败')
+        console.warn('获取概览数据失败', error)
       }
     },
 
