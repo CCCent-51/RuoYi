@@ -315,8 +315,35 @@ export default {
       try {
         const res = await getGeoDistribution({ timeRange: this.timeRange })
         if (res.code === 200) {
-          this.geoData = res.data
+          const provinceData = Array.isArray(res.data?.provinceData) ? res.data.provinceData : []
+
+          const normalizeRegionName = (name) => {
+            const s = (name ?? '').trim()
+            // 常见后缀清理
+            return s
+              .replace(/特别行政区$/, '')
+              .replace(/壮族自治区$|回族自治区$|维吾尔自治区$/, '')
+              .replace(/自治区$/, '')
+              .replace(/省$/, '')
+              .replace(/市$/, '')
+          }
+
+          const normalized = provinceData.map(item => {
+            const raw = item?.value
+            const n = typeof raw === 'string'
+              ? Number(raw.replace(/,/g, '').replace(/[^\d.-]/g, ''))
+              : Number(raw)
+
+            return {
+              name: normalizeRegionName(item?.name),
+              value: Number.isFinite(n) ? n : 0
+            }
+          })
+
+          this.geoData = { ...res.data, provinceData: normalized }
           this.renderGeoChart()
+
+          console.log('[Debug] geo provinceData(normalized):', normalized)
         }
       } catch (error) {
         console.warn('获取地理分布数据失败')
@@ -401,10 +428,19 @@ export default {
     
     // 渲染地理分布图
     renderGeoChart() {
+      const values = (this.geoData?.provinceData || [])
+        .map(i => Number(i?.value))
+        .filter(v => Number.isFinite(v))
+      const maxValue = values.length ? Math.max(...values) : 100
       const option = {
         tooltip: {
           trigger: 'item',
-          formatter: '{b}: {c} 次'
+          // 没数据时显示 0，避免 NaN
+          formatter: (params) => {
+            const v = Array.isArray(params.value) ? params.value[2] : params.value
+            const num = Number(v)
+            return `${params.name}: ${Number.isFinite(num) ? num : 0} 次`
+          }
         },
         visualMap: {
           min: 0,

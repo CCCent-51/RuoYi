@@ -157,6 +157,7 @@
 <script>
 import { getGeoDistributionDetail, getAbnormalLocation } from '@/api/analytics/login'
 import * as echarts from 'echarts'
+import chinaJson from '@/assets/map/china.json'
 
 export default {
   name: 'LoginGeo',
@@ -184,6 +185,9 @@ export default {
   methods: {
     // 初始化地图
     initChart() {
+      // 注册中国地图
+      echarts.registerMap('china', chinaJson)
+
       this.mapChart = echarts.init(this.$refs.mapChart)
       window.addEventListener('resize', this.handleResize)
     },
@@ -205,9 +209,36 @@ export default {
     async loadGeoData() {
       const res = await getGeoDistributionDetail({ timeRange: this.timeRange })
       if (res.code === 200) {
-        this.mapData = res.data.mapData
+        const mapData = res.data.mapData || {}
+
+        const normalizeRegionName = (name) => {
+          const s = (name ?? '').trim()
+          return s
+            .replace(/特别行政区$/, '')
+            .replace(/壮族自治区$|回族自治区$|维吾尔自治区$/, '')
+            .replace(/自治区$/, '')
+            .replace(/省$/, '')
+            .replace(/市$/, '')
+        }
+
+        const provinceData = Array.isArray(mapData.provinceData) ? mapData.provinceData : []
+        const normalizedProvinceData = provinceData.map(item => {
+          const raw = item?.value
+          const n = typeof raw === 'string'
+            ? Number(raw.replace(/,/g, '').replace(/[^\d.-]/g, ''))
+            : Number(raw)
+
+          return {
+            name: normalizeRegionName(item?.name),
+            value: Number.isFinite(n) ? n : 0
+          }
+        })
+
+        this.mapData = { ...mapData, provinceData: normalizedProvinceData }
         this.cityTop10 = res.data.cityTop10 || []
         this.summary = res.data.summary || {}
+
+        console.log('[Debug] login-geo provinceData(normalized):', normalizedProvinceData)
         this.renderMap()
       }
     },
@@ -222,10 +253,22 @@ export default {
     
     // 渲染地图
     renderMap() {
+      // 若图表尚未初始化，直接返回
+      if (!this.mapChart) return
+      
+      const values = (this.mapData?.provinceData || [])
+        .map(i => Number(i?.value))
+        .filter(v => Number.isFinite(v))
+      const maxValue = values.length ? Math.max(...values) : 100
       const option = {
         tooltip: {
           trigger: 'item',
-          formatter: '{b}<br/>登录次数: {c}'
+          // 没有数据时显示 0
+          formatter: (params) => {
+            const v = Array.isArray(params.value) ? params.value[2] : params.value
+            const num = Number(v)
+            return `${params.name}<br/>登录次数: ${Number.isFinite(num) ? num : 0}`
+          }
         },
         visualMap: {
           min: 0,
