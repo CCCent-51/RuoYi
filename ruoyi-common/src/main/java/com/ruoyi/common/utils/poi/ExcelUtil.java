@@ -1271,7 +1271,22 @@ public class ExcelUtil<T>
                 if (StringUtils.isNotEmpty(dateFormat) && StringUtils.isNotNull(value))
                 {
                     cell.setCellStyle(createCellStyle(cell.getCellStyle(), dateFormat));
-                    cell.setCellValue(parseDateToStr(dateFormat, value));
+                    if (value instanceof Date)
+                    {
+                        cell.setCellValue((Date) value);
+                    }
+                    else if (value instanceof LocalDateTime)
+                    {
+                        cell.setCellValue((LocalDateTime) value);
+                    }
+                    else if (value instanceof LocalDate)
+                    {
+                        cell.setCellValue((LocalDate) value);
+                    }
+                    else
+                    {
+                       cell.setCellValue(value.toString());
+                    }
                 }
                 else if (StringUtils.isNotEmpty(readConverterExp) && StringUtils.isNotNull(value))
                 {
