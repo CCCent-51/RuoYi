@@ -312,8 +312,8 @@ export default {
       
       // 转换数据格式 [day, hour, value]
       const data = this.heatmapData.map(item => [
+        item.hour,        
         item.day - 1, // day: 1-7 转为 0-6
-        item.hour,
         item.value || 0
       ])
       
@@ -324,7 +324,10 @@ export default {
         tooltip: {
           position: 'top',
           formatter: params => {
-            return `${days[params.data[0]]} ${hours[params.data[1]]}<br/>登录次数: ${params.data[2]}`
+            const h = params.data?.[0]
+            const d = params.data?.[1]
+            const v = params.data?.[2] ?? 0
+            return `${days[d] || '-'} ${hours[h] || '-'}<br/>登录次数: ${v}`
           }
         },
         grid: {
