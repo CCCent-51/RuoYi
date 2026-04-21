@@ -11,7 +11,7 @@
             <el-radio-button label="month">按月</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        
+
         <el-form-item label="时间范围">
           <el-date-picker
             v-model="dateRange"
@@ -23,7 +23,7 @@
             @change="loadData"
           />
         </el-form-item>
-        
+
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="loadData">查询</el-button>
           <el-button icon="el-icon-refresh" @click="resetQuery">重置</el-button>
@@ -44,7 +44,7 @@
       <el-col :span="6">
         <el-card shadow="hover">
           <div class="stat-item">
-            <div class="stat-label">日均登录</div>
+            <div class="stat-label">平均登录</div>
             <div class="stat-value">{{ summary.avgDailyLogins || 0 }}</div>
           </div>
         </el-card>
@@ -52,7 +52,7 @@
       <el-col :span="6">
         <el-card shadow="hover">
           <div class="stat-item">
-            <div class="stat-label">峰值日期</div>
+            <div class="stat-label">峰值时间</div>
             <div class="stat-value text-small">{{ summary.peakDay || '-' }}</div>
           </div>
         </el-card>
@@ -159,7 +159,7 @@ export default {
       this.heatmapChart = echarts.init(this.$refs.heatmapChart)
       window.addEventListener('resize', this.handleResize)
     },
-    
+
     // 初始化日期范围（默认最近7天）
     initDateRange() {
       const end = new Date()
@@ -170,7 +170,7 @@ export default {
         this.formatDate(end)
       ]
     },
-    
+
     // 加载所有数据
     async loadData() {
       this.loading = true
@@ -184,7 +184,7 @@ export default {
         this.loading = false
       }
     },
-    
+
     // 加载趋势数据
     async loadTrendData() {
       const params = {
@@ -199,7 +199,7 @@ export default {
         this.renderTrendChart()
       }
     },
-    
+
     // 加载热力图数据
     async loadHeatmapData() {
       const res = await getLoginHeatmap({ timeRange: 'week' })
@@ -208,7 +208,7 @@ export default {
         this.renderHeatmapChart()
       }
     },
-    
+
     // 加载Top用户
     async loadTopUsers() {
       const res = await getTopUsers({ timeRange: 'week', limit: 10 })
@@ -216,7 +216,7 @@ export default {
         this.topUsers = res.data.topUsers || []
       }
     },
-    
+
     // 渲染趋势图
     renderTrendChart() {
       const option = {
@@ -304,22 +304,22 @@ export default {
       }
       this.trendChart.setOption(option)
     },
-    
+
     // 渲染热力图
     renderHeatmapChart() {
       const hours = Array.from({ length: 24 }, (_, i) => i + '时')
       const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-      
+
       // 转换数据格式 [day, hour, value]
       const data = this.heatmapData.map(item => [
         item.hour,        
         item.day - 1, // day: 1-7 转为 0-6
         item.value || 0
       ])
-      
+
       // 计算最大值用于颜色映射
       const maxValue = Math.max(...data.map(item => item[2]))
-      
+
       const option = {
         tooltip: {
           position: 'top',
@@ -378,20 +378,20 @@ export default {
       }
       this.heatmapChart.setOption(option)
     },
-    
+
     // 重置查询
     resetQuery() {
       this.granularity = 'day'
       this.initDateRange()
       this.loadData()
     },
-    
+
     // 窗口大小变化
     handleResize() {
       this.trendChart?.resize()
       this.heatmapChart?.resize()
     },
-    
+
     // 格式化日期
     formatDate(date) {
       const year = date.getFullYear()
@@ -406,36 +406,36 @@ export default {
 <style lang="scss" scoped>
 .login-trend-container {
   padding: 20px;
-  
+
   .filter-card {
     margin-bottom: 20px;
   }
-  
+
   .summary-row {
     margin-bottom: 20px;
-    
+
     .stat-item {
       text-align: center;
       padding: 10px 0;
-      
+
       .stat-label {
         font-size: 14px;
         color: #909399;
         margin-bottom: 10px;
       }
-      
+
       .stat-value {
         font-size: 24px;
         font-weight: bold;
         color: #303133;
-        
+
         &.text-small {
           font-size: 16px;
         }
       }
     }
   }
-  
+
   .header-tip {
     font-size: 12px;
     color: #909399;
