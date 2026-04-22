@@ -50,6 +50,32 @@ public class RedisCache
     }
 
     /**
+     * 缓存基本的对象, 原子操作, 当值不存在时set
+     *
+     * @param key      缓存的键值
+     * @param value    缓存的值
+     * @return true=设置成功；false=设置失败
+     */
+    public <T> Boolean setObjectIfAbsent(final String key, final T value)
+    {
+        return redisTemplate.opsForValue().setIfAbsent(key, value);
+    }
+
+    /**
+     * 缓存基本的对象, 原子操作, 当值不存在时set
+     *
+     * @param key      缓存的键值
+     * @param value    缓存的值
+     * @param timeout  时间
+     * @param timeUnit 时间颗粒度
+     * @return true=设置成功；false=设置失败
+     */
+    public <T> Boolean setObjectIfAbsent(final String key, final T value, final Integer timeout, final TimeUnit timeUnit)
+    {
+        return redisTemplate.opsForValue().setIfAbsent(key, value, timeout, timeUnit);
+    }
+
+    /**
      * 设置有效时间
      *
      * @param key Redis键
