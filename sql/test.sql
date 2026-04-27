@@ -9,7 +9,7 @@ SELECT
     -- 随机用户
     ELT(FLOOR(1 + RAND() * 7), 'admin', 'ry', 'manager', 'guest', 'dev_team', 'sale_01', 'audit_user') as user_name,
 
-    -- 随机 IP 与 城市对应关系 (确保地图好看)
+    -- 随机 IP 与 城市对应关系
     CASE t.rand_loc
         WHEN 1 THEN '220.181.108.2'   -- 北京
         WHEN 2 THEN '114.221.145.2'   -- 江苏 南京
@@ -36,16 +36,16 @@ SELECT
         ELSE '美国'
     END as login_location,
 
-    -- 随机浏览器 (匹配你的环形图)
+    -- 随机浏览器
     ELT(FLOOR(1 + RAND() * 6), 'Chrome 120', 'Firefox 115', 'Edge 118', 'Safari 17', 'Mobile Chrome', 'WeChat') as browser,
 
-    -- 随机操作系统 (匹配你的环形图)
+    -- 随机操作系统
     ELT(FLOOR(1 + RAND() * 6), 'Windows 11', 'Windows 10', 'Mac OS X 14', 'Linux', 'Android 14', 'iOS 17') as os,
 
     -- 成功率控制在 88% 左右
     IF(RAND() > 0.12, '0', '1') as status,
 
-    -- 随机失败原因 (填充饼图)
+    -- 随机失败原因
     IF(RAND() > 0.12, '登录成功', ELT(FLOOR(1 + RAND() * 3), '密码错误', '用户不存在', '账户已锁定')) as msg,
 
     -- 随机时间：过去 30 天，且让 9:00-18:00 的概率更高
@@ -59,7 +59,7 @@ FROM (
          (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4) c
 ) t;
 
--- 3. 补充：特定的“暴力破解”攻击（为了让你的安全预警面板有红色数据）
+-- 3. 补充：特定的“暴力破解”攻击
 INSERT INTO `sys_logininfor` (`user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`, `login_time`) VALUES
 ('admin', '222.186.30.55', '江苏省 南京市', 'Chrome 120', 'Windows 10', '1', '密码错误', NOW()),
 ('admin', '222.186.30.55', '江苏省 南京市', 'Chrome 120', 'Windows 10', '1', '密码错误', DATE_SUB(NOW(), INTERVAL 1 MINUTE)),
@@ -86,3 +86,6 @@ SELECT
     IF(RAND() > 0.9, FLOOR(1000 + RAND() * 3000), FLOOR(20 + RAND() * 300))
 FROM (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a,
      (SELECT 0 i UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b;
+
+UPDATE sys_logininfor SET status = '0' WHERE msg = '登录成功';
+UPDATE sys_logininfor SET status = '1' WHERE msg != '登录成功';
