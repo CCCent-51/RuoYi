@@ -342,7 +342,15 @@ const daterange${AttrName} = ref([])
 #end
 
 const data = reactive({
-  form: {} as ${ClassName},
+  form: {
+#foreach ($column in $columns)
+#if($column.htmlType == "checkbox")
+    $column.javaField: []#if($foreach.count != $columns.size()),#end
+#else
+    $column.javaField: null#if($foreach.count != $columns.size()),#end
+#end
+#end    
+  } as ${ClassName},
   queryParams: {
     #foreach ($column in $columns)
 #if($column.query)
