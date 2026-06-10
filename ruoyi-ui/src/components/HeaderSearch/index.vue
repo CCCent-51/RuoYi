@@ -27,8 +27,8 @@
         找到 <strong>{{ options.length }}</strong> 个结果
       </div>
 
-      <el-scrollbar wrap-class="right-scrollbar-wrapper">
-        <div class="result-wrap">
+      <el-scrollbar wrap-class="right-scrollbar-wrapper" ref="scrollbarRef">
+        <div class="result-wrap" :style="{ height: scrollbarHeight * scrollbarItemLength + 'px' }">
           <template v-if="options.length > 0">
             <div
               class="search-item"
@@ -36,8 +36,8 @@
               :key="item.path"
               :class="{ 'is-active': index === activeIndex }"
               :style="activeStyle(index)"
-              @mouseenter="activeIndex = index"
-              @mouseleave="activeIndex = -1"
+              @mouseenter="mouseenter(index)"
+              @mouseleave="mouseIn = false"
             >
               <div class="left">
                 <svg-icon class="menu-icon" :icon-class="item.icon" />
@@ -62,6 +62,13 @@
       <div class="search-footer">
         <span class="shortcut-item">
           <kbd>↑</kbd><kbd>↓</kbd> 切换
+          <el-tooltip placement="top">
+            <template slot="content">
+              <div>键盘按键生效条件：光标位于输入框内</div>
+              <div>上下键切换生效额外条件：鼠标指针位于滚动区域外</div>
+            </template>
+            <i class="el-icon-question"></i>
+          </el-tooltip>
         </span>
         <span class="shortcut-item">
           <kbd>↵</kbd> 选择
@@ -87,7 +94,10 @@ export default {
       options: [],
       searchPool: [],
       activeIndex: -1,
+      scrollbarHeight: 50,
+      scrollbarItemLength: 6,
       show: false,
+      mouseIn: false,
       fuse: undefined
     }
   },
@@ -124,6 +134,7 @@ export default {
     },
     close() {
       this.$refs.headerSearchSelectRef && this.$refs.headerSearchSelectRef.blur()
+      this.$refs.scrollbarRef.wrap.scrollTop = 0
       this.search = ''
       this.options = this.searchPool
       this.show = false
@@ -211,17 +222,38 @@ export default {
       }
     },
     activeStyle(index) {
-      if (index !== this.activeIndex) return {}
+      if (index !== this.activeIndex) return {
+        'height': this.scrollbarHeight + 'px'
+      }
       return {
+        'height': this.scrollbarHeight + 'px',
         'background-color': this.theme,
         'color': '#fff'
       }
     },
+    mouseenter(index) {
+      this.activeIndex = index
+      this.mouseIn = true
+    },
     navigateResult(direction) {
+      // 触发 mouseenter 事件后，在触发 mouseleave 事件前，鼠标光标位于滚动区域内，不响应键盘事件（因为 setScrollTop 使页面滚动后会触发 mouseenter 事件）
+      if (this.mouseIn) {
+        return
+      }
+      if (this.options.length > this.scrollbarItemLength) {
+        var firstItemIndex = Math.round(this.$refs.scrollbarRef.wrap.scrollTop / this.scrollbarHeight)
+        var lastItemIndex = firstItemIndex + (this.scrollbarItemLength - 1)
+      }
       if (direction === 'up') {
         this.activeIndex = this.activeIndex <= 0 ? this.options.length - 1 : this.activeIndex - 1
+        if (firstItemIndex >= 0 && (firstItemIndex > this.activeIndex || this.activeIndex === (this.options.length - 1))) {
+          this.$refs.scrollbarRef.wrap.scrollTop = this.scrollbarHeight * (this.options.length - this.activeIndex < this.scrollbarItemLength ? (this.options.length - this.scrollbarItemLength) : this.activeIndex)
+        }
       } else if (direction === 'down') {
         this.activeIndex = this.activeIndex >= this.options.length - 1 ? 0 : this.activeIndex + 1
+        if (lastItemIndex && (lastItemIndex < this.activeIndex || this.activeIndex === 0)) {
+          this.$refs.scrollbarRef.wrap.scrollTop = this.scrollbarHeight * (this.activeIndex > (this.scrollbarItemLength - 1) ? (this.activeIndex - (this.scrollbarItemLength - 1)) : 0)
+        }
       }
     },
     selectActiveResult() {
@@ -280,12 +312,10 @@ export default {
 }
 
 .result-wrap {
-  height: 280px;
   margin: 4px 0;
 
   .search-item {
     display: flex;
-    height: 48px;
     align-items: center;
     padding-right: 10px;
     border-radius: 4px;
