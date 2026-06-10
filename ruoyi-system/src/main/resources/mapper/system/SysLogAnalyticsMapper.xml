@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysLogAnalyticsMapper">
+
+    <!-- 登录统计 -->
+    <select id="selectLoginStats" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalLogins,
+            COUNT(DISTINCT user_name) AS activeUsers,
+            SUM(CASE WHEN status = '0' THEN 1 ELSE 0 END) AS successCount,
+            SUM(CASE WHEN status = '1' THEN 1 ELSE 0 END) AS failedLogins,
+            ROUND(SUM(CASE WHEN status = '0' THEN 1 ELSE 0 END) * 100.0 / GREATEST(COUNT(*), 1), 2) AS successRate
+        FROM sys_logininfor
+        <where>
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 上一周期登录统计（用于环比） -->
+    <select id="selectLoginStatsForPeriod" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalLogins,
+            ROUND(SUM(CASE WHEN status = '0' THEN 1 ELSE 0 END) * 100.0 / GREATEST(COUNT(*), 1), 2) AS successRate
+        FROM sys_logininfor
+        <where>
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 操作统计 -->
+    <select id="selectOperationStats" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalOperations,
+            ROUND(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) * 100.0 / GREATEST(COUNT(*), 1), 2) AS successRate,
+            ROUND(AVG(cost_time), 0) AS avgResponseTime,
+            SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) AS abnormalCount
+        FROM sys_oper_log
+        <where>
+            <if test="startTime != null and startTime != ''">
+                AND oper_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND oper_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 登录趋势 -->
+    <select id="selectLoginTrend" resultType="java.util.HashMap">
+        SELECT
+            <choose>
+                <when test="granularity == 'hour'">
+                    DATE_FORMAT(login_time, '%H:00') AS date,
+                </when>
+                <when test="granularity == 'week'">
+                    DATE_FORMAT(DATE_SUB(login_time, INTERVAL (DAYOFWEEK(login_time) - 2) DAY), '%m-%d') AS date,
+                </when>
+                <when test="granularity == 'month'">
+                    DATE_FORMAT(login_time, '%Y-%m') AS date,
+                </when>
+                <otherwise>
+                    DATE_FORMAT(login_time, '%m-%d') AS date,
+                </otherwise>
+            </choose>
+            SUM(CASE WHEN status = '0' THEN 1 ELSE 0 END) AS successCount,
+            SUM(CASE WHEN status = '1' THEN 1 ELSE 0 END) AS failCount
+        FROM sys_logininfor
+        <where>
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY date
+        ORDER BY date
+    </select>
+
+    <!-- 地理分布（省份） -->
+    <select id="selectGeoDistribution" resultType="java.util.HashMap">
+        SELECT
+            SUBSTRING_INDEX(login_location, ' ', 1) AS name,
+            COUNT(*) AS value
+        FROM sys_logininfor
+        <where>
+            AND login_location != '' AND login_location IS NOT NULL
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY name
+        ORDER BY value DESC
+    </select>
+
+    <!-- 最近操作记录 -->
+    <select id="selectRecentOperations" resultType="java.util.HashMap">
+        SELECT
+            oper_name AS operName,
+            title,
+            CASE business_type
+                WHEN 0 THEN '其它'
+                WHEN 1 THEN '新增'
+                WHEN 2 THEN '修改'
+                WHEN 3 THEN '删除'
+                WHEN 4 THEN '授权'
+                WHEN 5 THEN '导出'
+                WHEN 6 THEN '导入'
+                WHEN 7 THEN '强退'
+                WHEN 8 THEN '生成代码'
+                WHEN 9 THEN '清空数据'
+                ELSE '其它'
+            END AS businessType,
+            CASE status
+                WHEN 0 THEN '成功'
+                WHEN 1 THEN '异常'
+                ELSE '未知'
+            END AS status,
+            DATE_FORMAT(oper_time, '%Y-%m-%d %H:%i:%s') AS operTime,
+            cost_time AS costTime
+        FROM sys_oper_log
+        ORDER BY oper_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 时段热力图 -->
+    <select id="selectLoginHeatmap" resultType="java.util.HashMap">
+        SELECT
+            DAYOFWEEK(login_time) AS day,
+            HOUR(login_time) AS hour,
+            COUNT(*) AS value
+        FROM sys_logininfor
+        <where>
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY day, hour
+        ORDER BY day, hour
+    </select>
+
+    <!-- Top活跃用户 -->
+    <select id="selectTopUsers" resultType="java.util.HashMap">
+        SELECT
+            t1.user_name AS userName,
+            COUNT(*) AS loginCount,
+            ROUND(SUM(CASE WHEN t1.status = '0' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS successRate,
+            MAX(t1.login_time) AS lastLoginTime,
+            (SELECT t2.login_location FROM sys_logininfor t2
+             WHERE t2.user_name = t1.user_name
+             ORDER BY t2.login_time DESC LIMIT 1) AS lastLoginLocation
+        FROM sys_logininfor t1
+        <where>
+            <if test="startTime != null and startTime != ''">
+                AND t1.login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND t1.login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY t1.user_name
+        ORDER BY loginCount DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 城市Top10 -->
+    <select id="selectCityTop10" resultType="java.util.HashMap">
+        SELECT
+            login_location AS city,
+            COUNT(*) AS count
+        FROM sys_logininfor
+        <where>
+            AND login_location != '' AND login_location IS NOT NULL
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY login_location
+        ORDER BY count DESC
+        LIMIT 10
+    </select>
+
+    <!-- 异地登录检测：同一用户在短时间内从不同地点登录 -->
+    <select id="selectAbnormalLocationLogins" resultType="java.util.HashMap">
+        SELECT
+            a.user_name AS userName,
+            a.login_location AS location1,
+            DATE_FORMAT(a.login_time, '%Y-%m-%d %H:%i:%s') AS time1,
+            b.login_location AS location2,
+            DATE_FORMAT(b.login_time, '%Y-%m-%d %H:%i:%s') AS time2,
+            CONCAT(
+                FLOOR(TIMESTAMPDIFF(MINUTE, a.login_time, b.login_time) / 60), '小时',
+                MOD(TIMESTAMPDIFF(MINUTE, a.login_time, b.login_time), 60), '分钟'
+            ) AS timeDiff,
+            CASE
+                WHEN TIMESTAMPDIFF(MINUTE, a.login_time, b.login_time) &lt;= 30 THEN 'high'
+                ELSE 'medium'
+            END AS riskLevel
+        FROM sys_logininfor a
+        INNER JOIN sys_logininfor b ON a.user_name = b.user_name
+            AND b.login_time > a.login_time
+            AND TIMESTAMPDIFF(HOUR, a.login_time, b.login_time) &lt;= 4
+            AND a.login_location != b.login_location
+            AND a.status = '0' AND b.status = '0'
+        <where>
+            AND a.login_location != '' AND b.login_location != ''
+            <if test="startTime != null and startTime != ''">
+                AND a.login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.login_time &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY b.login_time DESC
+        LIMIT 50
+    </select>
+
+    <!-- 浏览器统计 -->
+    <select id="selectBrowserStats" resultType="java.util.HashMap">
+        SELECT
+            browser AS name,
+            COUNT(*) AS value,
+            ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM sys_logininfor
+                WHERE browser != '' AND browser IS NOT NULL
+                <if test="startTime != null and startTime != ''">
+                    AND login_time &gt;= #{startTime}
+                </if>
+                <if test="endTime != null and endTime != ''">
+                    AND login_time &lt;= #{endTime}
+                </if>
+            ), 2) AS percentage
+        FROM sys_logininfor
+        <where>
+            AND browser != '' AND browser IS NOT NULL
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY browser
+        ORDER BY value DESC
+    </select>
+
+    <!-- 操作系统统计 -->
+    <select id="selectOsStats" resultType="java.util.HashMap">
+        SELECT
+            os AS name,
+            COUNT(*) AS value,
+            ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM sys_logininfor
+                WHERE os != '' AND os IS NOT NULL
+                <if test="startTime != null and startTime != ''">
+                    AND login_time &gt;= #{startTime}
+                </if>
+                <if test="endTime != null and endTime != ''">
+                    AND login_time &lt;= #{endTime}
+                </if>
+            ), 2) AS percentage
+        FROM sys_logininfor
+        <where>
+            AND os != '' AND os IS NOT NULL
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY os
+        ORDER BY value DESC
+    </select>
+
+    <!-- 浏览器与操作系统交叉分析 -->
+    <select id="selectBrowserOsCrossAnalysis" resultType="java.util.HashMap">
+        SELECT
+            browser,
+            os,
+            COUNT(*) AS count
+        FROM sys_logininfor
+        <where>
+            AND browser != '' AND browser IS NOT NULL
+            AND os != '' AND os IS NOT NULL
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY browser, os
+        ORDER BY count DESC
+        LIMIT 20
+    </select>
+
+    <!-- 暴力破解检测：短时间内同一IP多次失败 -->
+    <select id="selectBruteForceAlerts" resultType="java.util.HashMap">
+        SELECT
+            ipaddr,
+            user_name AS userName,
+            COUNT(*) AS failedCount,
+            DATE_FORMAT(MIN(login_time), '%Y-%m-%d %H:%i:%s') AS firstAttempt,
+            DATE_FORMAT(MAX(login_time), '%Y-%m-%d %H:%i:%s') AS lastAttempt,
+            MAX(login_location) AS location,
+            CASE
+                WHEN COUNT(*) >= 10 THEN 'high'
+                WHEN COUNT(*) >= 7 THEN 'medium'
+                ELSE 'low'
+            END AS level
+        FROM sys_logininfor
+        <where>
+            AND status = '1'
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY ipaddr, user_name
+        HAVING COUNT(*) >= 5
+            AND TIMESTAMPDIFF(MINUTE, MIN(login_time), MAX(login_time)) &lt;= 5
+        ORDER BY failedCount DESC
+    </select>
+
+    <!-- 异常时段登录（23:00-05:00） -->
+    <select id="selectAbnormalTimeAlerts" resultType="java.util.HashMap">
+        SELECT
+            user_name AS userName,
+            DATE_FORMAT(login_time, '%Y-%m-%d %H:%i:%s') AS loginTime,
+            login_location AS location,
+            ipaddr,
+            CASE
+                WHEN HOUR(login_time) >= 0 AND HOUR(login_time) &lt;= 3 THEN 'high'
+                ELSE 'medium'
+            END AS level
+        FROM sys_logininfor
+        <where>
+            AND status = '0'
+            AND (HOUR(login_time) >= 23 OR HOUR(login_time) &lt;= 5)
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY login_time DESC
+    </select>
+
+    <!-- 失败原因统计 -->
+    <select id="selectFailureReasons" resultType="java.util.HashMap">
+        SELECT
+            msg AS reason,
+            COUNT(*) AS count,
+            ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM sys_logininfor
+                WHERE status = '1'
+                <if test="startTime != null and startTime != ''">
+                    AND login_time &gt;= #{startTime}
+                </if>
+                <if test="endTime != null and endTime != ''">
+                    AND login_time &lt;= #{endTime}
+                </if>
+            ), 2) AS percentage
+        FROM sys_logininfor
+        <where>
+            AND status = '1'
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY msg
+        ORDER BY count DESC
+    </select>
+
+    <!-- 失败IP Top10 -->
+    <select id="selectFailedIpTop10" resultType="java.util.HashMap">
+        SELECT
+            ipaddr,
+            COUNT(*) AS count,
+            MAX(login_location) AS location
+        FROM sys_logininfor
+        <where>
+            AND status = '1'
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY ipaddr
+        ORDER BY count DESC
+        LIMIT 10
+    </select>
+
+    <!-- 失败用户Top10 -->
+    <select id="selectFailedUserTop10" resultType="java.util.HashMap">
+        SELECT
+            user_name AS userName,
+            COUNT(*) AS count
+        FROM sys_logininfor
+        <where>
+            AND status = '1'
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+        GROUP BY user_name
+        ORDER BY count DESC
+        LIMIT 10
+    </select>
+
+    <!-- 失败登录汇总 -->
+    <select id="selectFailureSummary" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalFailed,
+            COUNT(DISTINCT ipaddr) AS uniqueIp,
+            COUNT(DISTINCT user_name) AS uniqueUser
+        FROM sys_logininfor
+        <where>
+            AND status = '1'
+            <if test="startTime != null and startTime != ''">
+                AND login_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND login_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+</mapper>
