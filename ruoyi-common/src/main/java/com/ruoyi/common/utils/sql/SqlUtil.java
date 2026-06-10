@@ -13,7 +13,7 @@ public class SqlUtil
     /**
      * 定义常用的 sql关键字
      */
-    public static String SQL_REGEX = "\u000B|%0A|and |extractvalue|updatexml|sleep|information_schema|exec |insert |select |delete |update |drop |count |chr |mid |master |truncate |char |declare |or |union |like |+|/*|user()";
+    public static String SQL_REGEX = "\u000B|%0A|and|extractvalue|updatexml|sleep|information_schema|exec|insert|select|delete|update|drop|count|chr|mid|master|truncate|char|declare|or|union|like|+|/*|user()|alter|grant|revoke|load_file|into outfile|benchmark|prepare|handler|rename";
 
     /**
      * 仅支持字母、数字、下划线、空格、逗号、小数点（支持多个字段排序）
@@ -58,13 +58,14 @@ public class SqlUtil
         {
             return;
         }
-        String normalizedValue = value.replaceAll("\\p{Z}|\\s", "");
-        String[] sqlKeywords = StringUtils.split(SQL_REGEX, "\\|");
+        String normalizedValue = value.replaceAll("\\p{Z}|\\s", "").toLowerCase();
+        String[] sqlKeywords = SQL_REGEX.split("\\|");
         for (String sqlKeyword : sqlKeywords)
         {
-            if (StringUtils.indexOfIgnoreCase(normalizedValue, sqlKeyword) > -1)
+            String keyword = sqlKeyword.trim().toLowerCase();
+            if (keyword.length() > 0 && normalizedValue.contains(keyword))
             {
-                throw new UtilException("请求参数包含敏感关键词'" + sqlKeyword + "'，可能存在安全风险");
+                throw new UtilException("请求参数包含敏感关键词'" + keyword + "'，可能存在安全风险");
             }
         }
     }

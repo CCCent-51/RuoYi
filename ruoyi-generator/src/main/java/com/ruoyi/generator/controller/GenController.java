@@ -132,14 +132,35 @@ public class GenController extends BaseController
     {
         try
         {
+            // 限制SQL长度，防止超长注入
+            if (sql != null && sql.length() > 1000)
+            {
+                return AjaxResult.error("SQL语句长度超过限制");
+            }
             SqlUtil.filterKeyword(sql);
             List<SQLStatement> sqlStatements = SQLUtils.parseStatements(sql, DbType.mysql);
+            // 只允许单条SQL语句
+            if (sqlStatements.size() != 1)
+            {
+                return AjaxResult.error("仅允许单条建表语句");
+            }
             List<String> tableNames = new ArrayList<>();
             for (SQLStatement sqlStatement : sqlStatements)
             {
                 if (sqlStatement instanceof MySqlCreateTableStatement)
                 {
                     MySqlCreateTableStatement createTableStatement = (MySqlCreateTableStatement) sqlStatement;
+                    // 拒绝包含子查询的CREATE TABLE AS SELECT
+                    if (createTableStatement.getQuery() != null)
+                    {
+                        return AjaxResult.error("建表语句不允许包含子查询");
+                    }
+                    // 验证表名格式
+                    String tableName = createTableStatement.getTableName().replaceAll("`", "");
+                    if (!tableName.matches("^[a-zA-Z][a-zA-Z0-9_]{0,63}$"))
+                    {
+                        return AjaxResult.error("表名仅允许字母、数字和下划线，且以字母开头");
+                    }
                     if (genTableService.createTable(createTableStatement.toString()))
                     {
                         String tableName = createTableStatement.getTableName().replaceAll("`", "");
