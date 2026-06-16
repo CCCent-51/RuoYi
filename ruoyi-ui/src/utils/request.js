@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { Notification, MessageBox, Message, Loading } from 'element-ui'
+import { Notification, MessageBox, Message } from 'element-ui'
 import store from '@/store'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
@@ -7,7 +7,6 @@ import { tansParams, blobValidate } from "@/utils/ruoyi"
 import cache from '@/plugins/cache'
 import { saveAs } from 'file-saver'
 
-let downloadLoadingInstance
 // 是否显示重新登录
 export let isRelogin = { show: false }
 
@@ -123,9 +122,16 @@ error => {
 }
 )
 
-// 通用下载方法
+// 通用下载方法，使用右上角通知，不阻塞页面操作
 export function download(url, params, filename, config) {
-  downloadLoadingInstance = Loading.service({ text: "正在下载数据，请稍候", spinner: "el-icon-loading", background: "rgba(0, 0, 0, 0.7)", })
+  const notification = Notification.info({
+    title: '提示',
+    message: '正在下载数据，请稍候',
+    duration: 0,
+    position: 'top-right'
+  })
+  const closeNotification = () => notification.close()
+
   return service.post(url, params, {
     transformRequest: [(params) => { return tansParams(params) }],
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -142,11 +148,11 @@ export function download(url, params, filename, config) {
       const errMsg = errorCode[rspObj.code] || rspObj.msg || errorCode['default']
       Message.error(errMsg)
     }
-    downloadLoadingInstance.close()
+    closeNotification()
   }).catch((r) => {
     console.error(r)
+    closeNotification()
     Message.error('下载文件出现错误，请联系管理员！')
-    downloadLoadingInstance.close()
   })
 }
 
