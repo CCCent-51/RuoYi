@@ -45,6 +45,15 @@ public class UserAgentUtils
             .build();
 
     /**
+     * 预热Yauaa UserAgent分析器
+     * 触发类加载和匹配器初始化，避免首次请求时延迟
+     */
+    public static void warmUp()
+    {
+        userAgentAnalyzer.parse("Mozilla/5.0");
+    }
+
+    /**
      * 获取客户端浏览器
      */
     public static String getBrowser(String userAgent)
