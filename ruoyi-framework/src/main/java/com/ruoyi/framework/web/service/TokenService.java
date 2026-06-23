@@ -4,6 +4,9 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +29,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * token验证处理
- * 
+ *
  * @author ruoyi
  */
 @Component
@@ -57,7 +60,7 @@ public class TokenService
 
     /**
      * 获取用户身份信息
-     * 
+     *
      * @return 用户信息
      */
     public LoginUser getLoginUser(HttpServletRequest request)
@@ -108,7 +111,7 @@ public class TokenService
 
     /**
      * 创建令牌
-     * 
+     *
      * @param loginUser 用户信息
      * @return 令牌
      */
@@ -127,7 +130,7 @@ public class TokenService
 
     /**
      * 验证令牌有效期，相差不足20分钟，自动刷新缓存
-     * 
+     *
      * @param loginUser 登录信息
      * @return 令牌
      */
@@ -143,7 +146,7 @@ public class TokenService
 
     /**
      * 刷新令牌有效期
-     * 
+     *
      * @param loginUser 登录信息
      */
     public void refreshToken(LoginUser loginUser)
@@ -157,7 +160,7 @@ public class TokenService
 
     /**
      * 设置用户代理信息
-     * 
+     *
      * @param loginUser 登录信息
      */
     public void setUserAgent(LoginUser loginUser)
@@ -248,23 +251,44 @@ public class TokenService
         }
         for (String key : keys)
         {
-            LoginUser loginUser = redisCache.getCacheObject(key);
-            if (loginUser == null || loginUser.getUser() == null || loginUser.getUser().isAdmin())
-            {
-                // 管理员拥有所有权限，跳过
-                continue;
+
+            try {
+                // 先获取原始对象
+                Object obj = redisCache.getCacheObject(key);
+                if (obj == null) {
+                    continue;
+                }
+
+                LoginUser loginUser = null;
+                // 判断类型并转换
+                if (obj instanceof LoginUser) {
+                    loginUser = (LoginUser) obj;
+                } else if (obj instanceof JSONObject) {
+                    loginUser = ((JSONObject) obj).toJavaObject(LoginUser.class);
+                } else if (obj instanceof Map) {
+                    loginUser = JSON.parseObject(JSON.toJSONString(obj), LoginUser.class);
+                } else {
+                    log.warn("未知的对象类型: {}, key: {}", obj.getClass(), key);
+                    continue;
+                }
+
+                if (loginUser != null && loginUser.getUser() != null) {
+                    // 判断用户是否拥有该角色
+                    boolean hasRole = loginUser.getUser().getRoles().stream()
+                            .anyMatch(role -> role.getRoleId().equals(roleId));
+
+                    if (hasRole) {
+                        // 刷新权限
+                        loginUser.setPermissions(permissionService.getMenuPermission(loginUser.getUser()));
+                        // 重新存储（保持原序列化方式）
+                        redisCache.setCacheObject(key, loginUser);
+                        log.info("刷新用户权限成功: userId={}, username={}",
+                                loginUser.getUserId(), loginUser.getUsername());
+                    }
+                }
+            } catch (Exception e) {
+                log.error("刷新角色权限失败, key: {}", key, e);
             }
-            // 判断该用户是否拥有此角色
-            boolean hasRole = loginUser.getUser().getRoles() != null
-                    && loginUser.getUser().getRoles().stream().anyMatch(r -> roleId.equals(r.getRoleId()));
-            if (!hasRole)
-            {
-                continue;
-            }
-            // 刷新权限缓存
-            loginUser.setPermissions(permissionService.getMenuPermission(loginUser.getUser()));
-            refreshToken(loginUser);
-            log.info("角色[{}]权限变更，已刷新在线用户[{}]的权限缓存", roleId, loginUser.getUsername());
         }
     }
 }
