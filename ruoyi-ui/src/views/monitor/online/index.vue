@@ -94,6 +94,7 @@ export default {
       list(this.queryParams).then(response => {
         this.list = response.rows
         this.total = response.total
+      }).finally(() => {
         this.loading = false
       })
     },
